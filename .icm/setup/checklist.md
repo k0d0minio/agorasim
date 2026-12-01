@@ -39,7 +39,7 @@ when it is done. A session does not tick a box of (J) or (B). An item that start
 - [ ] (S) The root layout has `<RequestButton />` after `{children}`. The form has the language of `.icm/project.json`. (`request-button.md`) `rb.layout`
 - [ ] (S) The route `app/api/baxter-request/route.ts` (or below `src/`, or in the app of a monorepo) exports `POST` again. (`request-button.md`) `rb.route`
 - [x] (S) Optional `user`. The Content-Security-Policy permits a POST to the same origin. TypeScript and ESLint accept `.icm/_system/request-button/`. On a local dev server the button shows, and an empty POST to the route gets 400. (`request-button.md`) `rb.config`
-- [ ] (J) Vercel `uat`: `BAXTER_REQUEST_ENV` = `uat` (not on production), and `BAXTER_REQUEST_LINEAR_API_KEY`. The label `requests.linear_label` exists in the team `JAM`. (`request-button.md`) `rb.env`
+- [x] (J) Vercel `uat`: `BAXTER_REQUEST_ENV` = `uat` (not on production), and `BAXTER_REQUEST_LINEAR_API_KEY`. The label `requests.linear_label` exists in the team `JAM`. (`request-button.md`) `rb.env`
 
 ## Checktest
 - [ ] (S) The seed script `seed:test-roles` of the contract in `checktest-accounts.md`. (`checktest-accounts.md`) `ct.seed`
@@ -47,10 +47,10 @@ when it is done. A session does not tick a box of (J) or (B). An item that start
 - [ ] (J) After the checktest signs up the admin account on UAT, run the seed one time. The UAT database address comes from the keyring of BAXTER for that one command. Never write it in a file. (`checktest-accounts.md`) `ct.seed-run`
 
 ## Linear
-- [ ] (B) The org `kodominio` is in the keyring of BAXTER. `li.org`
-- [ ] (S) `linear.writes` of `.icm/project.json` is `session`. `li.writes`
+- [x] (B) The org `kodominio` is in the keyring of BAXTER. `li.org`
+- [x] (S) `linear.writes` of `.icm/project.json` is `session`. `li.writes`
 - [x] (S) `linear.states` of `.icm/project.json`: the state names of the team `JAM`. An empty name: no state move at that event. `li.states`
 
 ## Close
 - [x] (S) CI is green on the setup pull request, and the Vercel preview builds. `close.ci`
-- [ ] (J) Tick each box of the other files of `.icm/setup/` when its act is done. `close.acts`
+- [x] (J) Tick each box of the other files of `.icm/setup/` when its act is done. `close.acts`
