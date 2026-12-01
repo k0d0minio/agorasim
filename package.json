@@ -9,10 +9,16 @@
     "build": "pnpm --filter web build",
     "start": "pnpm --filter web start",
     "lint": "pnpm --filter web lint",
-    "test": "pnpm --filter web test",
+    "test": "pnpm --filter web test ${BASE_REF:+--changed origin/$BASE_REF}",
     "typecheck": "pnpm --filter web typecheck",
     "db:migrate": "pnpm --filter web db:migrate",
-    "db:verify": "pnpm --filter web db:verify"
+    "db:verify": "pnpm --filter web db:verify",
+    "seed:test-roles": "pnpm --filter web seed:test-roles"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/react": "^19.2.18",
+    "react": "19.2.8"
   },
   "pnpm": {
     "overrides": {
