@@ -5,5 +5,5 @@
 - link: https://linear.app/jamienisbet/issue/JAM-653/agorasim-the-dependencies-have-no-open-dependabot-alert
 - branch: contact/jam-653-agorasim-the-dependencies-have-no-open
 - lane: chore
-- pr: pending
+- pr: #303
 - started: 2026-12-01
