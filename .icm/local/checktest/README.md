@@ -7,7 +7,8 @@ BAXTER). A file here wins over a copy in BAXTER's data folder.
   - `server`: the dev server of a local run (`pnpm dev`, port 3000).
   - `targets.uat`: the UAT host, `https://uat.agorasim.pt`. The engine refuses production.
   - `sandboxes`: the Stripe hosts. Only they get a request that changes data on UAT.
-  - `ignore`: the video of the home page and the Stripe frame are not faults.
+  - `ignore`: the video of the home page, the Stripe frame and the Vercel toolbar are not
+    faults. The CSP of the site blocks the script of the Vercel toolbar on UAT.
   - `auth`: the sign-in of a storyboard with `role`. It signs in on `/admin/login` and
     expects « Áreas » on `/admin`. There is no one-time code and no sign-up: the admin
     console has no sign-up.

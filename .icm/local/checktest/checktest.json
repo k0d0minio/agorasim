@@ -16,23 +16,53 @@
     "*.stripe.network"
   ],
   "ignore": {
-    "console": ["stripe", "Stripe"],
-    "requests": ["\\.mp4(\\?|$)", "/_vercel/", "stripe\\.(com|network)"]
+    "console": [
+      "stripe",
+      "Stripe",
+      "vercel\\.live"
+    ],
+    "requests": [
+      "\\.mp4(\\?|$)",
+      "/_vercel/",
+      "stripe\\.(com|network)",
+      "vercel\\.live"
+    ]
   },
   "auth": {
     "login": {
       "path": "/admin/login",
       "steps": [
-        ["waitfor", "input#email"],
-        ["type", "input#email", "{email}"],
-        ["type", "input#password", "{password}"],
-        ["click", "button[type=\"submit\"]:has-text(\"Entrar\")"],
-        ["waiturl", "**/admin"]
+        [
+          "waitfor",
+          "input#email"
+        ],
+        [
+          "type",
+          "input#email",
+          "{email}"
+        ],
+        [
+          "type",
+          "input#password",
+          "{password}"
+        ],
+        [
+          "click",
+          "button[type=\"submit\"]:has-text(\"Entrar\")"
+        ],
+        [
+          "waiturl",
+          "**/admin"
+        ]
       ]
     },
     "probe": {
       "path": "/admin",
-      "expect": [{"text": "Áreas"}]
+      "expect": [
+        {
+          "text": "Áreas"
+        }
+      ]
     }
   }
 }
