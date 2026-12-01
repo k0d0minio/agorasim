@@ -1,0 +1,109 @@
+{
+  "version": 2,
+  "mode": "platform",
+  "draft": true,
+  "title": "Agorasim: o painel de administração",
+  "locale": "pt-PT",
+  "role": "admin",
+  "chapters": true,
+  "actions": true,
+  "scenes": [
+    {
+      "id": "painel",
+      "title": "Entrar no painel",
+      "say": "A administradora entra no painel com a sua conta. O painel mostra o resumo e as áreas.",
+      "start": "/pt",
+      "steps": [
+        [
+          "goto",
+          "/admin"
+        ],
+        [
+          "waitfor",
+          "text=Áreas"
+        ],
+        [
+          "wait",
+          1200
+        ]
+      ],
+      "expect": [
+        {
+          "url": "**/admin"
+        },
+        {
+          "text": "Áreas"
+        }
+      ]
+    },
+    {
+      "id": "calendario",
+      "title": "Calendário",
+      "say": "O calendário mostra os dias abertos a reservas, as reservas de cada dia e os dias bloqueados.",
+      "start": "/admin/calendar",
+      "steps": [
+        [
+          "goto",
+          "/admin/calendar"
+        ],
+        [
+          "waitfor",
+          "text=Todos os dias estão abertos a reservas"
+        ],
+        [
+          "wait",
+          1500
+        ]
+      ],
+      "expect": [
+        {
+          "url": "**/admin/calendar**"
+        },
+        {
+          "text": "Todos os dias estão abertos a reservas"
+        }
+      ]
+    },
+    {
+      "id": "pedido",
+      "title": "Pedir uma alteração",
+      "say": "O botão de pedidos abre o formulário para pedir uma alteração. O teste fecha-o sem enviar nada.",
+      "start": "/admin",
+      "steps": [
+        [
+          "goto",
+          "/admin"
+        ],
+        [
+          "waitfor",
+          "button.bxr-launch"
+        ],
+        [
+          "click",
+          "button.bxr-launch"
+        ],
+        [
+          "waitfor",
+          "#bxr-title"
+        ],
+        [
+          "wait",
+          1200
+        ],
+        [
+          "click",
+          "button.bxr-x"
+        ],
+        [
+          "wait",
+          500
+        ]
+      ],
+      "expect": [
+        {
+          "selector": "[data-baxter-request=\"uat\"]"
+        }
+      ]
+    }
+  ]
+}

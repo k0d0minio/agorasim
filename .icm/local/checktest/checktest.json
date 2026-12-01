@@ -1,0 +1,38 @@
+{
+  "server": {
+    "command": "pnpm dev",
+    "url": "http://localhost:3000",
+    "wait_s": 300
+  },
+  "app": "web",
+  "targets": {
+    "uat": {
+      "url": "https://uat.agorasim.pt",
+      "pace_ms": 1500
+    }
+  },
+  "sandboxes": [
+    "*.stripe.com",
+    "*.stripe.network"
+  ],
+  "ignore": {
+    "console": ["stripe", "Stripe"],
+    "requests": ["\\.mp4(\\?|$)", "/_vercel/", "stripe\\.(com|network)"]
+  },
+  "auth": {
+    "login": {
+      "path": "/admin/login",
+      "steps": [
+        ["waitfor", "input#email"],
+        ["type", "input#email", "{email}"],
+        ["type", "input#password", "{password}"],
+        ["click", "button[type=\"submit\"]:has-text(\"Entrar\")"],
+        ["waiturl", "**/admin"]
+      ]
+    },
+    "probe": {
+      "path": "/admin",
+      "expect": [{"text": "Áreas"}]
+    }
+  }
+}
