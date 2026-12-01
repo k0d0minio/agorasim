@@ -19,6 +19,11 @@ the lanes read it. A rule that is true for all repos belongs in the blueprint, n
 - The package manager is pnpm. The root `package.json` names each script that CI runs
   (`lint`, `typecheck`, `test`, `db:migrate`, `db:verify`) and gives it to `web` with
   `--filter web`. A new check needs its name in the root `package.json`.
+- CI does not build the app: `code_build` is `none`, and the Vercel preview builds it (J,
+  2026-11-27).
+- On a pull request, `test` runs only the tests of the changed files (`vitest --changed
+  origin/<base>`). A push to `main` runs all the tests (J, 2026-12-01: "we don't need the
+  full test suite on every PR").
 
 ## The text
 
