@@ -1,0 +1,158 @@
+{
+  "version": 2,
+  "mode": "platform",
+  "draft": true,
+  "title": "Agorasim: the site in English",
+  "locale": "en-GB",
+  "chapters": true,
+  "actions": true,
+  "scenes": [
+    {
+      "id": "home",
+      "title": "Home page",
+      "say": "The home page shows the guided classic-car tours of the Saloia region.",
+      "start": "/en",
+      "fresh": true,
+      "steps": [
+        [
+          "goto",
+          "/en"
+        ],
+        [
+          "waitfor",
+          "h1"
+        ],
+        [
+          "wait",
+          1200
+        ],
+        [
+          "scroll",
+          900
+        ],
+        [
+          "wait",
+          800
+        ]
+      ],
+      "expect": [
+        {
+          "text": "Discover the Saloia region in a classic car"
+        },
+        {
+          "url": "**/en"
+        }
+      ]
+    },
+    {
+      "id": "experience",
+      "title": "An experience: Rural Saloia",
+      "say": "The Rural Saloia page shows the route, the duration and the price.",
+      "start": "/en/experiencias/rural-saloia",
+      "steps": [
+        [
+          "goto",
+          "/en/experiencias/rural-saloia"
+        ],
+        [
+          "waitfor",
+          "h1"
+        ],
+        [
+          "wait",
+          1000
+        ],
+        [
+          "scroll",
+          900
+        ],
+        [
+          "wait",
+          800
+        ]
+      ],
+      "expect": [
+        {
+          "selector": "h1:has-text(\"Rural Saloia\")"
+        },
+        {
+          "text": "A classic day through the Saloia countryside"
+        }
+      ]
+    },
+    {
+      "id": "booking",
+      "title": "Booking up to payment",
+      "say": "The guest picks a day and a departure, gives a name and an email, and reaches Stripe Checkout in test mode. No payment is made.",
+      "start": "/en/reservar",
+      "fresh": true,
+      "steps": [
+        [
+          "goto",
+          "/en/reservar"
+        ],
+        [
+          "waitfor",
+          "#bk-tour"
+        ],
+        [
+          "waitfor",
+          "text=Test mode"
+        ],
+        [
+          "scroll",
+          600
+        ],
+        [
+          "click",
+          "section[aria-labelledby=\"bk-when\"] button[aria-pressed=\"false\"]:not([disabled]) >> nth=0"
+        ],
+        [
+          "waitfor",
+          "section[aria-labelledby=\"bk-when\"] [role=\"group\"] button:not([disabled])"
+        ],
+        [
+          "click",
+          "section[aria-labelledby=\"bk-when\"] [role=\"group\"] button:not([disabled]) >> nth=0"
+        ],
+        [
+          "type",
+          "input#name",
+          "Checktest BAXTER"
+        ],
+        [
+          "type",
+          "input#email",
+          "test+agorasim-guest-en@jamienisbet.com"
+        ],
+        [
+          "click",
+          "button[type=\"submit\"]:has-text(\"Pay & confirm booking\")"
+        ],
+        [
+          "waitfor",
+          "#bk-pay"
+        ],
+        [
+          "waitfor",
+          "#bk-pay iframe"
+        ],
+        [
+          "wait",
+          3000
+        ]
+      ],
+      "expect": [
+        {
+          "selector": "#bk-pay"
+        },
+        {
+          "text": "Payment"
+        },
+        {
+          "selector": "#bk-pay iframe"
+        }
+      ]
+    }
+  ]
+}
