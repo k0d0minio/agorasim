@@ -8,9 +8,15 @@ import { notFound } from "next/navigation";
  * `notFound()` here hands the request to `[locale]/not-found.tsx`, inside the
  * locale layout, so the guest gets the brand 404 with the header and footer.
  *
- * The call comes first, before any `await`, so the 404 status is set before
- * `loading.tsx` can start a stream (see its Status Codes note).
+ * The empty `generateStaticParams` makes each address render statically the
+ * first time it is visited, as the slug pages do. A dynamic render streams
+ * under `loading.tsx` and can no longer set the status, so the brand 404 went
+ * out as a 200 (a soft 404). A static render answers 404.
  */
+export function generateStaticParams() {
+  return [];
+}
+
 export default function UnknownPage(): never {
   notFound();
 }
