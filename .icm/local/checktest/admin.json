@@ -1,7 +1,6 @@
 {
   "version": 2,
   "mode": "platform",
-  "draft": true,
   "title": "Agorasim: o painel de administração",
   "locale": "pt-PT",
   "role": "admin",
