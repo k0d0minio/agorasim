@@ -8,7 +8,7 @@ import { balanceMessagesLabel, eventWhenLabel } from "@/lib/balance-schedule";
 import { catalogueIndex, listCatalogue } from "@/lib/experience-catalogue";
 import { listOpenDepartures, manualBookingTours } from "@/lib/manual-booking";
 import { listQuoteBalanceMessages, type QuoteBalanceMessage } from "@/lib/message-log";
-import { formatPrice } from "@/lib/money";
+import { formatAdminPrice } from "@/lib/money";
 import {
   listUnpaidBalancesDue,
   quoteRef,
@@ -121,7 +121,7 @@ export default async function AdminSalesPage({
     eventDateLabel: formatDay(quote.eventDate, "pt"),
     whenLabel: eventWhenLabel(quote.eventDate, today),
     venue: quote.venue,
-    amountLabel: formatPrice(payment.amountCents, "pt", payment.currency),
+    amountLabel: formatAdminPrice(payment.amountCents, payment.currency),
     messagesLabel: balanceMessagesLabel(balanceMessages.get(quote.id)),
   });
   const index = catalogueIndex(catalogue);

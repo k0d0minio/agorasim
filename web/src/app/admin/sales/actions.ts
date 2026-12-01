@@ -26,7 +26,7 @@ import {
   scratchQuoteSchema,
   tourQuoteCarSchema,
 } from "@/lib/form-schemas";
-import { formatPrice } from "@/lib/money";
+import { formatAdminPrice } from "@/lib/money";
 import {
   sendPaymentLink,
   sendPaymentReminder,
@@ -118,7 +118,7 @@ export async function cancelBooking(
 
       const money =
         outcome.refundedCents > 0
-          ? `Reembolso de ${formatPrice(outcome.refundedCents, "pt", outcome.booking.currency)} enviado.`
+          ? `Reembolso de ${formatAdminPrice(outcome.refundedCents, outcome.booking.currency)} enviado.`
           : "Sem reembolso.";
       return { ok: true, message: `Reserva cancelada. ${money} O cliente foi avisado.` };
     }
@@ -135,7 +135,7 @@ export async function cancelBooking(
 
     case "amount-too-large":
       return {
-        error: `O máximo a reembolsar nesta reserva é ${formatPrice(outcome.maxCents, "pt", outcome.booking.currency)}.`,
+        error: `O máximo a reembolsar nesta reserva é ${formatAdminPrice(outcome.maxCents, outcome.booking.currency)}.`,
       };
 
     case "refund-unavailable":
@@ -808,7 +808,7 @@ export async function refundLeadQuotePayment(
       // A cancelled event gives its day back to the tours (`lib/event-holds.ts`),
       // and the public calendar that shows it is cached.
       if (outcome.eventCancelled) revalidatePath("/", "layout");
-      const money = formatPrice(outcome.refundedCents, "pt", outcome.payment.currency);
+      const money = formatAdminPrice(outcome.refundedCents, outcome.payment.currency);
       return {
         ok: true,
         message: outcome.eventCancelled
@@ -832,7 +832,7 @@ export async function refundLeadQuotePayment(
 
     case "amount-invalid":
       return {
-        error: `O valor tem de estar entre 0,01 € e ${formatPrice(outcome.maxCents, "pt", outcome.payment.currency)}.`,
+        error: `O valor tem de estar entre 0,01 € e ${formatAdminPrice(outcome.maxCents, outcome.payment.currency)}.`,
       };
 
     case "refund-unavailable":
@@ -847,7 +847,7 @@ export async function refundLeadQuotePayment(
       // on purpose: its typed confirmation is one click from a second, real
       // refund — the next press carries a new attempt id, so Stripe would take
       // it as a new request.
-      const money = formatPrice(outcome.refundedCents, "pt", outcome.payment.currency);
+      const money = formatAdminPrice(outcome.refundedCents, outcome.payment.currency);
       return {
         ok: true,
         warning:

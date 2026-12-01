@@ -56,7 +56,10 @@ export function priceInputValue(cents: number | null | undefined): string {
   return cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2);
 }
 
-/** `14500` → "€145" / "€145,50" — trailing cents only when there are any. */
+/**
+ * `14500` → "145 €" / "145,50 €" in pt, "€145" / "€145.50" in en — trailing
+ * cents only when there are any.
+ */
 export function formatPrice(
   cents: number,
   locale: "pt" | "en",
@@ -70,4 +73,15 @@ export function formatPrice(
     minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
     maximumFractionDigits: 2,
   }).format(cents / 100);
+}
+
+/**
+ * An amount on the admin console: always pt-PT ("124 €", "124,50 €").
+ *
+ * The console is Portuguese only, so its callers do not choose a locale. A
+ * locale argument at each call site let one Sales board card show "€124"
+ * (JAM-579).
+ */
+export function formatAdminPrice(cents: number, currency: string = BOOKING_CURRENCY): string {
+  return formatPrice(cents, "pt", currency);
 }

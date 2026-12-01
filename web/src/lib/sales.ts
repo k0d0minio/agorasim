@@ -50,7 +50,7 @@ import { awaitsLinkPayment, bookingRef, holdsCapacity } from "@/lib/bookings";
 import { formatDay } from "@/lib/date-keys";
 import { CLASS_SEATS } from "@/lib/fleet";
 import { paymentReminderLog, type PaymentReminderLog } from "@/lib/message-log";
-import { formatPrice } from "@/lib/money";
+import { formatAdminPrice } from "@/lib/money";
 import { canRemind } from "@/lib/payment-reminder";
 
 /**
@@ -403,7 +403,7 @@ export async function bookingSummaries(
   for (const [leadId, { row, payment, canRemind: remindable, lastReminderAt }] of shown) {
     summaries.set(leadId, {
       ref: bookingRef(row.id),
-      value: formatPrice(row.amountCents, "en", row.currency),
+      value: formatAdminPrice(row.amountCents, row.currency),
       payment,
       date: row.date,
       // An unpaid checkout rides in no car, whatever id its checkout left on it.
