@@ -1,8 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { notFound } from "next/navigation";
 import { Geist, Geist_Mono, Fraunces } from "next/font/google";
 import "../globals.css";
-import { locales, isLocale, type Locale } from "@/i18n/config";
+import { defaultLocale, locales, isLocale, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { site, taglines } from "@/content/site";
 import { SiteHeader } from "@/components/site-header";
@@ -79,8 +78,15 @@ export default async function LocaleLayout({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  if (!isLocale(locale)) notFound();
-  const typedLocale: Locale = locale;
+  /*
+   * An address with no locale (`/nao-existe`) lands here with that segment as
+   * the "locale". This is the root layout, so a `notFound()` here has no brand
+   * boundary above it and Next shows its built-in English 404. Render the
+   * chrome in the default locale instead: every page and the `[...rest]`
+   * catch-all check the locale themselves and call `notFound()`, which
+   * `not-found.tsx` of this segment catches with the brand 404 and a 404 status.
+   */
+  const typedLocale: Locale = isLocale(locale) ? locale : defaultLocale;
   const dict = getDictionary(typedLocale);
 
   return (
