@@ -5,5 +5,5 @@
 - link: https://linear.app/jamienisbet/issue/JAM-579/agorasim-the-sales-board-cards-show-a-booking-total-as-euro124-not-124
 - branch: contact/jam-579-agorasim-the-sales-board-cards-show-a
 - lane: bug
-- pr: pending
+- pr: #306
 - started: 2026-12-01
