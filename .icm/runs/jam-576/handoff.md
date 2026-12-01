@@ -16,7 +16,7 @@ The operator tests the preview, then ticks Ready to merge.
 
 ## How to test
 
-On the preview, open `/pt/nao-existe`, `/en/nada` and `/nao-existe`. Each page shows the header, the footer and the brand 404 "Página não encontrada · Page not found", not the white English page. `/pt/privacy` still goes to `/pt/privacidade`.
+On the preview, open `/pt/nao-existe`, `/en/nada` and `/nao-existe`. Each page shows the header, the footer and the brand 404 with the van and the dog and the bilingual text of JAM-484, not the white English page. The header and the footer are in the language of the address. `/pt/privacy` still goes to `/pt/privacidade`.
 
 ## Blockers
 
