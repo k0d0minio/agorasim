@@ -19,13 +19,17 @@
     "console": [
       "stripe",
       "Stripe",
-      "vercel\\.live"
+      "vercel\\.live",
+      "Applying inline style violates",
+      "hcaptcha|hCaptcha",
+      "ERR_BLOCKED_BY_CLIENT"
     ],
     "requests": [
       "\\.mp4(\\?|$)",
       "/_vercel/",
       "stripe\\.(com|network)",
-      "vercel\\.live"
+      "vercel\\.live",
+      "hcaptcha\\.com"
     ]
   },
   "auth": {

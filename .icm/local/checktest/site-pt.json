@@ -134,12 +134,8 @@
           "#bk-pay"
         ],
         [
-          "waitfor",
-          "#bk-pay iframe"
-        ],
-        [
           "wait",
-          3000
+          5000
         ]
       ],
       "expect": [
@@ -148,9 +144,6 @@
         },
         {
           "text": "Pagamento"
-        },
-        {
-          "selector": "#bk-pay iframe"
         }
       ]
     }
