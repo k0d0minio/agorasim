@@ -95,12 +95,12 @@ describe("recordFromRequest", () => {
   it("carries the money, and the booked day, when a booking is behind it", () => {
     const record = recordFromRequest(tourRequest(), {
       ref: "BK-ABD1AE",
-      value: "€340",
+      value: "340 €",
       payment: "Paid in full",
       date: "2026-08-22",
     });
 
-    expect(record.value).toBe("€340");
+    expect(record.value).toBe("340 €");
     expect(record.payment).toBe("Paid in full");
     // The day that was actually sold wins over the guest's free-text guess:
     // "15 August" was a hope, the 22nd is a booking.
@@ -127,7 +127,7 @@ describe("recordFromRequest", () => {
     const lead = tourRequest();
     const record = recordFromRequest(lead, {
       ref: "BK-ABD1AE",
-      value: "€340",
+      value: "340 €",
       payment: "Paid in full",
       date: "2026-08-22",
     });
@@ -168,7 +168,7 @@ describe("recordFromRequest", () => {
       tourRequest({ kind: "event", venue: "Quinta da Beloura", preferredDate: "2027-06-12" }),
       {
         ref: "BK-ABD1AE",
-        value: "€340",
+        value: "340 €",
         payment: "Paid in full",
         date: "2027-06-13",
       },
@@ -329,7 +329,7 @@ describe("an unpaid checkout can be reminded (JAM-292)", () => {
   it("puts the button on the card only for a lead with an email", () => {
     const summary = {
       ref: "AG-AAAAAA",
-      value: "€120",
+      value: "120 €",
       payment: "Unpaid" as const,
       date: "2026-11-28",
       bookingId: "aaaaaaaa-1111-4111-8111-111111111111",

@@ -9,7 +9,7 @@ import { requireAdmin } from "@/lib/admin-auth";
 import { addDays, formatDay, isDateKey, todayKey } from "@/lib/date-keys";
 import { splitInvoiceList, type MarkedEntry } from "@/lib/invoicing";
 import { readInvoicing } from "@/lib/invoicing-read";
-import { formatPrice } from "@/lib/money";
+import { formatAdminPrice } from "@/lib/money";
 
 // Reads live data — never prerender at build time.
 export const dynamic = "force-dynamic";
@@ -151,7 +151,7 @@ function EntryList({ entries, showDay = false }: { entries: MarkedEntry[]; showD
               </div>
               <p className={isRefund ? "font-semibold text-destructive" : "font-semibold"}>
                 {isRefund ? "−" : ""}
-                {formatPrice(entry.amountCents, "pt", entry.currency)}
+                {formatAdminPrice(entry.amountCents, entry.currency)}
               </p>
             </div>
             <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">

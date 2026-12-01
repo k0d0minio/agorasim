@@ -32,7 +32,7 @@ import {
   WHOLE_DEPARTURE_LABEL,
   type TourHoldSlot,
 } from "@/lib/tour-quote";
-import { formatPrice, parseAmountInput, priceInputValue } from "@/lib/money";
+import { formatAdminPrice, parseAmountInput, priceInputValue } from "@/lib/money";
 import {
   DEFAULT_DEPOSIT_PERCENT,
   balanceDueKey,
@@ -250,7 +250,7 @@ function QuoteEntry({
   const [editingAt, setEditingAt] = useState<string | null>(null);
   const editing = editingAt === quote.updatedAt;
   const status = quoteStatusMeta[quote.superseded ? "superseded" : quote.status];
-  const money = (cents: number) => formatPrice(cents, "pt", quote.currency);
+  const money = (cents: number) => formatAdminPrice(cents, quote.currency);
 
   if (editing && quote.status === "draft") {
     return (
@@ -778,7 +778,7 @@ function QuoteForm({
       ? splitTotal(totalCents, percent)
       : null;
   const due = balanceDueKey(eventDate);
-  const money = (cents: number) => formatPrice(cents, "pt");
+  const money = (cents: number) => formatAdminPrice(cents);
   // Advisory only — the schema is the real refusal of a past date, and this is
   // Rita's own clock, not the business's Europe/Lisbon one; close enough for a
   // hint she can act on before saving.

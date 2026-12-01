@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { formatPrice, parsePriceInput, priceInputValue } from "@/lib/money";
+import {
+  formatAdminPrice,
+  formatPrice,
+  parsePriceInput,
+  priceInputValue,
+} from "@/lib/money";
 
 /**
  * Money, in and out.
@@ -49,5 +54,16 @@ describe("formatPrice", () => {
   it("formats in the reader's language", () => {
     // pt-PT puts the symbol after the amount and uses a comma.
     expect(formatPrice(14550, "pt")).toContain("145,50");
+  });
+});
+
+describe("formatAdminPrice", () => {
+  // The console is Portuguese only: the amount, a no-break space, then the symbol.
+  it("writes a whole amount in the pt-PT form", () => {
+    expect(formatAdminPrice(12400)).toBe("124\u00a0€");
+  });
+
+  it("keeps the cents with a comma", () => {
+    expect(formatAdminPrice(12450, "eur")).toBe("124,50\u00a0€");
   });
 });

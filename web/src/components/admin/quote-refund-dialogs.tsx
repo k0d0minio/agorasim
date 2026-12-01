@@ -11,7 +11,7 @@ import {
   type QuoteActionState,
 } from "@/app/admin/sales/actions";
 import { EVENT_CANCEL_CONFIRMATION, REFUND_CONFIRMATION } from "@/lib/admin-format";
-import { formatPrice, parseAmountInput, priceInputValue } from "@/lib/money";
+import { formatAdminPrice, parseAmountInput, priceInputValue } from "@/lib/money";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -134,7 +134,7 @@ export function RefundQuotePaymentDialog({
 
   const parsed = parseAmountInput(amount);
   const amountValid = parsed !== null && parsed > 0 && parsed <= refundableCents;
-  const money = (cents: number) => formatPrice(cents, "pt", quote.currency);
+  const money = (cents: number) => formatAdminPrice(cents, quote.currency);
 
   const emptiesDeposit =
     quote.depositRefundedInFull || (payment.kind === "deposit" && amountValid && parsed === refundableCents);

@@ -20,7 +20,7 @@ import { catalogueIndex, listCatalogue } from "@/lib/experience-catalogue";
 import { toTelHref, toWhatsAppNumber } from "@/lib/phone";
 import { requestStatusMeta } from "@/lib/admin-format";
 import { awaitsLinkPayment, bookingRef } from "@/lib/bookings";
-import { formatPrice } from "@/lib/money";
+import { formatAdminPrice } from "@/lib/money";
 import { canMarkNoShow } from "@/lib/booking-no-show";
 import { refundableCents } from "@/lib/booking-refund";
 import { formatDay, isDateKey, todayKey } from "@/lib/availability";
@@ -627,17 +627,13 @@ export default async function AdminLeadPage({
                       <dt className="text-muted-foreground">
                         {booking.confirmedAt ? "Pago" : "Total"}
                       </dt>
-                      <dd>{formatPrice(booking.amountCents, "pt", booking.currency)}</dd>
+                      <dd>{formatAdminPrice(booking.amountCents, booking.currency)}</dd>
                     </div>
                     <div>
                       <dt className="text-muted-foreground">Reembolsado</dt>
                       <dd>
                         {booking.refundedAmountCents > 0
-                          ? formatPrice(
-                              booking.refundedAmountCents,
-                              "pt",
-                              booking.currency,
-                            )
+                          ? formatAdminPrice(booking.refundedAmountCents, booking.currency)
                           : "—"}
                         {booking.refundedAmountCents > 0 &&
                         booking.refundedAmountCents < booking.amountCents ? (
@@ -669,18 +665,13 @@ export default async function AdminLeadPage({
                       <div>
                         <dt className="text-muted-foreground">Comissão</dt>
                         <dd>
-                          {formatPrice(
-                            booking.applicationFeeCents,
-                            "pt",
-                            booking.currency,
-                          )}
+                          {formatAdminPrice(booking.applicationFeeCents, booking.currency)}
                           {booking.refundedFeeCents > 0 ? (
                             <span className="text-muted-foreground">
                               {" "}
                               ·{" "}
-                              {formatPrice(
+                              {formatAdminPrice(
                                 booking.refundedFeeCents,
-                                "pt",
                                 booking.currency,
                               )}{" "}
                               devolvidos

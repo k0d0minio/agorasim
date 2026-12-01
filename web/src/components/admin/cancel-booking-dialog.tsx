@@ -6,7 +6,7 @@ import { useFormStatus } from "react-dom";
 import { TriangleAlert } from "lucide-react";
 import { cancelBooking, type CancelBookingState } from "@/app/admin/sales/actions";
 import { REFUND_CONFIRMATION } from "@/lib/admin-format";
-import { formatPrice, parseAmountInput, priceInputValue } from "@/lib/money";
+import { formatAdminPrice, parseAmountInput, priceInputValue } from "@/lib/money";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -82,7 +82,7 @@ export function CancelBookingDialog({
 
   const parsed = parseAmountInput(amount);
   const amountValid = parsed !== null && parsed <= refundable;
-  const money = (cents: number) => formatPrice(cents, "pt", booking.currency);
+  const money = (cents: number) => formatAdminPrice(cents, booking.currency);
 
   return (
     <>
