@@ -25,5 +25,5 @@ created it on 2026-12-01. Its password is in BAXTER's data, never in this repo.
 The first scene of `admin.json` starts on `/pt`, a public page. The player opens that page
 before it signs in.
 
-The storyboards have `"draft": true`: a session wrote them from the code, and no run
-examined them yet. Remove the key after the first run that passes on UAT.
+The three storyboards passed on UAT on 2026-12-01, with no retry (`site-pt`, `site-en`:
+3 of 3, `admin`: 3 of 3).

@@ -1,7 +1,6 @@
 {
   "version": 2,
   "mode": "platform",
-  "draft": true,
   "title": "Agorasim: o site em português",
   "locale": "pt-PT",
   "chapters": true,
