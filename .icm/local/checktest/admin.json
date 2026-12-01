@@ -101,7 +101,7 @@
       ],
       "expect": [
         {
-          "selector": "[data-baxter-request=\"uat\"]"
+          "selector": "button.bxr-launch"
         }
       ]
     }
