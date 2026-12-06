@@ -22,7 +22,7 @@
  * 1d. **Quotes and their instalments** — weddings and events are not sold off a
  *    price list; they are quoted per job. `quotes` is that offer (a *hard*
  *    event date, a venue, a total, the terms it was made under) and
- *    `quotePayments` its instalments — a 30% deposit and a balance, each with
+ *    `quotePayments` its instalments — a deposit (50% for a wedding, 30% for an event) and a balance, each with
  *    its own Stripe session, fee and status. Same PII split as `bookings`:
  *    the couple live on `tourRequests`, the money lives here.
  *
@@ -306,7 +306,7 @@ export const quoteStatusEnum = pgEnum("quote_status", [
 /**
  * Which instalment of a quote a payment row is.
  *
- * Two are the agreement's own (§5): a 30% `deposit` that holds the date, and
+ * Two are the agreement's own (§5): a `deposit` (50% for a wedding, 30% for an event) that holds the date, and
  * the `balance` collected by a second link 14 days out. `other` is everything
  * a bespoke job actually produces — a late extra, an agreed surcharge, a
  * second partial payment — and exists so those do not have to masquerade as a
@@ -827,11 +827,11 @@ export const availability = pgTable("availability", {
    * across every route in the catalogue.
    *
    * Two is the roster (`DRIVERS_PER_SLOT`). Rita lowers it for a departure
-   * somebody is missing; she cannot raise it, because a third driver is the
-   * open question in AGORA-019 and a column that accepted 3 would be answering
-   * it. Vehicles are the other half of the pool and are not a column at all —
-   * the fleet is four cars and a touring vehicle, which is a fact about the
-   * business rather than something to re-enter for every Tuesday.
+   * somebody is missing; she cannot raise it: Diogo and Rita are the two
+   * drivers, and two carry the team's whole maximum of 14 (JAM-692). Vehicles
+   * are the other half of the pool and are not a column at all — the fleet is
+   * a fact about the business (`FLEET` in `lib/fleet.ts`) rather than
+   * something to re-enter for every Tuesday.
    */
   drivers: integer("drivers").notNull().default(DRIVERS_PER_SLOT),
 
@@ -1665,9 +1665,11 @@ export const quotes = pgTable("quotes", {
   currency: text("currency").notNull().default("eur"),
 
   /**
-   * The share taken up front to hold the date. 30 by default (proposal §5),
-   * a whole percent because that is how it is negotiated — "metade" is 50, not
-   * 50.0.
+   * The share taken up front to hold the date, a whole percent because that is
+   * how it is negotiated — "metade" is 50, not 50.0. The builder always writes
+   * it: 50 for a wedding, 30 for an event (`defaultDepositPercent` in
+   * `lib/quote-math.ts`). The column default of 30 is never relied on, so it
+   * stays — the `kind` column cannot tell a wedding from an event.
    */
   depositPercent: integer("deposit_percent").notNull().default(30),
 
@@ -1764,7 +1766,7 @@ export const QUOTE_KINDS = ["tour", "event"] as const;
 export type QuoteKind = (typeof QUOTE_KINDS)[number];
 
 /**
- * One instalment of a quote: the 30% deposit, the balance, or an agreed extra.
+ * One instalment of a quote: the deposit, the balance, or an agreed extra.
  *
  * **A child table, not a pair of columns on `quotes`.** Two payments each need
  * their own Stripe session, their own application fee, their own due date and

@@ -160,7 +160,7 @@ is in `web/src/content/brand.ts`; the scene component is `web/src/components/bra
 | `portrait/scene-day-hills.webp` | the same scene, full portrait frame, for mobile and tall sections | 1091×1923 |
 | `portrait/scene-night-van.webp` | the same scene, full portrait frame | 1091×1923 |
 | `portrait/scene-sunset-2cv.webp` | the same scene, full portrait frame | 1091×1923 |
-| `spot-van-dog.webp` | the van and the dog of the night scene, cut out on a transparent background; the 404 and the booking confirmation (`components/brand/spot.tsx`) | 480×365 |
+| `spot-van-dog.webp` | the van and the dog of the night scene, cut out on a transparent background; the 404 and the booking confirmation (`components/brand/spot.tsx`). Made by `web/scripts/cut-brand-spot.py` from `source/scene-night-van-original.png`: each hill colour is flood-filled from the crop's edge, so the dog's eyes, nose and tail stay opaque (JAM-696). Never key a colour out: the ink black is close to the night hill | 480×365 |
 | `email-header-hills.png` | the day hills, the sky turned to the page colour, as a band across the top of each email (`lib/email-layout.ts`); a PNG because Outlook shows no WebP | 1200×120 |
 | `reference/scene-triptych-overview.jpg` | the three scenes side by side, as the client sent them | 1665×945 |
 | `reference/palette-swatches-client-picks.jpg` | the six palette colours with their roles; green marks are the client's picks | 1170×1325 |

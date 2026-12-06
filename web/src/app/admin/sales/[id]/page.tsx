@@ -563,7 +563,7 @@ export default async function AdminLeadPage({
             }}
             canStart={canStartQuote(leadQuotes)}
             quotes={quoteItems}
-            tourLead={lead.kind === "tour"}
+            leadKind={lead.kind}
           />
         ) : null}
 

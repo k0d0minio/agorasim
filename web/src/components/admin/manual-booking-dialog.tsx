@@ -33,7 +33,13 @@ export type ManualBookingTour = {
   addOns: { slug: string; title: string }[];
 };
 
-/** How the customer pays: now in cash, or later through an emailed link. */
+/**
+ * How the customer pays: later through an emailed link, or now in cash.
+ *
+ * The link is the default (JAM-698): a booking registered here is confirmed
+ * only once the customer has paid it, unless the team says the guest paid cash
+ * — which is a deliberate choice, never what an unread sheet submits.
+ */
 type Payment = "cash" | "link";
 
 /** One day the sheet can sell, and the departures of it still open. */
@@ -194,11 +200,12 @@ function FieldError({ message }: { message?: string }) {
 /**
  * Record a sale agreed on the phone or in person.
  *
- * Paid in cash, the booking is inserted straight into the calendar,
- * `confirmed` from creation, by the one path that writes
- * `payment_method = 'cash'` (see the action's note in `calendar/actions.ts`).
- * On a lead the sheet also offers "Enviar link de pagamento": the booking
- * waits, holding no car, until the customer pays the emailed link.
+ * By default the sheet sends "Enviar link de pagamento": the booking waits,
+ * `pending` and holding no car, until the customer pays the emailed link and
+ * the Stripe webhook confirms it. "Pagar em dinheiro" is the deliberate other
+ * choice: the booking is inserted straight into the calendar, `confirmed` from
+ * creation, by the one path that writes `payment_method = 'cash'` (see the
+ * action's note in `calendar/actions.ts`). Both mounts offer both.
  * This sheet is its phone-first entry point: pick the departure — only those
  * actually on sale and with capacity appear — the tour, the format, and the
  * party, name the guest, and either accept the catalogue price or type the
@@ -324,9 +331,10 @@ function ManualBookingForm({
   );
   const [mode, setMode] = useState<"public" | "private">("public");
   const [chosenAddOns, setChosenAddOns] = useState<string[]>([]);
-  // The link is for a lead, whose person it is sent to. The Calendar's mount
-  // has no enquiry behind it, so it records cash only.
-  const [payment, setPayment] = useState<Payment>("cash");
+  // A link by default on both mounts: the booking is confirmed when it is
+  // paid. The link goes to the email typed below, so the Calendar's mount,
+  // with no enquiry behind it, offers it too.
+  const [payment, setPayment] = useState<Payment>("link");
   const [adults, setAdults] = useState(lead?.adults ?? 2);
   const [children, setChildren] = useState(lead?.children ?? 0);
   const [infants, setInfants] = useState(lead?.infants ?? 0);
@@ -667,25 +675,23 @@ function ManualBookingForm({
             <FieldError message={errors.amount} />
           </div>
 
-          {lead ? (
-            <div role="group" aria-label="Pagamento" className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium">Pagamento</span>
-              <div className="flex flex-wrap gap-2">
-                <Choice active={payment === "cash"} onClick={() => setPayment("cash")}>
-                  Pagar em dinheiro
-                </Choice>
-                <Choice active={payment === "link"} onClick={() => setPayment("link")}>
-                  Enviar link de pagamento
-                </Choice>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {payment === "link"
-                  ? "O cliente recebe um email com o link. A reserva fica pendente e não guarda o carro até ao pagamento."
-                  : "A reserva fica confirmada e paga agora."}
-              </p>
+          <div role="group" aria-label="Pagamento" className="flex flex-col gap-1.5">
+            <span className="text-sm font-medium">Pagamento</span>
+            <div className="flex flex-wrap gap-2">
+              <Choice active={payment === "link"} onClick={() => setPayment("link")}>
+                Enviar link de pagamento
+              </Choice>
+              <Choice active={payment === "cash"} onClick={() => setPayment("cash")}>
+                Pagar em dinheiro
+              </Choice>
             </div>
-          ) : null}
-          <input type="hidden" name="payment" value={lead ? payment : "cash"} />
+            <p className="text-xs text-muted-foreground">
+              {payment === "link"
+                ? "O cliente recebe um email com o link. A reserva fica pendente e não guarda o carro até ao pagamento."
+                : "O cliente já pagou em dinheiro: a reserva fica confirmada e paga agora."}
+            </p>
+          </div>
+          <input type="hidden" name="payment" value={payment} />
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
