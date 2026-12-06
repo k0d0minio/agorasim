@@ -209,3 +209,25 @@ describe("tallyOccupancy", () => {
     expect(entry?.openCars).toBeUndefined();
   });
 });
+
+describe("tallyOccupancy, JAM-692", () => {
+  it("counts a party of 9 to 14 as two drivers, the VW and the modern van", () => {
+    const entry = tallyOccupancy([
+      {
+        date: "2026-08-15",
+        slot: "morning",
+        vehicleClass: "classic-van",
+        sharedCarId: null,
+        experienceSlug: "rural-saloia",
+        bookings: 1,
+        seats: 12,
+        convoys: 1,
+      },
+    ]).get("2026-08-15#morning");
+    expect(entry).toMatchObject({
+      drivers: 2,
+      vehicles: { "classic-small": 0, "classic-van": 1, "modern-van": 1, touring: 0 },
+    });
+    expect(entry?.openCars).toBeUndefined();
+  });
+});

@@ -19,6 +19,7 @@ import {
   slotFitsParty,
   VEHICLE_CLASSES,
   type OpenCar,
+  type VehicleClass,
 } from "@/lib/fleet";
 
 /**
@@ -404,5 +405,87 @@ describe("carChoices", () => {
     );
     const alone = { ...party, sharedCarId: "car-b", partySize: 2 };
     expect(carChoices({ cars, party: alone, free }).canOpenNew).toBe(false);
+  });
+});
+
+/**
+ * JAM-692: the fleet the client actually runs (Diogo, 13/11 and 27/11).
+ *
+ * The VW T3 takes 8 guests with one driver. When it is full, the second driver
+ * takes the 6-seat modern van, or a small classic once the van is out too.
+ * When a private group has the VW, the open group can still take up to 6 in
+ * the modern van. Two drivers carry 14 guests: 8 in the VW and 6 in the van.
+ */
+describe("JAM-692: the modern van and the second driver", () => {
+  const MODERN = "modern-van" as VehicleClass;
+  const vanOut = { ...FLEET_SIZE, "classic-van": 0 };
+
+  it("has one modern van, with 6 seats", () => {
+    expect(FLEET.filter((car) => car.class === MODERN)).toHaveLength(1);
+    expect(FLEET_SIZE[MODERN]).toBe(1);
+    expect(CLASS_SEATS[MODERN]).toBe(6);
+  });
+
+  it("sells up to 14 guests online: the VW and the modern van on two drivers", () => {
+    expect(MAX_PARTY_ONLINE).toBe(14);
+    expect(MAX_PARTY_ONLINE).toBe(CLASS_SEATS["classic-van"] + CLASS_SEATS[MODERN]);
+  });
+
+  it("opens the modern van for an open party of up to 6 once the VW is out", () => {
+    for (const size of [1, 2, 3, 4, 6]) {
+      expect(carToOpen(CLASSIC, size, "public", vanOut)).toEqual({
+        ok: true,
+        vehicleClass: MODERN,
+      });
+    }
+  });
+
+  it("opens a small classic only once the VW and the modern van are both out", () => {
+    const bothOut = { ...vanOut, [MODERN]: 0 };
+    for (const size of [1, 2, 3]) {
+      expect(carToOpen(CLASSIC, size, "public", bothOut)).toEqual({
+        ok: true,
+        vehicleClass: "classic-small",
+      });
+    }
+  });
+
+  it("gives a party of 9 to 14 the VW and the modern van, with both drivers", () => {
+    for (const size of [9, 12, 14]) {
+      for (const mode of ["public", "private"] as const) {
+        expect(carToOpen(CLASSIC, size, mode, FLEET_SIZE)).toEqual({
+          ok: true,
+          vehicleClass: "classic-van",
+          secondCar: MODERN,
+        });
+      }
+    }
+  });
+
+  it("refuses 15 and above, and above the touring vehicle on Óbidos", () => {
+    expect(assignVehicle(CLASSIC, 15)).toEqual({
+      ok: false,
+      reason: "party-too-large",
+      max: 14,
+    });
+    expect(assignVehicle(TOURING, 9)).toEqual({
+      ok: false,
+      reason: "party-too-large",
+      max: CLASS_SEATS.touring,
+    });
+  });
+
+  it("seats a party of 9 to 14 on two free drivers, and refuses it on one", () => {
+    const free = { driversLeft: 2, vehiclesLeft: FLEET_SIZE };
+    for (const size of [9, 14]) {
+      expect(slotFitsParty(free, CLASSIC, size)).toBe(true);
+      expect(slotFitsParty(free, CLASSIC, size, "public")).toBe(true);
+      expect(slotFitsParty({ ...free, driversLeft: 1 }, CLASSIC, size)).toBe(false);
+      expect(slotFitsParty({ ...free, driversLeft: 1 }, CLASSIC, size, "public")).toBe(false);
+      expect(slotFitsParty({ ...free, vehiclesLeft: vanOut }, CLASSIC, size)).toBe(false);
+      expect(
+        slotFitsParty({ ...free, vehiclesLeft: { ...FLEET_SIZE, [MODERN]: 0 } }, CLASSIC, size),
+      ).toBe(false);
+    }
   });
 });
