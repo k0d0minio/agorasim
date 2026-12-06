@@ -369,13 +369,16 @@ function manualRefusalState(reason: SlotRefusal["reason"]): ManualBookingActionS
  * names it in the audit trail. Everything else about the sale is identical,
  * which is the point: a second action would be a second capacity check.
  *
- * **Two ways to pay.** "Pagar em dinheiro" is everything above: confirmed and
- * paid now. "Enviar link de pagamento", offered on a lead only, writes the
- * same booking as `pending`, holding no car (`hold_expires_at = now`), and
- * emails the customer a link to pay it (`lib/payment-link.ts`). The lead keeps
- * its stage: it moves to `Reservado` when the payment lands, in
- * `confirmPaidBooking`, like any checkout. The capacity check still runs here,
- * so a link is never sent for a departure that is already full.
+ * **Two ways to pay.** "Enviar link de pagamento", the sheet's default on
+ * both mounts (JAM-698), writes the booking as `pending`, holding no car
+ * (`hold_expires_at = now`), and emails the customer a link to pay it
+ * (`lib/payment-link.ts`). The lead is not booked yet: a moved lead keeps its
+ * stage, and one born here from the Calendar starts in `contacted` — the team
+ * has the person on the phone, and nothing is paid. Either way it moves to
+ * `Reservado` when the payment lands, in `confirmPaidBooking`, like any
+ * checkout. "Pagar em dinheiro" is the deliberate other choice and everything
+ * above: confirmed and paid now. The capacity check runs for both, so a link
+ * is never sent for a departure that is already full.
  */
 /** The source enquiry, as much of it as the sale needs. */
 async function readLead(id: string) {
@@ -442,11 +445,6 @@ export async function createManualBooking(
   // booking attached to nothing.
   const source = leadId ? await readLead(leadId) : null;
   if (leadId && !source) return { error: "Esse pedido já não existe." };
-  // A link is sent to the person of an enquiry: the sheet offers it on a lead
-  // only, and a crafted post from the Calendar's mount is refused here.
-  if (byLink && !source) {
-    return { error: "O link de pagamento envia-se a partir de um pedido." };
-  }
   if (byLink && !isPaymentLinkConfigured()) {
     return {
       error: "Os pagamentos online não estão configurados. Registe a reserva em dinheiro.",
@@ -573,7 +571,7 @@ export async function createManualBooking(
       /*
         One person, one card. Opened from a day in the Calendar there is no
         enquiry behind the call, so the lead is born here — `source = 'phone'`,
-        `status = 'booked'`, which keeps the board from mistaking a sold booking
+        `status = 'booked'` (`contacted` while a link waits to be paid), which keeps the board from mistaking a sold booking
         for an unanswered lead ("booking" belongs to the checkout's machine
         writes). Opened from the Sales board there already *is* one, and
         inserting a second would put the same couple on the board twice: one
@@ -623,7 +621,9 @@ export async function createManualBooking(
               addOns,
               partySize: quoted.seats,
               preferredDate: date,
-              status: "booked",
+              // A link is not a sale until it is paid: the card waits in
+              // `Contactado`, and `confirmPaidBooking` books it on payment.
+              status: byLink ? ("contacted" as const) : ("booked" as const),
               source: "phone",
             })
             .returning({ id: tourRequests.id });

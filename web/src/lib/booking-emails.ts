@@ -217,7 +217,7 @@ export function bookingLogisticsFacts(
   return {
     experience: `${titleOf(booking.experienceSlug, locale)} — ${t(bookingEmails.guest.modeWords[booking.mode], locale)}`,
     departure: t(departureLabel(booking.experienceSlug, booking.slot), locale),
-    departureTimeFollows: departureTimeFollowsByEmail(booking.experienceSlug),
+    departureTimeFollows: departureTimeFollowsByEmail(booking.experienceSlug, booking.slot),
     meetingPoint: meetingPoints[booking.experienceSlug] ?? null,
     addOns: booking.addOns.map((slug) => titleOf(slug, locale)),
     partyLabel: partyLabel(booking, locale),
@@ -338,7 +338,8 @@ export function guestConfirmationEmail(facts: BookingEmailFacts): EmailMessage {
     lang: l,
     title: subject,
     preheader: fillTemplate(t(c.preheader, l), values),
-    banner: { text: t(c.banner, l) },
+    // No banner strip: Diogo asked for it off the guest's confirmation (27/11).
+    // The subject and the greeting already say the booking is confirmed.
     content: [
       emailHeading(greeting),
       emailParagraph(t(c.lead, l), { spaceBelow: 24 }),

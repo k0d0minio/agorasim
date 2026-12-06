@@ -39,7 +39,9 @@ import {
 } from "@/lib/event-holds";
 import {
   isVehicleClass,
+  MAX_PARTY_ONE_DRIVER,
   noVehicles,
+  SECOND_CAR,
   type OpenCar,
   type VehicleCounts,
 } from "@/lib/fleet";
@@ -208,6 +210,7 @@ export async function countSlotOccupancy(options: {
         experienceSlug: bookings.experienceSlug,
         bookings: sql<number>`count(*)::int`,
         seats: sql<number>`coalesce(sum(${bookings.partySize}), 0)::int`,
+        convoys: sql<number>`(count(*) filter (where ${bookings.partySize} > ${MAX_PARTY_ONE_DRIVER}))::int`,
       })
       .from(bookings)
       .where(
@@ -248,6 +251,11 @@ export type OccupancyGroup = {
   bookings: number;
   /** Their guests, infants included. */
   seats: number;
+  /**
+   * Of those bookings, the parties of 9 to 14: each also takes the modern van
+   * and the second driver (JAM-692, {@link SECOND_CAR}). Absent means none.
+   */
+  convoys?: number;
 };
 
 /**
@@ -256,7 +264,8 @@ export type OccupancyGroup = {
  *
  * A group with no car label is that many cars: each of those bookings took a
  * car whole. A group with a label is one open car, whatever the number of
- * parties in it — the whole point of the per-person tour.
+ * parties in it — the whole point of the per-person tour. A party of 9 to 14
+ * is one more driver and the modern van on top of its VW (JAM-692).
  */
 export function tallyOccupancy(groups: readonly OccupancyGroup[]): Map<string, SlotOccupancy> {
   const byKey = new Map<string, SlotOccupancy>();
@@ -264,7 +273,13 @@ export function tallyOccupancy(groups: readonly OccupancyGroup[]): Map<string, S
     const key = `${group.date}#${group.slot}`;
     const entry = byKey.get(key) ?? emptyOccupancy();
     const cars = group.sharedCarId ? 1 : group.bookings;
-    entry.drivers += cars;
+    // A party of 9 to 14 never rides in an open car, so a labelled group
+    // carries at most one: the guard is for a row written before that rule.
+    const convoys = group.sharedCarId
+      ? Math.min(1, group.convoys ?? 0)
+      : (group.convoys ?? 0);
+    entry.drivers += cars + convoys;
+    entry.vehicles[SECOND_CAR] += convoys;
     // A row whose class the fleet no longer knows still took a driver: it is
     // counted against the roster and simply not against any car, which errs
     // towards showing a departure as fuller than the fleet can prove. Nobody

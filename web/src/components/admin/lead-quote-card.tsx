@@ -34,8 +34,8 @@ import {
 } from "@/lib/tour-quote";
 import { formatAdminPrice, parseAmountInput, priceInputValue } from "@/lib/money";
 import {
-  DEFAULT_DEPOSIT_PERCENT,
   balanceDueKey,
+  defaultDepositPercent,
   splitTotal,
   type QuoteLine,
 } from "@/lib/quote-math";
@@ -153,7 +153,7 @@ export function LeadQuoteCard({
   prefill,
   canStart,
   quotes,
-  tourLead = false,
+  leadKind,
 }: {
   leadId: string;
   guestEmail: string;
@@ -161,9 +161,13 @@ export function LeadQuoteCard({
   prefill: { eventDate: string; venue: string };
   canStart: boolean;
   quotes: QuoteCardItem[];
-  /** A tour lead from "Novo orçamento": its quotes hold a departure and take one payment. */
-  tourLead?: boolean;
+  /**
+   * What the lead is. A tour lead (from "Novo orçamento") holds a departure and
+   * takes one payment; a wedding or event starts from its own deposit.
+   */
+  leadKind: EnquiryKind;
 }) {
+  const tourLead = leadKind === "tour";
   // The number of quotes when "Criar orçamento" was pressed. A saved draft
   // makes it stale, and that — not an effect — is what closes the form.
   const [creatingAt, setCreatingAt] = useState<number | null>(null);
@@ -196,7 +200,7 @@ export function LeadQuoteCard({
               initial={{
                 eventDate: prefill.eventDate,
                 venue: prefill.venue,
-                depositPercent: String(DEFAULT_DEPOSIT_PERCENT),
+                depositPercent: String(defaultDepositPercent(leadKind)),
                 lines: [],
                 hold: tourLead ? DEFAULT_HOLD : null,
               }}
@@ -751,6 +755,9 @@ function QuoteForm({
   const [kind, setKind] = useState<EnquiryKind>(initial.hold ? "tour" : "wedding");
   const [eventDate, setEventDate] = useState(initial.eventDate);
   const [depositPercent, setDepositPercent] = useState(initial.depositPercent);
+  // Whether Rita has typed in the deposit field: once she has, it is hers and
+  // a change of kind leaves it alone.
+  const [depositEdited, setDepositEdited] = useState(false);
   const [hold, setHold] = useState<HoldDraft>(initial.hold ?? DEFAULT_HOLD);
   const [lines, setLines] = useState<LineDraft[]>(
     initial.lines.length > 0 ? initial.lines : [EMPTY_LINE],
@@ -836,7 +843,14 @@ function QuoteForm({
                 id={`${id}-kind`}
                 name="kind"
                 value={kind}
-                onChange={(event) => setKind(event.target.value as EnquiryKind)}
+                onChange={(event) => {
+                  const next = event.target.value as EnquiryKind;
+                  // The deposit follows the kind until Rita types her own.
+                  if (!depositEdited) {
+                    setDepositPercent(String(defaultDepositPercent(next)));
+                  }
+                  setKind(next);
+                }}
               >
                 {ENQUIRY_KINDS.map((option) => (
                   <option key={option} value={option}>
@@ -979,7 +993,10 @@ function QuoteForm({
             max={100}
             step={1}
             value={depositPercent}
-            onChange={(event) => setDepositPercent(event.target.value)}
+            onChange={(event) => {
+              setDepositEdited(true);
+              setDepositPercent(event.target.value);
+            }}
           />
         </div>
       )}
@@ -1052,7 +1069,9 @@ export function ScratchQuoteForm() {
       initial={{
         eventDate: "",
         venue: "",
-        depositPercent: String(DEFAULT_DEPOSIT_PERCENT),
+        // The form opens on a tour, which ignores it; switching to a wedding
+        // or an event sets that kind's deposit (see the kind select).
+        depositPercent: String(defaultDepositPercent("tour")),
         lines: [],
         hold: DEFAULT_HOLD,
       }}

@@ -1,5 +1,5 @@
 {
-  "id": "d85d7ff1-677c-4d10-a446-0841fc368255",
+  "id": "dfb46ad4-92af-4011-bbc4-4eab9fbe9cee",
   "prevId": "95abdcf3-06fc-4ccf-ba87-2ea6e8f0fdfe",
   "version": "7",
   "dialect": "postgresql",
@@ -646,12 +646,6 @@
         },
         "confirmed_at": {
           "name": "confirmed_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "late_payment_at": {
-          "name": "late_payment_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
@@ -3185,8 +3179,7 @@
         "quote-event-cancelled",
         "booking-payment-link",
         "balance-request-manual",
-        "booking-payment-reminder",
-        "booking-late-payment"
+        "booking-payment-reminder"
       ]
     },
     "public.message_recipient": {
@@ -3281,6 +3274,7 @@
       "values": [
         "classic-small",
         "classic-van",
+        "modern-van",
         "touring"
       ]
     }

@@ -44,9 +44,11 @@ Rules that bind every epic. Restored on 2026-10-30 from the project register of 
   case · Jamie, 2026-08-29).
 - Every experience page shows the real price table and carries Offer JSON-LD (why: a
   guest and a search engine both read the one true price · Jamie, 2026-08-29).
-- A wedding or event deposit is 30%, non-refundable inside 30 days, with a free date
-  change subject to availability, as the default until the client confirms (why: the
-  client has not answered the sinal question yet · Jamie, 2026-08-29).
+- A wedding deposit is 50% of the quoted amount; an event deposit stays 30%, the
+  default until the client confirms. Both are non-refundable inside 30 days, with a free
+  date change subject to availability, and a quote keeps the percent it was saved with
+  (why: the client has not answered the sinal question yet · Jamie, 2026-08-29; the
+  wedding 50% · Diogo, 2026-11-27, JAM-695; events not yet asked).
 - One quote flow serves both doors, casamentos and eventos, through the `enquiry_kind`
   column (why: one builder, one page, two intents · Jamie, 2026-08-29).
 - Jamie runs the blog pipeline by hand, drafts land in `blog_post_drafts`, and the client

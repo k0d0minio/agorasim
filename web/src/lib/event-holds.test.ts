@@ -80,7 +80,7 @@ describe("applyEventHolds", () => {
 
     expect(map.get("2026-08-15#morning")).toMatchObject({
       drivers: 1,
-      vehicles: { "classic-small": 1, "classic-van": 0, touring: 0 },
+      vehicles: { "classic-small": 1, "classic-van": 0, "modern-van": 0, touring: 0 },
       eventHolds: [QUOTE_A],
     });
   });
@@ -120,7 +120,7 @@ describe("tourHoldGroups — a paid tour quote as one more car", () => {
 
     expect(map.get("2026-08-15#morning")).toMatchObject({
       drivers: 1,
-      vehicles: { "classic-small": 0, "classic-van": 1, touring: 0 },
+      vehicles: { "classic-small": 0, "classic-van": 1, "modern-van": 0, touring: 0 },
     });
     expect(map.get("2026-08-15#morning")?.eventHolds).toBeUndefined();
     expect(map.get("2026-08-15#morning")?.openCars).toBeUndefined();
@@ -175,7 +175,7 @@ describe("applyDepartureHolds — a paid tour quote without a car", () => {
 
     expect(map.get("2026-08-15#morning")).toMatchObject({
       drivers: 1,
-      vehicles: { "classic-small": 0, "classic-van": 1, touring: 0 },
+      vehicles: { "classic-small": 0, "classic-van": 1, "modern-van": 0, touring: 0 },
       tourHolds: [QUOTE_A, QUOTE_B],
     });
   });
@@ -214,7 +214,7 @@ describe("withoutTourHold — the departure as if the quote held nothing", () =>
 
     expect(released).toMatchObject({
       drivers: 1,
-      vehicles: { "classic-small": 1, "classic-van": 0, touring: 0 },
+      vehicles: { "classic-small": 1, "classic-van": 0, "modern-van": 0, touring: 0 },
     });
     expect(occupancy.vehicles["classic-van"]).toBe(1);
   });
