@@ -8,6 +8,7 @@ import {
   canStartQuote,
   canTransition,
   DEFAULT_DEPOSIT_PERCENT,
+  defaultDepositPercent,
   depositRefundedInFull,
   dueInstalment,
   instalmentRefundableCents,
@@ -50,6 +51,17 @@ describe("quoteRef", () => {
     const id = "abcdef12-0000-0000-0000-000000000000";
     expect(quoteRef(id)).toBe("QT-ABCDEF");
     expect(quoteRef(id)).toBe(quoteRef(id));
+  });
+});
+
+describe("defaultDepositPercent", () => {
+  it("starts a wedding at half (Diogo, 2026-11-27) and an event at 30%", () => {
+    expect(defaultDepositPercent("wedding")).toBe(50);
+    expect(defaultDepositPercent("event")).toBe(30);
+    expect(splitTotal(162_000, defaultDepositPercent("wedding"))).toEqual({
+      depositCents: 81_000,
+      balanceCents: 81_000,
+    });
   });
 });
 

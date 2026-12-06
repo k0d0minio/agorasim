@@ -11,9 +11,12 @@ import { FLEET, MAX_PARTY_ONLINE } from "@/lib/fleet";
  * 1, Diogo, 2026-10-12). The figures are the booking engine's, so a car that
  * changes in `FLEET` and not here fails this file rather than the guest.
  *
- * The live row is written by `drizzle/0037_faq_seats_per_car.sql`, and the
- * fallback below is what renders when the table cannot be read. Both carry one
- * answer, so the migration is read here too.
+ * The live row is written by `drizzle/0048_modern_van.sql` (after 0037), and
+ * the fallback below is what renders when the table cannot be read. Both carry
+ * one answer, so the migration is read here too.
+ *
+ * JAM-692: the answer also gives the modern van's 6 seats and the 14 guests
+ * two drivers carry.
  */
 
 // The fleet ids as the answer names them. "VW T3" in the admin legend is the
@@ -35,7 +38,7 @@ describe("the seats FAQ", () => {
   });
 
   it("names every classic car with the seats FLEET gives it, in both languages", () => {
-    const classics = FLEET.filter((car) => car.class !== "touring");
+    const classics = FLEET.filter((car) => car.class.startsWith("classic-"));
     expect(classics.map((car) => car.id).sort()).toEqual(Object.keys(NAMED).sort());
     for (const car of classics) {
       const name = NAMED[car.id as keyof typeof NAMED];
@@ -43,6 +46,14 @@ describe("the seats FAQ", () => {
       expect(answer?.pt).toMatch(new RegExp(`${name}\\D*${car.seats}\\b`));
       expect(answer?.en).toMatch(new RegExp(`${name}\\D*${car.seats}\\b`));
     }
+  });
+
+  it("gives the modern van's seats and the 14 two drivers carry (JAM-692)", () => {
+    const van = FLEET.find((car) => car.class === "modern-van")!;
+    expect(answer?.pt).toMatch(new RegExp(`${van.seats}\\D*carrinha moderna`));
+    expect(answer?.en).toMatch(new RegExp(`${van.seats}\\D*modern van`));
+    expect(answer?.pt).toContain(`até ${MAX_PARTY_ONLINE} pessoas por partida`);
+    expect(answer?.en).toContain(`up to ${MAX_PARTY_ONLINE} guests per departure`);
   });
 
   it("sends groups above the online maximum to the team", () => {
@@ -58,7 +69,7 @@ describe("the seats FAQ", () => {
 
   it("is the answer the migration writes into the live row", () => {
     const sql = readFileSync(
-      fileURLToPath(new URL("../../drizzle/0037_faq_seats_per_car.sql", import.meta.url)),
+      fileURLToPath(new URL("../../drizzle/0048_modern_van.sql", import.meta.url)),
       "utf8",
     );
     expect(sql).toContain(JSON.stringify({ pt: answer!.pt, en: answer!.en }));

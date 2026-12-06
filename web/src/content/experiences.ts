@@ -141,8 +141,8 @@ export const experiences: Experience[] = [
           en: "How many people can join?",
         },
         answer: {
-          pt: "Depende do carro. O Citroën 2CV leva até 3 pessoas, o Renault 4L até 3, o Fiat 600 até 3 e a carrinha Volkswagen T3 até 8. Todos contam para os lugares, incluindo bebés. Para grupos com mais de 8 pessoas, fale connosco.",
-          en: "It depends on the car. The Citroën 2CV seats up to 3 guests, the Renault 4L up to 3, the Fiat 600 up to 3 and the Volkswagen T3 van up to 8. Everyone counts towards the seats, infants included. For groups of more than 8, contact us.",
+          pt: "Depende do carro. O Citroën 2CV leva até 3 pessoas, o Renault 4L até 3, o Fiat 600 até 3 e a carrinha Volkswagen T3 até 8. Com a T3 cheia, o segundo condutor leva até mais 6 numa carrinha moderna: até 14 pessoas por partida, com os dois condutores. Todos contam para os lugares, incluindo bebés. Para grupos com mais de 14 pessoas, fale connosco.",
+          en: "It depends on the car. The Citroën 2CV seats up to 3 guests, the Renault 4L up to 3, the Fiat 600 up to 3 and the Volkswagen T3 van up to 8. When the T3 is full, our second driver takes up to 6 more in a modern van: up to 14 guests per departure, with both drivers. Everyone counts towards the seats, infants included. For groups of more than 14, contact us.",
         },
       },
       {

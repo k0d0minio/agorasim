@@ -106,7 +106,7 @@ vi.mock("@/lib/bookings", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/bookings")>()),
   slotOccupancyOn: vi.fn(async () => ({
     drivers: 0,
-    vehicles: { "classic-small": 0, "classic-van": 0, touring: 0 },
+    vehicles: { "classic-small": 0, "classic-van": 0, "modern-van": 0, touring: 0 },
   })),
 }));
 

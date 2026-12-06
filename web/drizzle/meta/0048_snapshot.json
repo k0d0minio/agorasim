@@ -1,5 +1,5 @@
 {
-  "id": "8be8db99-9594-46b8-be6f-021593663e23",
+  "id": "dfb46ad4-92af-4011-bbc4-4eab9fbe9cee",
   "prevId": "95abdcf3-06fc-4ccf-ba87-2ea6e8f0fdfe",
   "version": "7",
   "dialect": "postgresql",
@@ -3253,7 +3253,6 @@
         "new",
         "contacted",
         "quoted",
-        "awaiting_payment",
         "booked",
         "archived"
       ]
@@ -3275,6 +3274,7 @@
       "values": [
         "classic-small",
         "classic-van",
+        "modern-van",
         "touring"
       ]
     }
