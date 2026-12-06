@@ -84,9 +84,8 @@ export const pricingContent = {
   } as Localized,
 
   /**
-   * The table goes to twelve adults; the checkout stops at the biggest car.
-   * Above it the price is still real — it is a phone call rather than a
-   * payment until AGORA-019 says who drives the third car.
+   * The checkout stops at 14 guests, what two drivers carry (JAM-692). Above
+   * it the price is still real — it is a phone call rather than a payment.
    */
   bigGroupNote: {
     pt: "Grupos até {max} pessoas reservam online. Acima disso, organizamos consigo —",

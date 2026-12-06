@@ -1,5 +1,5 @@
 {
-  "id": "062aa442-11bd-46f9-aabb-068f4aff2dc0",
+  "id": "dfb46ad4-92af-4011-bbc4-4eab9fbe9cee",
   "prevId": "95abdcf3-06fc-4ccf-ba87-2ea6e8f0fdfe",
   "version": "7",
   "dialect": "postgresql",
@@ -81,10 +81,10 @@
       "uniqueConstraints": {
         "admin_users_email_unique": {
           "name": "admin_users_email_unique",
+          "nullsNotDistinct": false,
           "columns": [
             "email"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {},
@@ -164,9 +164,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "audit_log_entity_idx": {
           "name": "audit_log_entity_idx",
@@ -185,9 +185,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "audit_log_actor_idx": {
           "name": "audit_log_actor_idx",
@@ -200,24 +200,24 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "audit_log_actor_user_id_admin_users_id_fk": {
           "name": "audit_log_actor_user_id_admin_users_id_fk",
           "tableFrom": "audit_log",
+          "tableTo": "admin_users",
           "columnsFrom": [
             "actor_user_id"
           ],
-          "tableTo": "admin_users",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -305,9 +305,9 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "availability_date_idx": {
           "name": "availability_date_idx",
@@ -320,9 +320,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {},
@@ -433,9 +433,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "blog_post_drafts_updated_at_idx": {
           "name": "blog_post_drafts_updated_at_idx",
@@ -448,9 +448,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "blog_post_drafts_published_at_idx": {
           "name": "blog_post_drafts_published_at_idx",
@@ -463,9 +463,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {},
@@ -473,10 +473,10 @@
       "uniqueConstraints": {
         "blog_post_drafts_slug_unique": {
           "name": "blog_post_drafts_slug_unique",
+          "nullsNotDistinct": false,
           "columns": [
             "slug"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {},
@@ -795,9 +795,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "bookings_status_idx": {
           "name": "bookings_status_idx",
@@ -810,9 +810,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "bookings_tour_request_idx": {
           "name": "bookings_tour_request_idx",
@@ -825,9 +825,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "bookings_cancellation_token_key": {
           "name": "bookings_cancellation_token_key",
@@ -840,9 +840,9 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "bookings_payment_link_token_key": {
           "name": "bookings_payment_link_token_key",
@@ -855,34 +855,34 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "bookings_tour_request_id_tour_requests_id_fk": {
           "name": "bookings_tour_request_id_tour_requests_id_fk",
           "tableFrom": "bookings",
+          "tableTo": "tour_requests",
           "columnsFrom": [
             "tour_request_id"
           ],
-          "tableTo": "tour_requests",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "bookings_stripe_session_id_unique": {
           "name": "bookings_stripe_session_id_unique",
+          "nullsNotDistinct": false,
           "columns": [
             "stripe_session_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {},
@@ -972,9 +972,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "email_campaign_drafts_updated_at_idx": {
           "name": "email_campaign_drafts_updated_at_idx",
@@ -987,9 +987,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {},
@@ -997,10 +997,10 @@
       "uniqueConstraints": {
         "email_campaign_drafts_slug_unique": {
           "name": "email_campaign_drafts_slug_unique",
+          "nullsNotDistinct": false,
           "columns": [
             "slug"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {},
@@ -1193,9 +1193,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {},
@@ -1203,10 +1203,10 @@
       "uniqueConstraints": {
         "experiences_slug_unique": {
           "name": "experiences_slug_unique",
+          "nullsNotDistinct": false,
           "columns": [
             "slug"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {},
@@ -1297,9 +1297,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "feature_requests_created_at_idx": {
           "name": "feature_requests_created_at_idx",
@@ -1312,9 +1312,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "feature_requests_title_category_key": {
           "name": "feature_requests_title_category_key",
@@ -1333,24 +1333,24 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "feature_requests_submitted_by_user_id_admin_users_id_fk": {
           "name": "feature_requests_submitted_by_user_id_admin_users_id_fk",
           "tableFrom": "feature_requests",
+          "tableTo": "admin_users",
           "columnsFrom": [
             "submitted_by_user_id"
           ],
-          "tableTo": "admin_users",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -1441,9 +1441,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "geo_content_drafts_updated_at_idx": {
           "name": "geo_content_drafts_updated_at_idx",
@@ -1456,9 +1456,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {},
@@ -1466,10 +1466,10 @@
       "uniqueConstraints": {
         "geo_content_drafts_slug_unique": {
           "name": "geo_content_drafts_slug_unique",
+          "nullsNotDistinct": false,
           "columns": [
             "slug"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {},
@@ -1518,25 +1518,25 @@
         "invoice_marks_marked_by_user_id_admin_users_id_fk": {
           "name": "invoice_marks_marked_by_user_id_admin_users_id_fk",
           "tableFrom": "invoice_marks",
+          "tableTo": "admin_users",
           "columnsFrom": [
             "marked_by_user_id"
           ],
-          "tableTo": "admin_users",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "invoice_marks_entry_key_unique": {
           "name": "invoice_marks_entry_key_unique",
+          "nullsNotDistinct": false,
           "columns": [
             "entry_key"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {},
@@ -1687,10 +1687,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"booking_id\" is not null and \"subject_date\" is null and \"link_sent_at\" is null and \"status\" <> 'failed'",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "message_log_payment_link_key": {
           "name": "message_log_payment_link_key",
@@ -1721,10 +1721,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"booking_id\" is not null and \"link_sent_at\" is not null and \"status\" <> 'failed'",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "message_log_booking_date_kind_key": {
           "name": "message_log_booking_date_kind_key",
@@ -1761,10 +1761,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"booking_id\" is not null and \"subject_date\" is not null and \"status\" <> 'failed'",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "message_log_enquiry_kind_key": {
           "name": "message_log_enquiry_kind_key",
@@ -1789,10 +1789,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"booking_id\" is null and \"quote_id\" is null and \"tour_request_id\" is not null and \"status\" <> 'failed'",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "message_log_quote_kind_key": {
           "name": "message_log_quote_kind_key",
@@ -1823,10 +1823,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"booking_id\" is null and \"quote_id\" is not null and \"quote_sent_at\" is not null and \"status\" <> 'failed'",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "message_log_quote_receipt_key": {
           "name": "message_log_quote_receipt_key",
@@ -1851,10 +1851,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"booking_id\" is null and \"quote_id\" is not null and \"quote_sent_at\" is null and \"quote_payment_id\" is null and \"status\" <> 'failed'",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "message_log_quote_refund_key": {
           "name": "message_log_quote_refund_key",
@@ -1885,10 +1885,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"quote_payment_id\" is not null and \"status\" <> 'failed'",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "message_log_booking_idx": {
           "name": "message_log_booking_idx",
@@ -1901,9 +1901,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "message_log_tour_request_idx": {
           "name": "message_log_tour_request_idx",
@@ -1916,9 +1916,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "message_log_quote_idx": {
           "name": "message_log_quote_idx",
@@ -1931,9 +1931,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "message_log_created_at_idx": {
           "name": "message_log_created_at_idx",
@@ -1946,63 +1946,63 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "message_log_tour_request_id_tour_requests_id_fk": {
           "name": "message_log_tour_request_id_tour_requests_id_fk",
           "tableFrom": "message_log",
+          "tableTo": "tour_requests",
           "columnsFrom": [
             "tour_request_id"
           ],
-          "tableTo": "tour_requests",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "message_log_booking_id_bookings_id_fk": {
           "name": "message_log_booking_id_bookings_id_fk",
           "tableFrom": "message_log",
+          "tableTo": "bookings",
           "columnsFrom": [
             "booking_id"
           ],
-          "tableTo": "bookings",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "message_log_quote_id_quotes_id_fk": {
           "name": "message_log_quote_id_quotes_id_fk",
           "tableFrom": "message_log",
+          "tableTo": "quotes",
           "columnsFrom": [
             "quote_id"
           ],
-          "tableTo": "quotes",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "message_log_quote_payment_id_quote_payments_id_fk": {
           "name": "message_log_quote_payment_id_quote_payments_id_fk",
           "tableFrom": "message_log",
+          "tableTo": "quote_payments",
           "columnsFrom": [
             "quote_payment_id"
           ],
-          "tableTo": "quote_payments",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2163,9 +2163,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "quote_payments_status_due_idx": {
           "name": "quote_payments_status_due_idx",
@@ -2184,34 +2184,34 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "quote_payments_quote_id_quotes_id_fk": {
           "name": "quote_payments_quote_id_quotes_id_fk",
           "tableFrom": "quote_payments",
+          "tableTo": "quotes",
           "columnsFrom": [
             "quote_id"
           ],
-          "tableTo": "quotes",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "quote_payments_stripe_session_id_unique": {
           "name": "quote_payments_stripe_session_id_unique",
+          "nullsNotDistinct": false,
           "columns": [
             "stripe_session_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {},
@@ -2392,9 +2392,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "quotes_status_event_date_idx": {
           "name": "quotes_status_event_date_idx",
@@ -2413,9 +2413,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "quotes_event_date_idx": {
           "name": "quotes_event_date_idx",
@@ -2428,9 +2428,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "quotes_access_token_key": {
           "name": "quotes_access_token_key",
@@ -2443,9 +2443,9 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "quotes_one_draft_per_lead_key": {
           "name": "quotes_one_draft_per_lead_key",
@@ -2458,38 +2458,38 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"status\" = 'draft'",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "quotes_tour_request_id_tour_requests_id_fk": {
           "name": "quotes_tour_request_id_tour_requests_id_fk",
           "tableFrom": "quotes",
+          "tableTo": "tour_requests",
           "columnsFrom": [
             "tour_request_id"
           ],
-          "tableTo": "tour_requests",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         },
         "quotes_created_by_user_id_admin_users_id_fk": {
           "name": "quotes_created_by_user_id_admin_users_id_fk",
           "tableFrom": "quotes",
+          "tableTo": "admin_users",
           "columnsFrom": [
             "created_by_user_id"
           ],
-          "tableTo": "admin_users",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2533,9 +2533,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {},
@@ -2613,9 +2613,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "refunds_quote_payment_idx": {
           "name": "refunds_quote_payment_idx",
@@ -2628,9 +2628,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "refunds_refunded_at_idx": {
           "name": "refunds_refunded_at_idx",
@@ -2643,47 +2643,47 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "refunds_booking_id_bookings_id_fk": {
           "name": "refunds_booking_id_bookings_id_fk",
           "tableFrom": "refunds",
+          "tableTo": "bookings",
           "columnsFrom": [
             "booking_id"
           ],
-          "tableTo": "bookings",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "refunds_quote_payment_id_quote_payments_id_fk": {
           "name": "refunds_quote_payment_id_quote_payments_id_fk",
           "tableFrom": "refunds",
+          "tableTo": "quote_payments",
           "columnsFrom": [
             "quote_payment_id"
           ],
-          "tableTo": "quote_payments",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "refunds_stripe_refund_id_unique": {
           "name": "refunds_stripe_refund_id_unique",
+          "nullsNotDistinct": false,
           "columns": [
             "stripe_refund_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {},
@@ -2774,9 +2774,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "social_post_drafts_updated_at_idx": {
           "name": "social_post_drafts_updated_at_idx",
@@ -2789,9 +2789,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {},
@@ -2998,9 +2998,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "tour_requests_created_at_idx": {
           "name": "tour_requests_created_at_idx",
@@ -3013,9 +3013,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "tour_requests_email_idx": {
           "name": "tour_requests_email_idx",
@@ -3028,9 +3028,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {},
@@ -3274,15 +3274,16 @@
       "values": [
         "classic-small",
         "classic-van",
+        "modern-van",
         "touring"
       ]
     }
   },
   "schemas": {},
-  "views": {},
   "sequences": {},
   "roles": {},
   "policies": {},
+  "views": {},
   "_meta": {
     "columns": {},
     "schemas": {},

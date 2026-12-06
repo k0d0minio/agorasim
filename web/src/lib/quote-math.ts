@@ -11,9 +11,35 @@
  */
 
 import type { QuotePayment } from "@/db";
+import type { EnquiryKind } from "@/db/schema";
 
-/** The share taken up front to hold the date (proposal §5). */
-export const DEFAULT_DEPOSIT_PERCENT = 30;
+/**
+ * A wedding's deposit: half of the quoted amount (Diogo, 2026-11-27). The
+ * figure a new wedding quote starts from; Rita may still change it per quote,
+ * and a quote keeps the percent it was saved with.
+ */
+export const WEDDING_DEPOSIT_PERCENT = 50;
+
+/**
+ * An event's deposit (proposal §5). Weddings moved to 50% on 2026-11-27; events
+ * stay at 30% until the client says otherwise (JAM-695, open question).
+ */
+export const EVENT_DEPOSIT_PERCENT = 30;
+
+/**
+ * The share taken up front when nothing says which kind of quote it is — the
+ * server's fallback for an input with no percent. The builder never relies on
+ * it: it starts each form from {@link defaultDepositPercent}.
+ */
+export const DEFAULT_DEPOSIT_PERCENT = EVENT_DEPOSIT_PERCENT;
+
+/**
+ * The deposit a new quote of this kind starts from in the builder. A tour quote
+ * takes its one payment (`TOUR_QUOTE_DEPOSIT_PERCENT`) whatever this says.
+ */
+export function defaultDepositPercent(kind: EnquiryKind): number {
+  return kind === "wedding" ? WEDDING_DEPOSIT_PERCENT : EVENT_DEPOSIT_PERCENT;
+}
 
 /**
  * How many days before the event the balance falls due: the day before, 24

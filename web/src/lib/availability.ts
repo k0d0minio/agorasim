@@ -69,6 +69,7 @@ import {
   anyVehicleFree,
   assignVehicle,
   carToOpen,
+  driversFor,
   DRIVERS_PER_SLOT,
   FLEET_SIZE,
   freeSeats,
@@ -76,6 +77,7 @@ import {
   MAX_DRIVERS_PER_SLOT,
   mostOpenSeats,
   noVehicles,
+  poolsCarry,
   remainingVehicles,
   type OpenCar,
   type SeatingMode,
@@ -526,11 +528,19 @@ export function describeSlot(options: {
  * A `public` party first looks for an open car of its tour with the seats
  * (`joinableCar` in `lib/fleet.ts`); `joins` names that car. Otherwise it needs
  * a driver and a car, and `joins` is null: the car `carToOpen` names, which is
- * the VW T3 while the van is free (JAM-290). `mode` defaults to `private`, so a
- * caller that does not say never seats anybody with strangers.
+ * the VW T3 while it is free (JAM-290), then a small classic for up to three or
+ * the modern van for up to six (JAM-692). A party of 9 to 14 takes the VW and
+ * the modern van on both drivers, and never joins an open car. `mode` defaults to `private`, so a caller that does not say
+ * never seats anybody with strangers.
  */
 export type PartyFit =
-  | { ok: true; vehicleClass: VehicleClass; joins: string | null }
+  | {
+      ok: true;
+      vehicleClass: VehicleClass;
+      /** The modern van beside the VW T3, for a party of 9 to 14 (JAM-692). */
+      secondCar?: VehicleClass;
+      joins: string | null;
+    }
   | {
       ok: false;
       reason: "bad-party" | "unavailable" | "no-driver" | "no-vehicle" | "party-too-large";
@@ -555,17 +565,19 @@ export function fitsParty(
   if (!slot.onSale || slot.heldByEvent || slot.heldByTour) {
     return { ok: false, reason: "unavailable" };
   }
-  if (mode === "public") {
+  if (mode === "public" && !assignment.secondCar) {
     const car = joinableCar(slot.openCars, experienceSlug, partySize);
     if (car) return { ok: true, vehicleClass: car.vehicleClass, joins: car.id };
   }
-  if (slot.driversLeft < 1) return { ok: false, reason: "no-driver" };
   // The car this party opens. It never fails here: `assignment` already
   // refused the parties that `carToOpen` would refuse.
   const opens = carToOpen(experienceSlug, partySize, mode, slot.vehiclesLeft);
-  const vehicleClass = opens.ok ? opens.vehicleClass : assignment.vehicleClass;
-  if (slot.vehiclesLeft[vehicleClass] < 1) return { ok: false, reason: "no-vehicle" };
-  return { ok: true, vehicleClass, joins: null };
+  const cars = opens.ok ? opens : assignment;
+  if (slot.driversLeft < driversFor(cars)) return { ok: false, reason: "no-driver" };
+  if (!poolsCarry(slot, cars)) return { ok: false, reason: "no-vehicle" };
+  return cars.secondCar
+    ? { ok: true, vehicleClass: cars.vehicleClass, secondCar: cars.secondCar, joins: null }
+    : { ok: true, vehicleClass: cars.vehicleClass, joins: null };
 }
 
 /** One day of the grid: every departure of that day, in {@link TOUR_SLOTS} order. */
@@ -892,7 +904,10 @@ export async function checkSlotAvailable(options: {
     ok: true,
     slot: described,
     vehicleClass: fit.vehicleClass,
-    sharedCarId: mode === "public" ? (fit.joins ?? crypto.randomUUID()) : null,
+    // A party of 9 to 14 fills the VW and the modern van: nobody joins it, so
+    // it takes its cars whole whatever its price list (JAM-692).
+    sharedCarId:
+      mode === "public" && !fit.secondCar ? (fit.joins ?? crypto.randomUUID()) : null,
   };
 }
 

@@ -71,6 +71,14 @@ export const bookingContent = {
       pt: "Grupos até {max} pessoas reservam online.",
       en: "Groups of up to {max} book online.",
     } as Localized,
+    /**
+     * The same note when the price list stops the adults before the fleet's
+     * ceiling (JAM-692): the tiers go to 12 adults, the cars to 14 guests.
+     */
+    adultsCapNote: {
+      pt: "Online: até {adults} adultos, e até {max} pessoas com crianças e bebés.",
+      en: "Online: up to {adults} adults, and up to {max} guests with children and infants.",
+    } as Localized,
     bigGroupLink: {
       pt: "Somos mais? Fale connosco.",
       en: "More of you? Get in touch.",
@@ -226,13 +234,13 @@ export const bookingContent = {
       en: "The car for a group your size is already booked on that departure. Please pick another day or time.",
     } as Localized,
     /**
-     * Above the biggest car. Not a refusal — a redirection: bigger groups are
-     * real business that needs a third driver (AGORA-019), so they are worth a
-     * conversation rather than an error.
+     * Above what two drivers carry (14, JAM-692). Not a refusal — a
+     * redirection: bigger groups are real business, worth a conversation
+     * rather than an error.
      */
     groupTooLarge: {
-      pt: "Grupos com mais de 8 pessoas juntam vários carros — fale connosco e organizamos tudo à medida.",
-      en: "Groups of more than 8 need several cars — get in touch and we'll arrange it for you.",
+      pt: "Um grupo deste tamanho não cabe numa partida online — fale connosco e organizamos tudo à medida.",
+      en: "A group this size doesn't fit an online departure — get in touch and we'll arrange it for you.",
     } as Localized,
     minAdults: {
       pt: "Esta opção precisa de mais adultos do que os indicados — veja os mínimos junto de cada escolha.",
