@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Inbox, Plus, Receipt, Search } from "lucide-react";
+import { Inbox, Percent, Plus, Receipt, Search } from "lucide-react";
 import { requireAdmin } from "@/lib/admin-auth";
 import { requestStatusFromParam } from "@/lib/admin-format";
 import { lastAuditByEntity } from "@/lib/audit";
@@ -162,6 +162,11 @@ export default async function AdminSalesPage({
         <Link href="/admin/sales/faturar" className={buttonVariants({ variant: "outline" })}>
           <Receipt className="size-4" />
           Para faturar
+        </Link>
+        {/* The commission paid to the platform, month by month (JAM-699). */}
+        <Link href="/admin/sales/comissoes" className={buttonVariants({ variant: "outline" })}>
+          <Percent className="size-4" />
+          Comissões
         </Link>
         <Link href="/admin/sales/new" className={buttonVariants()}>
           <Plus className="size-4" />

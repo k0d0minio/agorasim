@@ -93,6 +93,11 @@ export function RefundQuotePaymentDialog({
     kind: "deposit" | "balance" | "other";
     amountCents: number;
     refundedAmountCents: number;
+    /**
+     * The commission rate taken on this payment, as read: "4%" on a tour
+     * quote, "6%" on a wedding or an event (`ratePercentLabel`).
+     */
+    commissionPercent: string;
   };
   /** What is still returnable on the instalment — the page's `instalmentRefundableCents`. */
   refundableCents: number;
@@ -166,8 +171,8 @@ export function RefundQuotePaymentDialog({
                 Reembolsar o {payment.label.toLowerCase()} do orçamento {quote.ref}?
               </DialogTitle>
               <DialogDescription>
-                O valor volta ao cartão ou método com que o cliente pagou, e a comissão de 6%
-                volta na mesma proporção. O cliente recebe um email a dizer quanto lhe foi
+                O valor volta ao cartão ou método com que o cliente pagou, e a comissão de{" "}
+                {payment.commissionPercent} volta na mesma proporção. O cliente recebe um email a dizer quanto lhe foi
                 devolvido. Não há como voltar atrás.
               </DialogDescription>
             </DialogHeader>
