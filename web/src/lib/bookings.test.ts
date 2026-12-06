@@ -51,7 +51,7 @@ describe("emptyOccupancy", () => {
     // A shared object here would leak one departure's bookings into the next.
     expect(emptyOccupancy()).toEqual({
       drivers: 0,
-      vehicles: { "classic-small": 0, "classic-van": 0, touring: 0 },
+      vehicles: { "classic-small": 0, "classic-van": 0, "modern-van": 0, touring: 0 },
     });
   });
 });

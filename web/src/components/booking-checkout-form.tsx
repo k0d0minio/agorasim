@@ -90,13 +90,12 @@ import { cn } from "@/lib/utils";
  */
 
 /**
- * The most guests the site sells online — the VW T3's seats.
+ * The most guests the site sells online — 14, the VW T3 and the modern van on
+ * both drivers (JAM-692).
  *
- * Not a ceiling on the *business*: the team take bigger groups by combining
- * cars, which needs a third driver nobody has yet named (AGORA-019). Until
- * they do, a ninth guest is a conversation rather than a checkout, and the
- * steppers stop here with the "talk to us" line under the total. The server
- * refuses the same number, from the same constant.
+ * Above it a group is a conversation rather than a checkout, and the steppers
+ * stop here with the "talk to us" line under the total. The server refuses the
+ * same number, from the same constant.
  */
 const MAX_SEATS = MAX_PARTY_ONLINE;
 
@@ -768,11 +767,10 @@ export function BookingCheckoutForm({
                 {t(c.labels.partyHint, l)}
               </p>
               {/*
-                The steppers stop at eight because that is the biggest car. A
-                control that simply refuses to move is a control that reads as
-                broken, so the reason and the way forward sit right under it —
-                a group of ten is real business, it is just a phone call until
-                AGORA-019 says who drives the third car.
+                The steppers stop at fourteen: the VW T3 and the modern van on
+                both drivers (JAM-692). A control that simply refuses to move
+                is a control that reads as broken, so the reason and the way
+                forward sit right under it.
               */}
               <p className="pt-2 text-center text-xs text-muted-foreground">
                 {t(c.labels.bigGroupNote, l).replace("{max}", String(MAX_SEATS))}{" "}

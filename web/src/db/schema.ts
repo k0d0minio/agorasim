@@ -827,11 +827,11 @@ export const availability = pgTable("availability", {
    * across every route in the catalogue.
    *
    * Two is the roster (`DRIVERS_PER_SLOT`). Rita lowers it for a departure
-   * somebody is missing; she cannot raise it, because a third driver is the
-   * open question in AGORA-019 and a column that accepted 3 would be answering
-   * it. Vehicles are the other half of the pool and are not a column at all —
-   * the fleet is four cars and a touring vehicle, which is a fact about the
-   * business rather than something to re-enter for every Tuesday.
+   * somebody is missing; she cannot raise it: Diogo and Rita are the two
+   * drivers, and two carry the team's whole maximum of 14 (JAM-692). Vehicles
+   * are the other half of the pool and are not a column at all — the fleet is
+   * a fact about the business (`FLEET` in `lib/fleet.ts`) rather than
+   * something to re-enter for every Tuesday.
    */
   drivers: integer("drivers").notNull().default(DRIVERS_PER_SLOT),
 

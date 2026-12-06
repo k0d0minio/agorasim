@@ -14,17 +14,17 @@
  * - **Drivers** — how many tours can leave at all. Two, and Rita can say fewer
  *   for a given departure from the calendar.
  * - **Vehicles** — which car the party actually needs, by class. Three small
- *   classics carry 3 guests each, the VW T3 carries 8, and the Óbidos route
- *   runs in a non-classic touring vehicle (§2.6) so that it consumes a driver
- *   **without** ever taking a classic off the Saloia routes.
+ *   classics carry 3 guests each, the VW T3 carries 8, the modern van carries
+ *   6, and the Óbidos route runs in a non-classic touring vehicle (§2.6) so
+ *   that it consumes a driver **without** ever taking a classic off the Saloia
+ *   routes.
  *
- * **One booking is one driver and one vehicle.** That is true because
- * everything that would need two of either is refused — see
- * {@link MAX_PARTY_ONLINE}. Their stated maximum is 14 guests by combining
- * cars, but 14 needs a third car and therefore a third driver, and who drives
- * it is an open question with the client (AGORA-019). Guessing it here would
- * be guessing a person into existence, so parties above 8 are sent to the
- * enquiry form instead until that answer comes back.
+ * **One booking is one driver and one vehicle — except a party of 9 to 14**
+ * (JAM-692, Diogo 13/11 and 27/11). Up to 8 guests need one driver; more than
+ * 8 ride in the VW T3 *and* the modern van, on both drivers: 8 + 6 = 14, the
+ * team's stated maximum, with no third driver. Such a booking keeps
+ * `classic-van` as its class and takes the modern van as its second car
+ * ({@link needsSecondCar}); it is never an open car others join.
  *
  * **A per-person booking shares its car; a group booking does not.** Diogo
  * sells an *open* group tour — other people can join the same car — and a
@@ -39,8 +39,9 @@
  * 2026-11-12). The car a `public` party opens on a classic route is the van
  * while it is free: eight guests and one driver, where three small classics
  * used to send both drivers out for two couples and refuse the third. With the
- * van out — full, or with a private group — a party of up to three opens a
- * small classic, as before ({@link carToOpen}).
+ * VW out — full, or with a private group — the second driver takes the 6-seat
+ * modern van, and only once that is out too does a party of up to three open a
+ * small classic (JAM-692, {@link carToOpen}).
  *
  * **Deliberately pure.** No `server-only`, no imports: the availability engine
  * runs this server-side to decide what may be sold, and the booking form runs
@@ -57,11 +58,17 @@
  * to get right is that a fourth party of three cannot be sold a small classic
  * when only three exist.
  */
-export type VehicleClass = "classic-small" | "classic-van" | "touring";
+export type VehicleClass = "classic-small" | "classic-van" | "modern-van" | "touring";
 
+/**
+ * Every class, in the order the admin lists them. Also the database enum
+ * `vehicle_class` (`db/schema.ts`): a new class here needs a migration that
+ * adds the value (`drizzle/0048_modern_van.sql`).
+ */
 export const VEHICLE_CLASSES = [
   "classic-small",
   "classic-van",
+  "modern-van",
   "touring",
 ] as const satisfies readonly VehicleClass[];
 
@@ -75,7 +82,7 @@ export type Vehicle = {
   /**
    * What it is called out loud — the admin calendar's legend reads this, and
    * only the admin calendar does, so it is written in Portuguese like the rest
-   * of that console. Four of the five are proper nouns and read the same in
+   * of that console. Four of the six are proper nouns and read the same in
    * either language.
    */
   name: string;
@@ -85,19 +92,22 @@ export type Vehicle = {
 };
 
 /**
- * The real fleet (info PDF §1.5, §2.6).
+ * The real fleet (info PDF §1.5, §2.6; the modern van, Diogo 13/11 and 27/11).
  *
- * The touring vehicle's exact seat count is not in the sources, and it is not
- * needed either: nothing above {@link MAX_PARTY_ONLINE} is sellable online
- * until AGORA-019 settles the big-group rule, so it is recorded at that
- * ceiling rather than at a number nobody gave us. When the answer arrives it
- * replaces this line, and the arithmetic around it does not change.
+ * The modern van is the second driver's car when the VW T3 is full or out
+ * (JAM-692). It is not a classic and the site does not show it; its model is
+ * not in the sources, so it is named by what it is until Diogo says.
+ *
+ * The touring vehicle's exact seat count is not in the sources either. It is
+ * recorded at the VW's 8, the most one driver takes, rather than at a number
+ * nobody gave us; a party above it on Óbidos is refused.
  */
 export const FLEET: readonly Vehicle[] = [
   { id: "citroen-2cv", name: "Citroën 2CV", class: "classic-small", seats: 3 },
   { id: "renault-4l", name: "Renault 4L", class: "classic-small", seats: 3 },
   { id: "fiat-600", name: "Fiat 600", class: "classic-small", seats: 3 },
   { id: "vw-t3", name: "VW T3", class: "classic-van", seats: 8 },
+  { id: "modern-van", name: "Carrinha moderna", class: "modern-van", seats: 6 },
   { id: "touring", name: "Viatura de turismo", class: "touring", seats: 8 },
 ];
 
@@ -107,7 +117,7 @@ export const FLEET_SIZE: Record<VehicleClass, number> = VEHICLE_CLASSES.reduce(
     sizes[vehicleClass] = FLEET.filter((car) => car.class === vehicleClass).length;
     return sizes;
   },
-  { "classic-small": 0, "classic-van": 0, touring: 0 } as Record<VehicleClass, number>,
+  { "classic-small": 0, "classic-van": 0, "modern-van": 0, touring: 0 } as Record<VehicleClass, number>,
 );
 
 /** The most guests one vehicle of a class can carry. */
@@ -119,16 +129,15 @@ export const CLASS_SEATS: Record<VehicleClass, number> = VEHICLE_CLASSES.reduce(
     );
     return seats;
   },
-  { "classic-small": 0, "classic-van": 0, touring: 0 } as Record<VehicleClass, number>,
+  { "classic-small": 0, "classic-van": 0, "modern-van": 0, touring: 0 } as Record<VehicleClass, number>,
 );
 
 /**
  * Drivers on a normal departure. **Two, business-wide** — not two per tour.
  *
  * Rita can lower it for one departure from the calendar (someone is at a
- * wedding, someone is ill). She cannot raise it: a third driver is precisely
- * the open question in AGORA-019, and a button that set three would be this
- * file quietly answering it.
+ * wedding, someone is ill). She cannot raise it: Diogo and Rita are the two
+ * drivers, and two drivers carry the team's whole maximum of 14 (JAM-692).
  */
 export const DRIVERS_PER_SLOT = 2;
 
@@ -136,16 +145,26 @@ export const DRIVERS_PER_SLOT = 2;
 export const MAX_DRIVERS_PER_SLOT = DRIVERS_PER_SLOT;
 
 /**
- * The largest party the site sells online: **8**, the VW T3's seats.
- *
- * Nine guests need two vehicles and therefore two drivers, which is both
- * drivers on one booking — and the team's stated 14 needs three of each. Both
- * are real business, and both are a conversation rather than a checkout until
- * AGORA-019 says who drives the third car. Above this the form points at the
- * enquiry form, which is the lead the team actually wants for a group that
- * size.
+ * The most guests one driver takes: **8**, the VW T3's seats. Up to this a
+ * booking is one driver and one car; above it, two of each (JAM-692).
  */
-export const MAX_PARTY_ONLINE = 8;
+export const MAX_PARTY_ONE_DRIVER = CLASS_SEATS["classic-van"];
+
+/**
+ * The car the second driver takes beside the VW T3 for a party above
+ * {@link MAX_PARTY_ONE_DRIVER}: the modern van.
+ */
+export const SECOND_CAR: VehicleClass = "modern-van";
+
+/**
+ * The largest party the site sells online: **14**, the VW T3's 8 and the
+ * modern van's 6 on both drivers (Diogo 13/11 and 27/11, JAM-692).
+ *
+ * Whether a party above 8 should book online or go to the enquiry form is
+ * Jamie's call with the client; until then it books online. Above 14 the form
+ * points at the enquiry form.
+ */
+export const MAX_PARTY_ONLINE = MAX_PARTY_ONE_DRIVER + CLASS_SEATS[SECOND_CAR];
 
 // ---------------------------------------------------------------------------
 // Which car a tour needs
@@ -173,19 +192,26 @@ export function routeKindOf(experienceSlug: string): RouteKind {
   return TOURING_ROUTES.has(experienceSlug) ? "touring" : "classic";
 }
 
-/** The vehicle a booking needs, or exactly why it cannot have one. */
+/**
+ * The vehicle a booking needs, or exactly why it cannot have one.
+ *
+ * `secondCar` is set only for a party above {@link MAX_PARTY_ONE_DRIVER}: the
+ * modern van the second driver takes beside the VW T3. Such a booking needs
+ * two drivers and both cars free.
+ */
 export type VehicleAssignment =
-  | { ok: true; vehicleClass: VehicleClass }
+  | { ok: true; vehicleClass: VehicleClass; secondCar?: VehicleClass }
   | { ok: false; reason: "empty-party" }
   | { ok: false; reason: "party-too-large"; max: number };
 
 /**
  * Which car this party needs on this route — the smallest that carries it.
  *
- * The rule the ticket sets out: up to three guests take one small classic,
- * four to eight take the T3, and nine or more is refused until AGORA-019.
- * Óbidos takes the touring vehicle whatever the party size, which is what
- * stops it depleting the classic fleet.
+ * Up to three guests take one small classic, four to eight take the T3, and
+ * nine to fourteen take the T3 and the modern van on both drivers (JAM-692).
+ * Above fourteen is refused. Óbidos takes the touring vehicle whatever the
+ * party size, up to its seats, which is what stops it depleting the classic
+ * fleet.
  *
  * This is the whole answer for a `private` party. A `public` party that opens
  * a car asks {@link carToOpen}, which starts from this answer.
@@ -208,9 +234,35 @@ export function assignVehicle(
       ? { ok: true, vehicleClass: "touring" }
       : { ok: false, reason: "party-too-large", max: CLASS_SEATS.touring };
   }
-  return partySize <= CLASS_SEATS["classic-small"]
-    ? { ok: true, vehicleClass: "classic-small" }
-    : { ok: true, vehicleClass: "classic-van" };
+  if (partySize <= CLASS_SEATS["classic-small"]) {
+    return { ok: true, vehicleClass: "classic-small" };
+  }
+  if (partySize <= MAX_PARTY_ONE_DRIVER) return { ok: true, vehicleClass: "classic-van" };
+  return { ok: true, vehicleClass: "classic-van", secondCar: SECOND_CAR };
+}
+
+/** Whether a party this size needs both drivers: the VW T3 and the modern van. */
+export function needsSecondCar(experienceSlug: string, partySize: number): boolean {
+  const assignment = assignVehicle(experienceSlug, partySize);
+  return assignment.ok && assignment.secondCar !== undefined;
+}
+
+/** Drivers a booking with this assignment takes: two with a second car, else one. */
+export function driversFor(assignment: { secondCar?: VehicleClass }): number {
+  return assignment.secondCar ? 2 : 1;
+}
+
+/**
+ * Whether the drivers and cars left on a departure carry this assignment: a
+ * driver per car, and every car it names free.
+ */
+export function poolsCarry(
+  free: { driversLeft: number; vehiclesLeft: VehicleCounts },
+  assignment: { vehicleClass: VehicleClass; secondCar?: VehicleClass },
+): boolean {
+  if (free.driversLeft < driversFor(assignment)) return false;
+  if (free.vehiclesLeft[assignment.vehicleClass] < 1) return false;
+  return !assignment.secondCar || free.vehiclesLeft[assignment.secondCar] > 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -222,7 +274,7 @@ export type VehicleCounts = Record<VehicleClass, number>;
 
 /** A fresh all-zero tally. Never share one: callers add to it. */
 export function noVehicles(): VehicleCounts {
-  return { "classic-small": 0, "classic-van": 0, touring: 0 };
+  return { "classic-small": 0, "classic-van": 0, "modern-van": 0, touring: 0 };
 }
 
 /** `a - b` per class, floored at zero. What is left of a pool. */
@@ -311,11 +363,16 @@ export function joinableCar<Car extends OpenCar>(
  * rule is written, for the checkout, the browser and "Mudar de carro" alike.
  *
  * A `private` party takes the smallest car that carries it
- * ({@link assignVehicle}). A `public` party on a classic route opens the VW T3
- * while the van is free, so the open group of a departure shares eight seats
- * and one driver (JAM-290). With the van out, a party of up to three opens a
- * small classic; a party of four to eight is still assigned the van, and the
- * caller finds none free.
+ * ({@link assignVehicle}). A `public` party on a classic route opens, in
+ * Diogo's order (JAM-290, JAM-692):
+ *
+ * 1. the VW T3 while it is free — eight seats and one driver;
+ * 2. else the modern van, for up to six — the second driver's car;
+ * 3. else a small classic, for up to three.
+ *
+ * A party that none of those carries is still assigned the VW, and the caller
+ * finds none free. A party of 9 to 14 takes the VW and the modern van whatever
+ * its mode: it fills both cars, so there is nothing to share.
  *
  * `vehiclesLeft` is what is free on the departure. The answer is a class, not
  * a promise: the caller still checks that a driver and a car of it are free.
@@ -328,10 +385,15 @@ export function carToOpen(
 ): VehicleAssignment {
   const assignment = assignVehicle(experienceSlug, partySize);
   if (!assignment.ok || mode !== "public") return assignment;
-  if (routeKindOf(experienceSlug) !== "classic") return assignment;
-  return vehiclesLeft["classic-van"] > 0
-    ? { ok: true, vehicleClass: "classic-van" }
-    : assignment;
+  if (routeKindOf(experienceSlug) !== "classic" || assignment.secondCar) return assignment;
+  if (vehiclesLeft["classic-van"] > 0) return { ok: true, vehicleClass: "classic-van" };
+  if (vehiclesLeft[SECOND_CAR] > 0 && partySize <= CLASS_SEATS[SECOND_CAR]) {
+    return { ok: true, vehicleClass: SECOND_CAR };
+  }
+  if (partySize <= CLASS_SEATS["classic-small"]) {
+    return { ok: true, vehicleClass: "classic-small" };
+  }
+  return { ok: true, vehicleClass: "classic-van" };
 }
 
 /**
@@ -361,7 +423,8 @@ export function mostOpenSeats(cars: readonly OpenCar[]): Record<string, number> 
  *
  * A `public` party also fits when an open car of its tour has the seats
  * ({@link mostOpenSeats}) — it rides there and needs no driver or car of its
- * own. Otherwise it needs a driver and the car {@link carToOpen} names. `mode`
+ * own. Otherwise it needs a driver per car {@link carToOpen} names, and those
+ * cars ({@link poolsCarry}): two of each for a party of 9 to 14. `mode`
  * defaults to `private`, the stricter answer, so a caller that does not say
  * never sells a seat in a stranger's car.
  */
@@ -377,10 +440,14 @@ export function slotFitsParty(
 ): boolean {
   const assignment = carToOpen(experienceSlug, partySize, mode, free.vehiclesLeft);
   if (!assignment.ok) return false;
-  if (mode === "public" && (free.openSeats?.[experienceSlug] ?? 0) >= partySize) {
+  if (
+    mode === "public" &&
+    !assignment.secondCar &&
+    (free.openSeats?.[experienceSlug] ?? 0) >= partySize
+  ) {
     return true;
   }
-  return free.driversLeft >= 1 && free.vehiclesLeft[assignment.vehicleClass] > 0;
+  return poolsCarry(free, assignment);
 }
 
 /**
@@ -389,7 +456,8 @@ export function slotFitsParty(
  *
  * - `join`: the other open cars of its tour with room for the whole party.
  * - `newCarClass`: the car a new car would be ({@link carToOpen}: the VW T3
- *   while it is free, else a small classic for up to three), or null when the
+ *   while it is free, else the modern van for up to six, else a small classic
+ *   for up to three), or null when the
  *   party cannot open one. It can when a driver and a car of that class are
  *   free, and the party is not alone in its car already (alone, a new car
  *   changes nothing but the label).
@@ -419,10 +487,7 @@ export function carChoices<Car extends OpenCar>(options: {
   );
   const alone = !current || current.seatsTaken <= party.partySize;
   const newCarClass =
-    assignment.ok &&
-    !alone &&
-    free.driversLeft >= 1 &&
-    free.vehiclesLeft[assignment.vehicleClass] > 0
+    assignment.ok && !assignment.secondCar && !alone && poolsCarry(free, assignment)
       ? assignment.vehicleClass
       : null;
   return { join, canOpenNew: newCarClass !== null, newCarClass };

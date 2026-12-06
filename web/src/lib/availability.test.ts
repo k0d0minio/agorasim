@@ -507,11 +507,9 @@ describe("fitsParty", () => {
     expect(fitsParty(slot, CLASSIC_TOUR, 2)).toEqual({ ok: false, reason: "no-driver" });
   });
 
-  it("refuses a group above the biggest car, pending AGORA-019", () => {
-    // Nine needs two cars and therefore two drivers. Who drives the third car
-    // for their stated maximum of 14 is an open question with the client, and
-    // guessing it here would guess a person into existence.
-    expect(fitsParty(open(), CLASSIC_TOUR, 9)).toEqual({
+  it("refuses a group above what two drivers carry", () => {
+    // JAM-692: the VW T3 and the modern van carry 14 on both drivers.
+    expect(fitsParty(open(), CLASSIC_TOUR, 15)).toEqual({
       ok: false,
       reason: "party-too-large",
     });
@@ -1040,25 +1038,25 @@ describe("the open group in the VW T3", () => {
   });
 
   it.each([1, 2, 3])(
-    "opens a small classic with the second driver for a fifth party of %i",
+    "opens the modern van with the second driver for a fifth party of %i (JAM-692)",
     (partySize) => {
       const full = couples(4).occupancy;
       const { fit, occupancy } = seat(full, partySize, "public", "second-car");
-      expect(fit).toEqual({ ok: true, vehicleClass: "classic-small", joins: null });
+      expect(fit).toEqual({ ok: true, vehicleClass: "modern-van", joins: null });
       expect(occupancy.drivers).toBe(2);
       expect(occupancy.vehicles).toEqual({
         ...noVehicles(),
         "classic-van": 1,
-        "classic-small": 1,
+        "modern-van": 1,
       });
       // The next party joins that second car while it has the seats.
-      const nextSize = partySize === 3 ? 1 : 3 - partySize;
+      const nextSize = 6 - partySize;
       const next = fitsParty(departure(occupancy), CLASSIC_TOUR, nextSize, "public");
-      expect(next).toEqual(
-        partySize === 3
-          ? { ok: false, reason: "no-driver" }
-          : { ok: true, vehicleClass: "classic-small", joins: "second-car" },
-      );
+      expect(next).toEqual({ ok: true, vehicleClass: "modern-van", joins: "second-car" });
+      expect(fitsParty(departure(occupancy), CLASSIC_TOUR, nextSize + 1, "public")).toEqual({
+        ok: false,
+        reason: "no-driver",
+      });
     },
   );
 
@@ -1073,9 +1071,9 @@ describe("the open group in the VW T3", () => {
     expect(slot).toMatchObject({ hasRoom: false, bookable: false });
   });
 
-  it("refuses a fifth party of four to eight: only the van carries it, and the van is full", () => {
+  it("refuses a fifth party of seven or eight: only the VW carries it, and the VW is full", () => {
     const full = couples(4).occupancy;
-    for (const partySize of [4, 8]) {
+    for (const partySize of [7, 8]) {
       expect(fitsParty(departure(full), CLASSIC_TOUR, partySize, "public")).toEqual({
         ok: false,
         reason: "no-vehicle",
@@ -1088,7 +1086,7 @@ describe("the open group in the VW T3", () => {
     const seven = seat(couples(3).occupancy, 1, "public", "unused").occupancy;
     expect(seven.openCars?.[0].seatsTaken).toBe(7);
     const { fit, occupancy } = seat(seven, 2, "public", "second-car");
-    expect(fit).toEqual({ ok: true, vehicleClass: "classic-small", joins: null });
+    expect(fit).toEqual({ ok: true, vehicleClass: "modern-van", joins: null });
     // The last seat of the van is still for sale to one guest.
     expect(fitsParty(departure(occupancy), CLASSIC_TOUR, 1, "public").ok).toBe(true);
   });
@@ -1117,15 +1115,15 @@ describe("the open group in the VW T3", () => {
     });
   });
 
-  it("uses the small classics for the open group when a private group holds the VW T3", () => {
+  it("uses the modern van for the open group when a private group holds the VW T3", () => {
     const privateVan = seat({ drivers: 0, vehicles: noVehicles() }, 6, "private", "unused");
     expect(privateVan.fit).toEqual({ ok: true, vehicleClass: "classic-van", joins: null });
-    for (const partySize of [1, 2, 3]) {
+    for (const partySize of [1, 2, 3, 6]) {
       expect(
         fitsParty(departure(privateVan.occupancy), CLASSIC_TOUR, partySize, "public"),
-      ).toEqual({ ok: true, vehicleClass: "classic-small", joins: null });
+      ).toEqual({ ok: true, vehicleClass: "modern-van", joins: null });
     }
-    for (const partySize of [4, 8]) {
+    for (const partySize of [7, 8]) {
       expect(
         fitsParty(departure(privateVan.occupancy), CLASSIC_TOUR, partySize, "public"),
       ).toEqual({ ok: false, reason: "no-vehicle" });

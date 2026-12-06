@@ -329,7 +329,7 @@ describe("viableMoveTargets", () => {
     const targets = viableMoveTargets({
       days: [day("2026-08-20"), day("2026-08-21")],
       experienceSlug: CLASSIC_TOUR,
-      partySize: 9,
+      partySize: 15,
       from,
     });
 
