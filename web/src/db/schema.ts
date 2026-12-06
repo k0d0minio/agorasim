@@ -253,6 +253,7 @@ export const messageKindEnum = pgEnum("message_kind", [
   "booking-payment-link",
   "balance-request-manual",
   "booking-payment-reminder",
+  "booking-late-payment",
 ]);
 
 /**

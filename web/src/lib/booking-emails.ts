@@ -2342,3 +2342,226 @@ export function guestQuoteEventCancelledEmail(facts: QuoteEventCancelledEmailFac
     replyTo: site.email,
   };
 }
+
+/** Why money arrived with no seat behind it — see `bookingEmails.teamLatePayment`. */
+export type LatePaymentReason = "seats-gone" | "expired" | "cancelled";
+
+/** Everything the two late-payment mails need, already formatted. */
+export type LatePaymentFacts = {
+  ref: string;
+  reason: LatePaymentReason;
+  /** `null` when the booking has no lead row — the team's mail still goes. */
+  guestName: string | null;
+  guestEmail: string | null;
+  guestPhone: string | null;
+  locale: Locale;
+  /** "Saturday, 14 November 2026" — in the guest's language. */
+  date: string;
+  experience: string;
+  departure: string;
+  partyLabel: string;
+  /** "€190" — what Stripe took. */
+  total: string;
+  /** The payment in the Stripe dashboard, or `null` with no payment id. */
+  stripeUrl: string | null;
+  /** The lead on the Sales board, or the Sales board itself with no lead. */
+  adminUrl: string;
+};
+
+/**
+ * The team's alert when a payment lands on a booking that cannot take its
+ * seats (JAM-697). Portuguese, like every team mail.
+ *
+ * The one mail the site sends that is nothing but a task: the money is in, the
+ * booking is not, and only a person can choose between a refund and another
+ * departure. So it leads with which of the two ways this happened, then the
+ * money and the departure, then the Stripe link to act from.
+ */
+export function teamLatePaymentEmail(
+  facts: LatePaymentFacts,
+  recipients: string[],
+): EmailMessage {
+  const c = bookingEmails.teamLatePayment;
+  const team = bookingEmails.team;
+  const name = facts.guestName ?? "—";
+
+  const values: Record<string, string> = {
+    ref: facts.ref,
+    date: facts.date,
+    experience: facts.experience,
+    name,
+    total: facts.total,
+    adminUrl: facts.adminUrl,
+    stripeUrl: facts.stripeUrl ?? "",
+  };
+
+  const subject = fillTemplate(c.subject, values);
+  const heading = c.reasons[facts.reason];
+  const stripeValue = facts.stripeUrl ?? fillTemplate(c.noStripeLink, values);
+
+  const bookingRows: DetailRow[] = [
+    { label: team.labels.reference, value: facts.ref, mono: true },
+    { label: team.labels.date, value: facts.date },
+    { label: team.labels.departure, value: facts.departure },
+    { label: team.labels.experience, value: facts.experience },
+    { label: team.labels.party, value: facts.partyLabel },
+    { label: c.labels.paid, value: facts.total, emphasis: true },
+  ];
+
+  const guestRows: DetailRow[] = [
+    { label: team.guestLabels.name, value: name },
+    {
+      label: team.guestLabels.email,
+      value: facts.guestEmail ?? "—",
+      ...(facts.guestEmail ? { href: `mailto:${facts.guestEmail}` } : {}),
+    },
+    {
+      label: team.guestLabels.phone,
+      value: facts.guestPhone ?? "—",
+      ...(facts.guestPhone ? { href: `tel:${facts.guestPhone}` } : {}),
+    },
+    { label: team.guestLabels.locale, value: facts.locale.toUpperCase() },
+  ];
+
+  const text = textLines([
+    heading,
+    "",
+    ...bookingRows.map((row) => `${row.label}: ${row.value}`),
+    facts.stripeUrl ? fillTemplate(c.stripeLine, values) : `${c.labels.stripe}: ${stripeValue}`,
+    "",
+    `${c.todo.title}: ${c.todo.body}`,
+    "",
+    team.guestHeading,
+    ...guestRows.map((row) => `${row.label}: ${row.value}`),
+    "",
+    fillTemplate(c.ctaLine, values),
+  ]);
+
+  const html = emailDocument({
+    lang: "pt",
+    title: subject,
+    preheader: fillTemplate(c.preheader, values),
+    // The dark strip of a team mail, not the muted one: this is not a record of
+    // something finished, it is a job.
+    banner: { text: c.banner, background: emailPalette.primaryDark },
+    content: [
+      emailHeading(name),
+      emailParagraph(heading, { muted: true, spaceBelow: 24 }),
+      emailEyebrow(c.detailsHeading),
+      emailDetails(bookingRows),
+      emailSpacer(24),
+      emailNote(c.todo),
+      emailSpacer(24),
+      ...(facts.stripeUrl
+        ? [emailButton({ label: c.stripeCta, href: facts.stripeUrl }), emailSpacer(24)]
+        : [emailParagraph(`${c.labels.stripe}: ${stripeValue}`, { muted: true, spaceBelow: 24 })]),
+      emailDivider(),
+      emailSpacer(24),
+      emailEyebrow(team.guestHeading),
+      emailDetails(guestRows.slice(1)),
+      emailSpacer(28),
+      emailButton({ label: c.cta, href: facts.adminUrl }),
+    ].join(""),
+    footer: [escapeHtml(c.footerNote)],
+  });
+
+  return {
+    to: recipients,
+    subject,
+    text,
+    html,
+    // As on every team mail: the next thing either of them does is write to
+    // the guest.
+    ...(facts.guestEmail ? { replyTo: facts.guestEmail } : {}),
+  };
+}
+
+/**
+ * The guest's notice that their payment arrived but their tour is not
+ * confirmed yet (JAM-697), in the language they booked in. Promises a call,
+ * not an outcome: the team chooses between another date and a refund.
+ */
+export function guestLatePaymentEmail(
+  facts: LatePaymentFacts & { guestName: string; guestEmail: string },
+): EmailMessage {
+  const c = bookingEmails.latePayment;
+  const l = facts.locale;
+
+  const values: Record<string, string> = {
+    name: facts.guestName,
+    ref: facts.ref,
+    experience: facts.experience,
+    date: facts.date,
+    total: facts.total,
+    site: siteUrl(),
+  };
+
+  const subject = fillTemplate(t(c.subject, l), values);
+  const greeting = fillTemplate(t(c.greeting, l), values);
+  const lead = fillTemplate(t(c.lead, l), values);
+  const next = { title: t(c.next.title, l), body: t(c.next.body, l) };
+
+  const rows: DetailRow[] = [
+    { label: t(bookingEmails.guest.labels.reference, l), value: facts.ref, mono: true },
+    { label: t(bookingEmails.guest.labels.experience, l), value: facts.experience },
+    { label: t(bookingEmails.guest.labels.date, l), value: facts.date },
+    { label: t(bookingEmails.guest.labels.party, l), value: facts.partyLabel },
+    { label: t(c.labels.paid, l), value: facts.total, emphasis: true },
+  ];
+
+  const text = textLines([
+    greeting,
+    "",
+    lead,
+    "",
+    ...rows.map((row) => `${row.label}: ${row.value}`),
+    "",
+    `${next.title}: ${next.body}`,
+    "",
+    t(c.changeNote, l),
+    `${diogo.name} ${diogo.phoneDisplay}`,
+    `${rita.name} ${rita.phoneDisplay}`,
+    "",
+    t(c.signoff, l),
+    siteUrl(),
+  ]);
+
+  const html = emailDocument({
+    lang: l,
+    title: subject,
+    preheader: fillTemplate(t(c.preheader, l), values),
+    // Muted, never the confirmation's green: a guest who reads only the banner
+    // must not believe their tour is booked.
+    banner: { text: t(c.banner, l), background: emailPalette.textMuted },
+    content: [
+      emailHeading(greeting),
+      emailParagraph(lead, { spaceBelow: 24 }),
+      emailEyebrow(t(c.detailsHeading, l)),
+      emailDetails(rows),
+      emailSpacer(24),
+      emailNote(next),
+      emailSpacer(16),
+      emailParagraph(t(c.changeNote, l), { spaceBelow: 12 }),
+      emailContacts(
+        [diogo, rita].map((contact) => ({
+          name: contact.name,
+          display: contact.phoneDisplay,
+          href: `tel:${contact.phone}`,
+        })),
+      ),
+      emailSpacer(24),
+      emailDivider(),
+      emailSpacer(20),
+      emailParagraph(t(c.signoff, l), { muted: true, spaceBelow: 0 }),
+    ].join(""),
+    footer: [escapeHtml(t(taglines, l)), footerWithSiteLink(t(c.footerNote, l))],
+  });
+
+  return {
+    to: [facts.guestEmail],
+    subject,
+    text,
+    html,
+    replyTo: site.email,
+  };
+}

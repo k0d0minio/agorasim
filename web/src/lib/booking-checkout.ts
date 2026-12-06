@@ -102,8 +102,12 @@ import type { BookingMode, PartyCount, PricedLine } from "@/lib/pricing";
 import {
   bookingLogisticsFacts,
   guestConfirmationEmail,
+  guestLatePaymentEmail,
+  teamLatePaymentEmail,
   teamNotificationEmail,
   titleFromCatalogue,
+  type LatePaymentFacts,
+  type LatePaymentReason,
 } from "@/lib/booking-emails";
 import { isEmailConfigured, teamRecipients } from "@/lib/email";
 import { sendLoggedEmail } from "@/lib/message-log";
@@ -114,6 +118,7 @@ import { NO_SOURCE, type StoredSource } from "@/lib/booking-source";
 import {
   connectedAccountId,
   isStripeConfigured,
+  isTestMode,
   onConnectedAccount,
   onOwningAccount,
   stripe,
@@ -473,12 +478,17 @@ export async function confirmPaidBooking(options: {
   if (existing.status !== "pending") {
     // Expired or cancelled and then paid anyway — possible with a delayed
     // payment method. Left alone deliberately: the car may have been resold,
-    // and quietly confirming it could double-book it. It surfaces as a
-    // payment with no confirmed booking, which is a phone call, not a silent
-    // overbooking.
+    // and quietly confirming it could double-book it. The team and the guest
+    // are told instead (JAM-697), and a person decides.
     console.error(
       `[booking] ${bookingRef(existing.id)} was paid but is ${existing.status} — needs a human`,
     );
+    // A booking that was confirmed and *then* cancelled has been paid once
+    // already and dealt with since: this is that payment's event arriving
+    // again, not new money.
+    if (!existing.confirmedAt && (existing.status === "expired" || existing.status === "cancelled")) {
+      await alertLatePayment(existing, existing.status, paymentIntentId, catalogue);
+    }
     return { status: "not-payable", booking: existing };
   }
   if (existing.holdExpiresAt.getTime() <= now.getTime()) {
@@ -490,6 +500,7 @@ export async function confirmPaidBooking(options: {
       console.error(
         `[booking] ${bookingRef(existing.id)} was paid after its hold lapsed and its seats are gone — needs a human`,
       );
+      await alertLatePayment(existing, "seats-gone", paymentIntentId, catalogue);
       return { status: "not-payable", booking: existing };
     }
   }
@@ -766,6 +777,114 @@ async function sendConfirmationEmails(
     console.error(
       `[booking] ${facts.ref} confirmed but the ${who} email was not sent (${result.reason})`,
     );
+  }
+}
+
+/**
+ * The payment in the Stripe dashboard, for the team's late-payment alert.
+ *
+ * The account segment names the client's connected account when Connect is
+ * on, so the link opens the right account from the platform's login and is
+ * harmless from the client's own; `test/` keeps a UAT payment from opening the
+ * live dashboard, where it does not exist.
+ */
+export function stripePaymentUrl(paymentIntentId: string): string {
+  const account = connectedAccountId();
+  return [
+    "https://dashboard.stripe.com",
+    ...(account ? [account] : []),
+    ...(isTestMode() ? ["test"] : []),
+    "payments",
+    paymentIntentId,
+  ].join("/");
+}
+
+/**
+ * Money arrived for a booking that cannot take its seats (JAM-697): tell the
+ * team, with what they need to act, and tell the guest the team will call.
+ *
+ * **No refund here, by decision.** The team chooses between giving the money
+ * back and moving the guest to another departure, and an automatic refund
+ * would take that choice away from them. The booking stays as it is —
+ * unconfirmed — so nobody is double-booked.
+ *
+ * **At most once each.** Both the webhook and the guest's return page reach
+ * this for the same payment, and Stripe retries; the message log's key (this
+ * kind, the recipient, this booking) is what keeps it to one mail apiece.
+ *
+ * Never throws: the caller answers Stripe, and a failed mail must not make
+ * Stripe retry a webhook that has nothing left to do.
+ */
+async function alertLatePayment(
+  booking: Booking,
+  reason: LatePaymentReason,
+  paymentIntentId: string | null | undefined,
+  catalogue: Map<string, Experience>,
+): Promise<void> {
+  try {
+    let lead: typeof tourRequests.$inferSelect | undefined;
+    if (booking.tourRequestId) {
+      [lead] = await db
+        .select()
+        .from(tourRequests)
+        .where(eq(tourRequests.id, booking.tourRequestId))
+        .limit(1);
+    }
+
+    const locale = booking.locale;
+    const logistics = bookingLogisticsFacts(booking, titleFromCatalogue(catalogue), locale);
+    const intent = paymentIntentId ?? booking.stripePaymentIntentId;
+    const facts: LatePaymentFacts = {
+      ref: bookingRef(booking.id),
+      reason,
+      guestName: lead?.name ?? null,
+      guestEmail: lead?.email ?? null,
+      guestPhone: lead?.phone ?? null,
+      locale,
+      date: formatDay(booking.date, locale),
+      experience: logistics.experience,
+      departure: logistics.departure,
+      partyLabel: logistics.partyLabel,
+      total: formatPrice(booking.amountCents, locale, booking.currency),
+      stripeUrl: intent ? stripePaymentUrl(intent) : null,
+      adminUrl: lead ? `${siteUrl()}/admin/sales/${lead.id}` : `${siteUrl()}/admin/sales`,
+    };
+
+    const subject = {
+      kind: "booking-late-payment",
+      bookingId: booking.id,
+      tourRequestId: lead?.id ?? null,
+    } as const;
+
+    const team = teamRecipients();
+    const sends: [string, Promise<{ status: string; reason?: string }>][] = [];
+    if (team.length > 0) {
+      sends.push([
+        "team",
+        sendLoggedEmail({ ...subject, recipient: "team" }, teamLatePaymentEmail(facts, team)),
+      ]);
+    } else {
+      console.error(`[booking] ${facts.ref}: no team address — the late-payment alert went nowhere`);
+    }
+    if (lead) {
+      sends.push([
+        "guest",
+        sendLoggedEmail(
+          { ...subject, recipient: "guest" },
+          guestLatePaymentEmail({ ...facts, guestName: lead.name, guestEmail: lead.email }),
+        ),
+      ]);
+    }
+
+    for (const [who, pending] of sends) {
+      const result = await pending;
+      if (result.status === "sent" || result.status === "duplicate") continue;
+      console.error(
+        `[booking] ${facts.ref} late-payment ${who} email was not sent (${result.reason})`,
+      );
+    }
+  } catch (err) {
+    console.error(`[booking] ${bookingRef(booking.id)}: the late-payment alert failed`, err);
   }
 }
 
