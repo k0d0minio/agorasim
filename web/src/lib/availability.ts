@@ -120,9 +120,12 @@ export {
 export const TOUR_SLOTS = ["morning", "afternoon"] as const;
 
 /**
- * When each departure leaves, in minutes after midnight Europe/Lisbon (10:00 /
- * 14:00 — `departureClockTimes` in `content/logistics.ts` is the same hours as
- * display text). `full_day` is the launch-era value, read as the morning.
+ * When each departure leaves, in minutes after midnight Europe/Lisbon: 10:00 /
+ * 14:00, the countryside tour's hours, used for every tour's cut-offs.
+ * `departureClockTimes` in `content/logistics.ts` holds the hours guests see,
+ * per tour, and they differ: the Óbidos morning leaves at 11:00, so its
+ * cut-offs fall an hour early here, on the safe side (JAM-694). `full_day` is
+ * the launch-era value, read as the morning.
  */
 const SLOT_DEPARTURE_MINUTES: Record<AvailabilitySlot, number> = {
   morning: 10 * 60,

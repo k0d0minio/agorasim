@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { getExperience } from "@/content/experiences";
+import { departureClockTimes } from "@/content/logistics";
 import { faqJsonLd } from "@/lib/jsonld";
 import { FLEET, MAX_PARTY_ONLINE } from "@/lib/fleet";
 
@@ -73,5 +74,33 @@ describe("the seats FAQ", () => {
       "utf8",
     );
     expect(sql).toContain(JSON.stringify({ pt: answer!.pt, en: answer!.en }));
+  });
+});
+
+/**
+ * "A que horas parte a experiência Óbidos e Aldeias Medievais?" gives the
+ * hour Diogo named on 27/11 (JAM-694): 11:00 for the morning. The live row is
+ * written by `drizzle/0049_obidos_faq_departure_time.sql`; the fallback is
+ * what renders when the table cannot be read. Both carry one answer, and it
+ * names the hour `content/logistics.ts` gives the departure.
+ */
+describe("the Óbidos departure-time FAQ", () => {
+  const obidos = getExperience("obidos-medieval-villages")?.faqs.find(
+    (faq) => faq.question.pt === "A que horas parte a experiência Óbidos e Aldeias Medievais?",
+  )?.answer;
+
+  it("names the morning's hour, in both languages", () => {
+    const hour = departureClockTimes["obidos-medieval-villages"]?.morning;
+    expect(hour).toBeDefined();
+    expect(obidos?.pt).toContain(hour!.pt);
+    expect(obidos?.en).toContain(hour!.en);
+  });
+
+  it("is the answer the migration writes into the live row", () => {
+    const sql = readFileSync(
+      fileURLToPath(new URL("../../drizzle/0049_obidos_faq_departure_time.sql", import.meta.url)),
+      "utf8",
+    );
+    expect(sql).toContain(JSON.stringify({ pt: obidos!.pt, en: obidos!.en }));
   });
 });

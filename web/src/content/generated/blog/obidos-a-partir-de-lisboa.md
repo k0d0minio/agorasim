@@ -37,7 +37,7 @@ A rota Óbidos e Aldeias Medievais dura cerca de cinco horas e parte de Lisboa.
 
 Onde é o ponto de encontro, e a que horas sai o passeio?
 
-O ponto de encontro é na Alameda Cardeal Cerejeira, em Lisboa. Há uma partida de manhã e outra à tarde, e a hora exata chega por email ou WhatsApp depois da reserva.
+O ponto de encontro é na Alameda Cardeal Cerejeira, em Lisboa. A partida da manhã é às 11h00. Há também uma partida à tarde, e para essa a hora exata chega por email ou WhatsApp depois da reserva.
 
 O passeio é feito num carro clássico?
 
@@ -77,7 +77,7 @@ This route takes about five hours and leaves from Lisbon.
 
 Where does the tour meet, and what time does it leave?
 
-It meets at Alameda Cardeal Cerejeira, in Lisbon. There is one morning and one afternoon departure, and the exact hour comes by email or WhatsApp after you book.
+It meets at Alameda Cardeal Cerejeira, in Lisbon. The morning departure leaves at 11:00. There is also an afternoon departure, and for that one the exact hour comes by email or WhatsApp after you book.
 
 Is the tour in one of the classic cars?
 
