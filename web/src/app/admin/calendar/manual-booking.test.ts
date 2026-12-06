@@ -559,13 +559,46 @@ describe("createManualBooking with a payment link", () => {
     expect(state.warning).toMatch(/Reenviar link/);
   });
 
-  it("refuses a link from the Calendar, where no enquiry stands behind it", async () => {
+  it("sends a link from the Calendar too, to the person it is typed for", async () => {
     await signIn();
+    queueResult([]); // the catalogue — falls back to the shipped one
+    queueResult([{ id: LEAD_ID }]);
+    queueResult([{ id: BOOKING_ID }]);
 
     const state = await createManualBooking({}, sale({ payment: "link" }));
 
-    expect(state.error).toBe("O link de pagamento envia-se a partir de um pedido.");
-    expect(insertedValues()).toEqual([]);
+    expect(state.ok).toBe(true);
+    expect(state.message).toMatch(/Link de pagamento enviado/);
+    // The lead is born, but not booked: nothing is paid yet.
+    expect(insertedValues()[0]).toMatchObject({
+      name: "Marta Nunes",
+      email: "marta@example.pt",
+      status: "contacted",
+      source: "phone",
+    });
+    const booking = insertedValues().find((values) => values.tourRequestId === LEAD_ID);
+    expect(booking).toMatchObject({ status: "pending", paymentMethod: "stripe" });
+    expect(booking).not.toHaveProperty("confirmedAt");
+    expect(sendPaymentLink).toHaveBeenCalledWith(
+      expect.objectContaining({ bookingId: BOOKING_ID, resend: false }),
+    );
+    // No car held, so the public calendar has nothing new to show.
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("still records a cash sale from the Calendar as booked and paid", async () => {
+    await signIn();
+    queueResult([]);
+    queueResult([{ id: LEAD_ID }]);
+    queueResult([{ id: BOOKING_ID }]);
+
+    const state = await createManualBooking({}, sale({ payment: "cash" }));
+
+    expect(state.message).toBe("Reserva registada e confirmada.");
+    expect(insertedValues()[0]).toMatchObject({ status: "booked" });
+    const booking = insertedValues().find((values) => values.tourRequestId === LEAD_ID);
+    expect(booking).toMatchObject({ status: "confirmed", paymentMethod: "cash" });
+    expect(booking?.confirmedAt).toBeInstanceOf(Date);
     expect(sendPaymentLink).not.toHaveBeenCalled();
   });
 
