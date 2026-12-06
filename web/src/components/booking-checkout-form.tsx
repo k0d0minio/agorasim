@@ -373,10 +373,19 @@ export function BookingCheckoutForm({
   // departures — the same rule the server prices by.
   const tourAddOns = tour ? addOnsFor(complements, tour.slug) : [];
   const addOnsOffered = Boolean(pricing?.private) && tourAddOns.length > 0;
-  // The price list goes higher than the fleet can carry without a third
-  // driver, so the smaller of the two wins: a tier nobody can be driven to is
-  // not an offer.
-  const maxAdults = Math.max(1, Math.min(maxAdultsOf(tour?.pricing) || MAX_SEATS, MAX_SEATS));
+  // The adults stepper stops at the smaller of the fleet's 14 and the last
+  // adult tier of the chosen mode's price list (JAM-692): an adult count with
+  // no price is not an offer, and a guest who could pick 13 adults only to be
+  // told "talk to us" at submit would read the form as broken.
+  const adultsCap = (option: typeof mode) => {
+    const tiers = pricing?.[option]?.tiers ?? [];
+    const priced =
+      tiers.length > 0
+        ? Math.max(...tiers.map((tier) => tier.maxAdults))
+        : maxAdultsOf(tour?.pricing);
+    return Math.max(1, Math.min(priced || MAX_SEATS, MAX_SEATS));
+  };
+  const maxAdults = adultsCap(mode);
   const seats = adults + children + infants;
 
   /*
@@ -709,7 +718,9 @@ export function BookingCheckoutForm({
                     type="button"
                     disabled={!offered}
                     aria-pressed={active}
-                    onClick={() => update({ mode: option })}
+                    onClick={() =>
+                      update({ mode: option, adults: Math.min(adults, adultsCap(option)) })
+                    }
                     className={cn(
                       "flex flex-col gap-1 rounded-xl border p-4 text-left transition-all focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none",
                       active
@@ -768,12 +779,16 @@ export function BookingCheckoutForm({
               </p>
               {/*
                 The steppers stop at fourteen: the VW T3 and the modern van on
-                both drivers (JAM-692). A control that simply refuses to move
-                is a control that reads as broken, so the reason and the way
-                forward sit right under it.
+                both drivers (JAM-692). The adults stop earlier where the price
+                list does, and the note says so before the guest reaches it. A
+                control that simply refuses to move is a control that reads as
+                broken, so the reason and the way forward sit right under it.
               */}
               <p className="pt-2 text-center text-xs text-muted-foreground">
-                {t(c.labels.bigGroupNote, l).replace("{max}", String(MAX_SEATS))}{" "}
+                {(maxAdults < MAX_SEATS
+                  ? t(c.labels.adultsCapNote, l).replace("{adults}", String(maxAdults))
+                  : t(c.labels.bigGroupNote, l)
+                ).replace("{max}", String(MAX_SEATS))}{" "}
                 <Link href={href(l, "contactos")} className="underline hover:text-primary">
                   {t(c.labels.bigGroupLink, l)}
                 </Link>

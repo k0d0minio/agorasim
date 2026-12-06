@@ -525,9 +525,9 @@ export function describeSlot(options: {
  * A `public` party first looks for an open car of its tour with the seats
  * (`joinableCar` in `lib/fleet.ts`); `joins` names that car. Otherwise it needs
  * a driver and a car, and `joins` is null: the car `carToOpen` names, which is
- * the VW T3 while it is free (JAM-290), then the modern van (JAM-692). A party
- * of 9 to 14 takes the VW and the modern van on both drivers, and never joins
- * an open car. `mode` defaults to `private`, so a caller that does not say
+ * the VW T3 while it is free (JAM-290), then a small classic for up to three or
+ * the modern van for up to six (JAM-692). A party of 9 to 14 takes the VW and
+ * the modern van on both drivers, and never joins an open car. `mode` defaults to `private`, so a caller that does not say
  * never seats anybody with strangers.
  */
 export type PartyFit =

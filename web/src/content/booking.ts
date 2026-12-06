@@ -71,6 +71,14 @@ export const bookingContent = {
       pt: "Grupos até {max} pessoas reservam online.",
       en: "Groups of up to {max} book online.",
     } as Localized,
+    /**
+     * The same note when the price list stops the adults before the fleet's
+     * ceiling (JAM-692): the tiers go to 12 adults, the cars to 14 guests.
+     */
+    adultsCapNote: {
+      pt: "Online: até {adults} adultos, e até {max} pessoas com crianças e bebés.",
+      en: "Online: up to {adults} adults, and up to {max} guests with children and infants.",
+    } as Localized,
     bigGroupLink: {
       pt: "Somos mais? Fale connosco.",
       en: "More of you? Get in touch.",

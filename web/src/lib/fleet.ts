@@ -39,9 +39,9 @@
  * 2026-11-12). The car a `public` party opens on a classic route is the van
  * while it is free: eight guests and one driver, where three small classics
  * used to send both drivers out for two couples and refuse the third. With the
- * VW out — full, or with a private group — the second driver takes the 6-seat
- * modern van, and only once that is out too does a party of up to three open a
- * small classic (JAM-692, {@link carToOpen}).
+ * VW out — full, or with a private group — the second driver takes a small
+ * classic for a party of up to three, or the 6-seat modern van for a party of
+ * four to six (JAM-692, {@link carToOpen}).
  *
  * **Deliberately pure.** No `server-only`, no imports: the availability engine
  * runs this server-side to decide what may be sold, and the booking form runs
@@ -367,8 +367,10 @@ export function joinableCar<Car extends OpenCar>(
  * Diogo's order (JAM-290, JAM-692):
  *
  * 1. the VW T3 while it is free — eight seats and one driver;
- * 2. else the modern van, for up to six — the second driver's car;
- * 3. else a small classic, for up to three.
+ * 2. else, with the second driver, a small classic for a party of up to
+ *    three — "or a small classic if the van is not needed" (Diogo);
+ * 3. else the modern van, for up to six: a party of four to six, or a party
+ *    of up to three once the small classics are out.
  *
  * A party that none of those carries is still assigned the VW, and the caller
  * finds none free. A party of 9 to 14 takes the VW and the modern van whatever
@@ -387,13 +389,16 @@ export function carToOpen(
   if (!assignment.ok || mode !== "public") return assignment;
   if (routeKindOf(experienceSlug) !== "classic" || assignment.secondCar) return assignment;
   if (vehiclesLeft["classic-van"] > 0) return { ok: true, vehicleClass: "classic-van" };
+  const small = partySize <= CLASS_SEATS["classic-small"];
+  if (small && vehiclesLeft["classic-small"] > 0) {
+    return { ok: true, vehicleClass: "classic-small" };
+  }
   if (vehiclesLeft[SECOND_CAR] > 0 && partySize <= CLASS_SEATS[SECOND_CAR]) {
     return { ok: true, vehicleClass: SECOND_CAR };
   }
-  if (partySize <= CLASS_SEATS["classic-small"]) {
-    return { ok: true, vehicleClass: "classic-small" };
-  }
-  return { ok: true, vehicleClass: "classic-van" };
+  return small
+    ? { ok: true, vehicleClass: "classic-small" }
+    : { ok: true, vehicleClass: "classic-van" };
 }
 
 /**
@@ -456,8 +461,8 @@ export function slotFitsParty(
  *
  * - `join`: the other open cars of its tour with room for the whole party.
  * - `newCarClass`: the car a new car would be ({@link carToOpen}: the VW T3
- *   while it is free, else the modern van for up to six, else a small classic
- *   for up to three), or null when the
+ *   while it is free, else a small classic for up to three, else the modern
+ *   van for up to six), or null when the
  *   party cannot open one. It can when a driver and a car of that class are
  *   free, and the party is not alone in its car already (alone, a new car
  *   changes nothing but the label).

@@ -369,9 +369,26 @@ describe("carChoices", () => {
     expect(choices.newCarClass).toBe("classic-van");
   });
 
-  it("opens the modern van as the new car when the VW is out (JAM-692)", () => {
+  it("opens a small classic as the new car for up to three when the VW is out (JAM-692)", () => {
     const vwOut = { ...FLEET_SIZE, "classic-van": 0 };
     const choices = carChoices({ cars, party, free: { driversLeft: 1, vehiclesLeft: vwOut } });
+    expect(choices).toMatchObject({ canOpenNew: true, newCarClass: "classic-small" });
+  });
+
+  it("opens the modern van as the new car for four to six when the VW is out (JAM-692)", () => {
+    const vw: OpenCar = {
+      id: "car-vw",
+      experienceSlug: CLASSIC,
+      vehicleClass: "classic-van",
+      seatsTaken: 8,
+    };
+    const four = { sharedCarId: "car-vw", experienceSlug: CLASSIC, partySize: 4 };
+    const vwOut = { ...FLEET_SIZE, "classic-van": 0 };
+    const choices = carChoices({
+      cars: [vw],
+      party: four,
+      free: { driversLeft: 1, vehiclesLeft: vwOut },
+    });
     expect(choices).toMatchObject({ canOpenNew: true, newCarClass: "modern-van" });
   });
 
@@ -436,8 +453,19 @@ describe("JAM-692: the modern van and the second driver", () => {
     expect(MAX_PARTY_ONLINE).toBe(CLASS_SEATS["classic-van"] + CLASS_SEATS[MODERN]);
   });
 
-  it("opens the modern van for an open party of up to 6 once the VW is out", () => {
-    for (const size of [1, 2, 3, 4, 6]) {
+  it("opens a small classic for up to 3 once the VW is out: the van is not needed", () => {
+    // Diogo: the second driver takes the modern van, "or a small classic if
+    // the van is not needed".
+    for (const size of [1, 2, 3]) {
+      expect(carToOpen(CLASSIC, size, "public", vanOut)).toEqual({
+        ok: true,
+        vehicleClass: "classic-small",
+      });
+    }
+  });
+
+  it("opens the modern van for an open party of 4 to 6 once the VW is out", () => {
+    for (const size of [4, 5, 6]) {
       expect(carToOpen(CLASSIC, size, "public", vanOut)).toEqual({
         ok: true,
         vehicleClass: MODERN,
@@ -445,12 +473,12 @@ describe("JAM-692: the modern van and the second driver", () => {
     }
   });
 
-  it("opens a small classic only once the VW and the modern van are both out", () => {
-    const bothOut = { ...vanOut, [MODERN]: 0 };
+  it("opens the modern van for up to 3 once the VW and every small classic are out", () => {
+    const classicsOut = { ...vanOut, "classic-small": 0 };
     for (const size of [1, 2, 3]) {
-      expect(carToOpen(CLASSIC, size, "public", bothOut)).toEqual({
+      expect(carToOpen(CLASSIC, size, "public", classicsOut)).toEqual({
         ok: true,
-        vehicleClass: "classic-small",
+        vehicleClass: MODERN,
       });
     }
   });
