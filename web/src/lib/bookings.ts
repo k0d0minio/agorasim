@@ -45,6 +45,7 @@ import {
 } from "@/lib/fleet";
 import type { DateKey } from "@/lib/availability";
 import { todayKey } from "@/lib/date-keys";
+import { closeUnpaidLeads } from "@/lib/unpaid-leads";
 
 /**
  * How long a car is held while the guest is on Stripe's payment page.
@@ -547,7 +548,13 @@ export async function expireLapsedHolds(now: Date = new Date()): Promise<number>
         or(isNull(bookings.paymentLinkTokenHash), lt(bookings.date, todayKey(now))),
       ),
     )
-    .returning({ id: bookings.id });
+    .returning({ id: bookings.id, tourRequestId: bookings.tourRequestId });
+
+  // Their leads leave `Pendente` (JAM-693), where nothing else behind them is live.
+  await closeUnpaidLeads(
+    rows.flatMap((row) => (row.tourRequestId ? [row.tourRequestId] : [])),
+    now,
+  );
 
   return rows.length;
 }

@@ -414,6 +414,31 @@ describe("closeUnpaidBooking — a payment link outlives its checkout", () => {
       values: expect.objectContaining({ status: "expired" }),
     });
   });
+
+  it("moves the lead of a closed checkout out of Pendente (JAM-693)", async () => {
+    answers.push(
+      [],
+      [{ id: BOOKING_ID, date: "2026-11-14", tourRequestId: "lead-1" }],
+      [{ id: "lead-1" }],
+    );
+
+    await closeUnpaidBooking({ sessionId: SESSION_ID, status: "expired" });
+
+    expect(writes[2]).toEqual({
+      op: "update",
+      values: expect.objectContaining({ status: "archived" }),
+    });
+  });
+
+  it("leaves the lead of a link booking in Pendente: the link still works", async () => {
+    answers.push([{ id: BOOKING_ID }]);
+
+    await closeUnpaidBooking({ sessionId: SESSION_ID, status: "expired" });
+
+    expect(writes.some((write) => (write.values as { status?: string }).status === "archived")).toBe(
+      false,
+    );
+  });
 });
 
 describe("releaseBookingCheckout — back from the payment step", () => {

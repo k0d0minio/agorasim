@@ -108,6 +108,7 @@ import {
 import { isEmailConfigured, teamRecipients } from "@/lib/email";
 import { sendLoggedEmail } from "@/lib/message-log";
 import { recordAuditOrWarn } from "@/lib/audit";
+import { closeUnpaidLeads } from "@/lib/unpaid-leads";
 import { commissionOn } from "@/lib/commission";
 import { siteUrl } from "@/lib/site-origin";
 import { NO_SOURCE, type StoredSource } from "@/lib/booking-source";
@@ -776,9 +777,11 @@ async function sendConfirmationEmails(
  * payment failed outright.
  *
  * The car is already free (the hold lapsed with the session), so this is about
- * the record saying what happened. The lead is left exactly where it is, in
- * "Pendente": somebody who got as far as a payment page and did not finish is
- * worth a phone call, and archiving them automatically would throw that away.
+ * the record saying what happened. The lead leaves "Pendente", which is for
+ * bookings still waiting for their money, for "Arquivado" (`closeUnpaidLeads`,
+ * JAM-693). It is not thrown away: the card keeps "Lembrar" while the
+ * departure is ahead, and somebody who got as far as a payment page is still
+ * worth a phone call.
  */
 export async function closeUnpaidBooking(options: {
   sessionId: string;
@@ -827,6 +830,9 @@ export async function closeUnpaidBooking(options: {
     .returning();
 
   if (!closed) return;
+
+  // The booking is over unpaid: its lead leaves `Pendente` (JAM-693).
+  if (closed.tourRequestId) await closeUnpaidLeads([closed.tourRequestId], now);
 
   await recordAuditOrWarn({
     actorUserId: null,

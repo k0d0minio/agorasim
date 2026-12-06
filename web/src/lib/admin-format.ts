@@ -201,7 +201,7 @@ export const quotePaymentStatusMeta: Record<
   QuotePaymentStatus,
   { label: string; variant: BadgeVariant }
 > = {
-  pending: { label: "Pendente", variant: "secondary" },
+  pending: { label: "Por pagar", variant: "secondary" },
   issued: { label: "Link de pagamento enviado", variant: "secondary" },
   paid: { label: "Pago", variant: "default" },
   refunded: { label: "Reembolsado", variant: "destructive" },
