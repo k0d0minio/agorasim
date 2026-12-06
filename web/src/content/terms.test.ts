@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { EVENT_DEPOSIT_PERCENT, WEDDING_DEPOSIT_PERCENT } from "@/lib/quote-math";
+
 import { TERMS_VERSION, termsContent, termsSection } from "./terms";
 
 describe("TERMS_VERSION", () => {
@@ -61,5 +63,28 @@ describe("termsSection", () => {
     expect(en).toContain("due by the day before the event");
     expect(en).toContain("15 days before the event");
     expect(en).toContain("does not apply to weddings and events");
+  });
+});
+
+describe("the wedding deposit", () => {
+  // Diogo, 2026-11-27: a wedding's deposit is half the quoted amount. The couple
+  // accept this paragraph when they pay, so it must say what the builder charges.
+  it("is 50% for a wedding and 30% for an event, in both languages", () => {
+    expect(WEDDING_DEPOSIT_PERCENT).toBe(50);
+    expect(EVENT_DEPOSIT_PERCENT).toBe(30);
+    const pt = termsSection("events", "pt").body.join(" ");
+    const en = termsSection("events", "en").body.join(" ");
+    expect(pt).toContain(`sinal de ${WEDDING_DEPOSIT_PERCENT}% do valor orçamentado para casamentos`);
+    expect(pt).toContain(`de ${EVENT_DEPOSIT_PERCENT}% para outros eventos`);
+    expect(en).toContain(`deposit of ${WEDDING_DEPOSIT_PERCENT}% of the quoted amount for weddings`);
+    expect(en).toContain(`${EVENT_DEPOSIT_PERCENT}% for other events`);
+  });
+
+  it("is never stated as a flat 30% any more", () => {
+    for (const locale of ["pt", "en"] as const) {
+      const text = termsContent.sections[locale].flatMap((section) => section.body).join(" ");
+      expect(text).not.toMatch(/sinal de 30% do valor orçamentado\./);
+      expect(text).not.toMatch(/deposit of 30% of the quoted amount\./);
+    }
   });
 });

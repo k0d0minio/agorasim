@@ -20,8 +20,10 @@ import { site } from "@/content/site";
  * - seller identity is {@link controller} from `privacy.ts` — one place for the
  *   trading name, NIF and address;
  * - the weddings deposit terms are a standing decision (`docs/decisions.md` §
- *   Decisions): 30% deposit, non-refundable inside 30 days, free date change subject to
- *   availability — the default until the client confirms.
+ *   Decisions): a 50% deposit for a wedding (Diogo, 2026-11-27) and 30% for another
+ *   event, non-refundable inside 30 days, free date change subject to availability
+ *   — the default until the client confirms. The percent must match
+ *   `defaultDepositPercent` in `lib/quote-math.ts`.
  *
  * Conventions follow the rest of `src/content/`: `Localized<T>` pairs, PT and EN
  * kept in step.
@@ -58,7 +60,7 @@ export const seller = {
  * page prints (`terms.test.ts`): change the terms, change both, or the test
  * says the version and the page have come apart.
  */
-export const TERMS_VERSION = "2026-11-23";
+export const TERMS_VERSION = "2026-12-06";
 
 /**
  * One section of the terms. `id` names the few sections something other than
@@ -94,7 +96,7 @@ export const termsContent = {
   } as Localized,
 
   lastUpdatedLabel: { pt: "Última atualização", en: "Last updated" } as Localized,
-  lastUpdated: { pt: "23 de novembro de 2026", en: "23 November 2026" } as Localized,
+  lastUpdated: { pt: "6 de dezembro de 2026", en: "6 December 2026" } as Localized,
 
   /**
    * The seller block, rendered as a definition list under its own heading so
@@ -180,7 +182,7 @@ export const termsContent = {
         heading: "Casamentos e eventos",
         body: [
           "Casamentos e outros eventos são orçamentados caso a caso e não se reservam através da página de reservas online. As condições abaixo aplicam-se a esses orçamentos, salvo indicação diferente no orçamento aceite.",
-          "A data fica reservada com o pagamento de um sinal de 30% do valor orçamentado. O sinal não é reembolsável em caso de cancelamento a menos de 30 dias do evento. Até essa altura, o sinal é devolvido na totalidade se cancelar.",
+          "A data fica reservada com o pagamento de um sinal de 50% do valor orçamentado para casamentos, e de 30% para outros eventos. O sinal não é reembolsável em caso de cancelamento a menos de 30 dias do evento. Até essa altura, o sinal é devolvido na totalidade se cancelar.",
           "A mudança de data é gratuita, sujeita à nossa disponibilidade.",
           "O restante valor (o saldo) pode ser pago a qualquer momento depois do sinal, na página do orçamento, e tem de estar pago até à véspera do evento. Enviamos-lhe também um link de pagamento 15 dias antes do evento.",
           "O direito de livre resolução de 14 dias não se aplica a casamentos e eventos: são serviços contratados para uma data específica (artigo 16.º, alínea l), da Diretiva 2011/83/UE; artigo 17.º, n.º 1, alínea l), do Decreto-Lei n.º 24/2014). Aplicam-se, em vez dele, as condições do sinal descritas acima.",
@@ -268,7 +270,7 @@ export const termsContent = {
         heading: "Weddings and events",
         body: [
           "Weddings and other events are quoted case by case and are not booked through the online booking page. The conditions below apply to those quotes unless the accepted quote says otherwise.",
-          "The date is reserved on payment of a deposit of 30% of the quoted amount. The deposit is non-refundable if you cancel less than 30 days before the event. Until then, the deposit is returned in full if you cancel.",
+          "The date is reserved on payment of a deposit of 50% of the quoted amount for weddings, and 30% for other events. The deposit is non-refundable if you cancel less than 30 days before the event. Until then, the deposit is returned in full if you cancel.",
           "Changing the date is free, subject to our availability.",
           "The rest of the amount (the balance) may be paid at any time after the deposit, on the quote page, and is due by the day before the event. We also send you a payment link 15 days before the event.",
           "The 14-day right of withdrawal does not apply to weddings and events: they are services booked for a specific date (Article 16(l) of Directive 2011/83/EU; Article 17(1)(l) of Portuguese Decree-Law 24/2014). The deposit conditions above apply in its place.",

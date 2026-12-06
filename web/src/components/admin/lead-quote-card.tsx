@@ -34,8 +34,8 @@ import {
 } from "@/lib/tour-quote";
 import { formatAdminPrice, parseAmountInput, priceInputValue } from "@/lib/money";
 import {
-  DEFAULT_DEPOSIT_PERCENT,
   balanceDueKey,
+  defaultDepositPercent,
   splitTotal,
   type QuoteLine,
 } from "@/lib/quote-math";
@@ -153,7 +153,7 @@ export function LeadQuoteCard({
   prefill,
   canStart,
   quotes,
-  tourLead = false,
+  leadKind,
 }: {
   leadId: string;
   guestEmail: string;
@@ -161,9 +161,13 @@ export function LeadQuoteCard({
   prefill: { eventDate: string; venue: string };
   canStart: boolean;
   quotes: QuoteCardItem[];
-  /** A tour lead from "Novo orçamento": its quotes hold a departure and take one payment. */
-  tourLead?: boolean;
+  /**
+   * What the lead is. A tour lead (from "Novo orçamento") holds a departure and
+   * takes one payment; a wedding or event starts from its own deposit.
+   */
+  leadKind: EnquiryKind;
 }) {
+  const tourLead = leadKind === "tour";
   // The number of quotes when "Criar orçamento" was pressed. A saved draft
   // makes it stale, and that — not an effect — is what closes the form.
   const [creatingAt, setCreatingAt] = useState<number | null>(null);
@@ -196,7 +200,7 @@ export function LeadQuoteCard({
               initial={{
                 eventDate: prefill.eventDate,
                 venue: prefill.venue,
-                depositPercent: String(DEFAULT_DEPOSIT_PERCENT),
+                depositPercent: String(defaultDepositPercent(leadKind)),
                 lines: [],
                 hold: tourLead ? DEFAULT_HOLD : null,
               }}
@@ -836,7 +840,15 @@ function QuoteForm({
                 id={`${id}-kind`}
                 name="kind"
                 value={kind}
-                onChange={(event) => setKind(event.target.value as EnquiryKind)}
+                onChange={(event) => {
+                  const next = event.target.value as EnquiryKind;
+                  // The deposit follows the kind while it is still the old
+                  // kind's default; a percent Rita typed stays hers.
+                  if (depositPercent === String(defaultDepositPercent(kind))) {
+                    setDepositPercent(String(defaultDepositPercent(next)));
+                  }
+                  setKind(next);
+                }}
               >
                 {ENQUIRY_KINDS.map((option) => (
                   <option key={option} value={option}>
@@ -1052,7 +1064,9 @@ export function ScratchQuoteForm() {
       initial={{
         eventDate: "",
         venue: "",
-        depositPercent: String(DEFAULT_DEPOSIT_PERCENT),
+        // The form opens on a tour, which ignores it; switching to a wedding
+        // or an event sets that kind's deposit (see the kind select).
+        depositPercent: String(defaultDepositPercent("tour")),
         lines: [],
         hold: DEFAULT_HOLD,
       }}

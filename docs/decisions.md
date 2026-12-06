@@ -47,6 +47,9 @@ Rules that bind every epic. Restored on 2026-10-30 from the project register of 
 - A wedding or event deposit is 30%, non-refundable inside 30 days, with a free date
   change subject to availability, as the default until the client confirms (why: the
   client has not answered the sinal question yet · Jamie, 2026-08-29).
+- A wedding deposit is 50% of the quoted amount; an event's stays 30% until the client
+  says otherwise. A quote keeps the percent it was saved with (why: Diogo said so for
+  weddings · Diogo, 2026-11-27; JAM-695).
 - One quote flow serves both doors, casamentos and eventos, through the `enquiry_kind`
   column (why: one builder, one page, two intents · Jamie, 2026-08-29).
 - Jamie runs the blog pipeline by hand, drafts land in `blog_post_drafts`, and the client
