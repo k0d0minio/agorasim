@@ -2,12 +2,15 @@ import "server-only";
 
 import { and, eq, isNotNull } from "drizzle-orm";
 
-import { bookings, db, quotePayments, quotes, tourRequests } from "@/db";
+import { bookings, db, quotePayments, quotes, refunds, tourRequests } from "@/db";
 import {
+  bookingCategory,
   buildCommissionReport,
-  type CommissionCategory,
+  quoteCategory,
+  splitReturnedFee,
   type CommissionReport,
   type CommissionSource,
+  type RefundEntry,
 } from "@/lib/commission-report";
 import { isTourQuote } from "@/lib/tour-quote";
 
@@ -22,10 +25,13 @@ import { isTourQuote } from "@/lib/tour-quote";
  * Stripe and took no commission.
  */
 export async function readCommissionReport(): Promise<CommissionReport> {
-  const [bookingRows, instalmentRows] = await Promise.all([
+  const [bookingRows, instalmentRows, refundRows] = await Promise.all([
     db
       .select({
+        id: bookings.id,
         paidAt: bookings.confirmedAt,
+        refundedAt: bookings.refundedAt,
+        paymentLinkTokenHash: bookings.paymentLinkTokenHash,
         amountCents: bookings.amountCents,
         feeCents: bookings.applicationFeeCents,
         refundedFeeCents: bookings.refundedFeeCents,
@@ -34,7 +40,9 @@ export async function readCommissionReport(): Promise<CommissionReport> {
       .where(and(isNotNull(bookings.confirmedAt), isNotNull(bookings.stripePaymentIntentId))),
     db
       .select({
+        id: quotePayments.id,
         paidAt: quotePayments.paidAt,
+        refundedAt: quotePayments.refundedAt,
         amountCents: quotePayments.amountCents,
         feeCents: quotePayments.applicationFeeCents,
         refundedFeeCents: quotePayments.refundedFeeCents,
@@ -48,35 +56,57 @@ export async function readCommissionReport(): Promise<CommissionReport> {
       .where(
         and(isNotNull(quotePayments.paidAt), isNotNull(quotePayments.stripePaymentIntentId)),
       ),
+    db
+      .select({
+        bookingId: refunds.bookingId,
+        quotePaymentId: refunds.quotePaymentId,
+        amountCents: refunds.amountCents,
+        refundedAt: refunds.refundedAt,
+      })
+      .from(refunds),
   ]);
+
+  // Each payment's refunds, keyed by the payment's id.
+  const ledger = new Map<string, RefundEntry[]>();
+  for (const row of refundRows) {
+    const key = row.bookingId ?? row.quotePaymentId;
+    if (!key) continue;
+    const list = ledger.get(key) ?? [];
+    list.push({ refundedAt: row.refundedAt, amountCents: row.amountCents });
+    ledger.set(key, list);
+  }
 
   const sources: CommissionSource[] = [];
   for (const row of bookingRows) {
     if (!row.paidAt) continue;
     sources.push({
-      category: "tour",
+      category: bookingCategory(row),
       paidAt: row.paidAt,
       amountCents: row.amountCents,
       feeCents: row.feeCents,
-      refundedFeeCents: row.refundedFeeCents,
+      returnedFees: splitReturnedFee(
+        row.refundedFeeCents,
+        ledger.get(row.id) ?? [],
+        row.refundedAt ?? row.paidAt,
+      ),
     });
   }
   for (const row of instalmentRows) {
     if (!row.paidAt) continue;
-    const category: CommissionCategory = isTourQuote({
-      kind: row.quoteKind,
-      holdVehicleClass: row.holdVehicleClass,
-    })
-      ? "tour-quote"
-      : row.leadKind === "wedding"
-        ? "wedding"
-        : "event";
+    const category = quoteCategory(
+      isTourQuote({ kind: row.quoteKind, holdVehicleClass: row.holdVehicleClass }),
+      row.leadKind,
+    );
     sources.push({
       category,
       paidAt: row.paidAt,
       amountCents: row.amountCents,
       feeCents: row.feeCents,
-      refundedFeeCents: row.refundedFeeCents,
+      returnedFees: splitReturnedFee(
+        row.refundedFeeCents,
+        ledger.get(row.id) ?? [],
+        row.refundedAt ?? row.paidAt,
+      ),
     });
   }
 

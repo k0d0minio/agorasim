@@ -127,8 +127,8 @@ export type QuoteCardItem = {
     amountCents: number;
     /** What has gone back on it, in total — shown beside the amount. */
     refundedAmountCents: number;
-    /** The commission rate on it, as read — "4%" or "6%". */
-    commissionPercent: string;
+    /** The commission taken on it, as read — "13,60 € (4%)", "10 €", or `null`. */
+    commissionLabel: string | null;
     dueDateLabel: string | null;
     status: QuotePaymentStatus;
     /** What is still returnable on it — the refund dialog's ceiling. */
@@ -369,7 +369,7 @@ function QuoteEntry({
                     kind: payment.kind,
                     amountCents: payment.amountCents,
                     refundedAmountCents: payment.refundedAmountCents,
-                    commissionPercent: payment.commissionPercent,
+                    commissionLabel: payment.commissionLabel,
                   }}
                   refundableCents={payment.refundableCents}
                   quote={{

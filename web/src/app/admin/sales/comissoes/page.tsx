@@ -31,8 +31,9 @@ export default async function CommissionsPage() {
           <h1 className="text-2xl font-semibold">Comissões</h1>
           <p className="text-sm text-muted-foreground">
             A comissão da plataforma em cada pagamento por Stripe: 4% nos passeios (mínimo 10 €,
-            máximo 50 €) e 6% nos casamentos e eventos. Os valores são os que a Stripe cobrou. A
-            comissão devolvida num reembolso conta no mês do pagamento.
+            máximo 50 €) e 6% nos casamentos e eventos. Os valores são os que a Stripe cobrou. Como
+            na Stripe, a comissão conta no mês do pagamento e a comissão devolvida num reembolso
+            conta no mês do reembolso.
           </p>
         </header>
 
@@ -83,13 +84,15 @@ export default async function CommissionsPage() {
                         Comissão
                       </th>
                       <th scope="col" className="py-1 text-right font-medium">
-                        Devolvida
+                        Devolvida no mês
                       </th>
                     </tr>
                   </thead>
                   <tbody>
                     {COMMISSION_CATEGORY_ORDER.filter(
-                      (category) => month.byCategory[category].count > 0,
+                      (category) =>
+                        month.byCategory[category].count > 0 ||
+                        month.byCategory[category].refundedFeeCents > 0,
                     ).map((category) => {
                       const sums = month.byCategory[category];
                       return (

@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  bookingCategory,
   buildCommissionReport,
   businessMonth,
   monthLabel,
+  quoteCategory,
+  splitReturnedFee,
   type CommissionSource,
 } from "@/lib/commission-report";
 
@@ -12,7 +15,7 @@ const paid = (overrides: Partial<CommissionSource>): CommissionSource => ({
   paidAt: new Date("2026-11-10T10:00:00Z"),
   amountCents: 34000,
   feeCents: 1360,
-  refundedFeeCents: 0,
+  returnedFees: [],
   ...overrides,
 });
 
@@ -47,13 +50,14 @@ describe("buildCommissionReport", () => {
     expect(report.total).toMatchObject({ count: 4, feeCents: 27360, netCents: 27360 });
   });
 
-  it("takes the commission given back with a refund off the month of the payment", () => {
-    const report = buildCommissionReport([paid({ feeCents: 1360, refundedFeeCents: 680 })]);
-    expect(report.months[0].total).toMatchObject({
-      feeCents: 1360,
-      refundedFeeCents: 680,
-      netCents: 680,
-    });
+  it("counts a returned fee in the month of its refund, as Stripe does", () => {
+    const report = buildCommissionReport([
+      paid({ returnedFees: [{ at: new Date("2026-12-03T10:00:00Z"), feeCents: 680 }] }),
+    ]);
+    const [december, november] = report.months;
+    expect(november.total).toMatchObject({ feeCents: 1360, refundedFeeCents: 0, netCents: 1360 });
+    expect(december.total).toMatchObject({ count: 0, refundedFeeCents: 680, netCents: -680 });
+    expect(december.byCategory.tour.refundedFeeCents).toBe(680);
     expect(report.total.netCents).toBe(680);
   });
 
@@ -66,5 +70,47 @@ describe("buildCommissionReport", () => {
 
   it("is empty with nothing paid", () => {
     expect(buildCommissionReport([])).toMatchObject({ months: [], withoutFee: 0, total: { feeCents: 0 } });
+  });
+});
+
+describe("splitReturnedFee", () => {
+  const nov = new Date("2026-11-20T10:00:00Z");
+  const dec = new Date("2026-12-05T10:00:00Z");
+
+  it("shares the fee out across the refunds in proportion, adding up to the total", () => {
+    const parts = splitReturnedFee(
+      1001,
+      [
+        { refundedAt: dec, amountCents: 20000 },
+        { refundedAt: nov, amountCents: 10000 },
+      ],
+      dec,
+    );
+    expect(parts).toEqual([
+      { at: nov, feeCents: 334 },
+      { at: dec, feeCents: 667 },
+    ]);
+  });
+
+  it("puts the whole fee on the fallback date when the ledger has no row", () => {
+    expect(splitReturnedFee(680, [], nov)).toEqual([{ at: nov, feeCents: 680 }]);
+  });
+
+  it("returns nothing when no fee went back", () => {
+    expect(splitReturnedFee(0, [{ refundedAt: nov, amountCents: 500 }], nov)).toEqual([]);
+  });
+});
+
+describe("categories", () => {
+  it("tells a site booking from one paid by an emailed link", () => {
+    expect(bookingCategory({ paymentLinkTokenHash: null })).toBe("tour");
+    expect(bookingCategory({ paymentLinkTokenHash: "hash" })).toBe("tour-link");
+  });
+
+  it("files a quote by its tour hold or its lead, and never guesses without a lead", () => {
+    expect(quoteCategory(true, null)).toBe("tour-quote");
+    expect(quoteCategory(false, "wedding")).toBe("wedding");
+    expect(quoteCategory(false, "event")).toBe("event");
+    expect(quoteCategory(false, null)).toBe("event-unknown");
   });
 });
