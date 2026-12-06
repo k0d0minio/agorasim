@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
  *
  * It takes no photo and no children: a scene sits next to text, never on or
  * behind a photo. It loads with no `priority`, because a scene is never the
- * first thing a page shows. One scene per page at most (`.icm/docs/brand.md`).
+ * first thing a page shows. One scene per page at most (`docs/brand.md`).
  * `decorative` gives it `alt=""` where the text next to it already says it all.
  */
 export function Scene({

@@ -48,7 +48,7 @@ it while a driver and a car are free.
 
 Retired: Olaria MZ (ceramics workshop) — no longer offered; never mention it in new content.
 
-## Prices (verified 2026-08-31 against `.icm/docs/prices.pdf` and `web/src/content/experiences.ts`)
+## Prices (verified 2026-08-31 against `docs/prices.pdf` and `web/src/content/experiences.ts`)
 
 Euro, per departure. "Adults" is what a tier is matched on; children are 4–12 years and
 infants under 4 travel free on every route.
@@ -89,6 +89,6 @@ rather than online (see Capacity).
 Slow, authentic, crowd-free rural tourism that supports local producers and artisans.
 
 > Keep this file in sync with `web/src/content/experiences.ts` and `web/src/content/site.ts`,
-> and the price list in sync with `.icm/docs/prices.pdf` — the client's own table is the
+> and the price list in sync with `docs/prices.pdf` — the client's own table is the
 > authority, the catalogue is the site's copy of it, and this file is what content is
 > written from. If the three ever disagree, stop and reconcile before drafting.

@@ -45,7 +45,7 @@ pnpm db:studio     # browse the database
 Production is migrated by `migrate-production.yml` on Jamie's dispatch of a release tag, with
 the `DATABASE_URL` repository secret, before the staged build is promoted. UAT, and a preview
 whose pull request changes a migration, migrate their own database at build
-(`../.icm/local/vercel-build.sh`, `.icm/local/database.md`).
+(`../web/scripts/vercel-build.sh`, `docs/database.md`).
 
 ## Admin accounts
 
@@ -98,10 +98,10 @@ export, erasure and a retention job. There is no cookie banner — the site load
 no non-essential third party, so there is nothing to consent to. Two things to
 read before touching any of it:
 
-- `.icm/docs/data-protection.md` — what exists, and the policy questions (the
+- `docs/data-protection.md` — what exists, and the policy questions (the
   retention period above all) that still need a human decision. The privacy
   policy in `src/content/privacy.ts` is a **draft** pending legal review.
-- `.icm/docs/cookies-and-third-parties.md` — what the public site actually loads and
+- `docs/cookies-and-third-parties.md` — what the public site actually loads and
   why the banner works the way it does.
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.

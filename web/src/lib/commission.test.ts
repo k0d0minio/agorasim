@@ -6,7 +6,7 @@ import { COMMISSION_RATES, commissionOn } from "@/lib/commission";
  * The Commission & Payments Agreement, made executable.
  *
  * Every figure below is a row of
- * `.icm/docs/agorasim-commission-and-payments-agreement.pdf` — §4's four tour
+ * `docs/agorasim-commission-and-payments-agreement.pdf` — §4's four tour
  * examples and §5's two event ones. Both parties are meant to be able to check
  * a fee against the Stripe dashboard at any time; this suite is the same check
  * run against the code. If one of these breaks, the question is not "which

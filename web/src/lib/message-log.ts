@@ -6,7 +6,7 @@
  * `ON CONFLICT DO NOTHING` against the partial unique indexes on `message_log`
  * (see `db/schema.ts`), so the second caller for the same message loses the
  * insert and never sends. That ordering is the whole point: it is what lets the
- * daily dispatcher (`.icm/intake/lifecycle-messages/daily-dispatcher.md`) ask
+ * daily dispatcher (`.icm/intake/lifecycle-messages/daily-dispatcher.md` (deleted; in git history)) ask
  * for the day-before reminder on every booking every day without a second copy
  * landing in somebody's inbox, and it works across processes and retries
  * because the arbiter is an index rather than a lock or a flag in memory.
@@ -75,7 +75,7 @@ import { isOptedOut } from "@/lib/email-opt-out";
 
 /**
  * The kinds sent on the soft opt-in rather than as contract performance
- * (.icm/intake/README.md § Decisions): {@link sendLoggedEmail} checks the suppression list for them
+ * (docs/decisions.md § Decisions): {@link sendLoggedEmail} checks the suppression list for them
  * before the claim, so no sender can forget to. A new marketing-basis kind is
  * added here; booking mail never is — an opt-out does not stop the contract.
  */

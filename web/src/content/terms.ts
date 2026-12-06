@@ -19,7 +19,7 @@ import { site } from "@/content/site";
  *   reschedule in bad weather, refund in extreme conditions, self-serve link;
  * - seller identity is {@link controller} from `privacy.ts` — one place for the
  *   trading name, NIF and address;
- * - the weddings deposit terms are a standing decision (`.icm/intake/README.md` §
+ * - the weddings deposit terms are a standing decision (`docs/decisions.md` §
  *   Decisions): 30% deposit, non-refundable inside 30 days, free date change subject to
  *   availability — the default until the client confirms.
  *
@@ -334,14 +334,14 @@ export function termsSection(id: TermsSectionId, locale: Locale): Section {
 
 /**
  * Open legal items — tracked here, never rendered. Each one gates the draft
- * banner coming off; see `.icm/docs/launch-runbook.md` § 4b and
- * `.icm/docs/data-protection.md`.
+ * banner coming off; see `docs/launch-runbook.md` § 4b and
+ * `docs/data-protection.md`.
  */
 export const legalOpenItems: readonly string[] = [
   "TODO(legal): confirmar o regime de IVA aplicável (taxa e eventual isenção) e o emissor da fatura. Se a Agorasim estiver obrigada a emitir fatura com o número de contribuinte do cliente, acrescentar aqui como e quando é pedido.",
-  "TODO(legal): confirmar o prazo de 30 dias com o cliente (decisão: .icm/intake/README.md § Decisions, valor por defeito) e verificar o enquadramento do sinal no regime legal português.",
+  "TODO(legal): confirmar o prazo de 30 dias com o cliente (decisão: docs/decisions.md § Decisions, valor por defeito) e verificar o enquadramento do sinal no regime legal português.",
   "TODO(legal): confirmar a cobertura do seguro de acidentes pessoais e de responsabilidade civil (obrigatório para agentes de animação turística) e indicar aqui a seguradora e a apólice.",
   "TODO(legal): confirm the VAT regime that applies (rate and any exemption) and who issues the invoice. If Agorasim must issue an invoice carrying the guest's tax number, add here how and when it is requested.",
-  "TODO(legal): confirm the 30-day window with the client (decision: .icm/intake/README.md § Decisions, the default) and check how the deposit sits under the Portuguese sinal regime.",
+  "TODO(legal): confirm the 30-day window with the client (decision: docs/decisions.md § Decisions, the default) and check how the deposit sits under the Portuguese sinal regime.",
   "TODO(legal): confirm the personal-accident and civil-liability insurance cover (mandatory for tourism-activity operators) and name the insurer and policy here.",
 ];

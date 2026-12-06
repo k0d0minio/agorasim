@@ -3,7 +3,7 @@ import { Geist, Geist_Mono, Fraunces } from "next/font/google";
 import "../globals.css";
 import { getCurrentUser } from "@/lib/admin-auth";
 import { AdminViewerProvider } from "@/components/admin/admin-user-context";
-import { RequestButton } from "../../../../.icm/_system/request-button/RequestButton";
+import { RequestButton } from "@/components/request-button/RequestButton";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
@@ -42,7 +42,7 @@ export const viewport: Viewport = {
 
 /**
  * Root shell for the admin area. Deliberately monolingual — Portuguese, per
- * `.icm/intake/README.md` § Decisions — and stripped of the public site chrome: it sits outside `[locale]` and is
+ * `docs/decisions.md` § Decisions — and stripped of the public site chrome: it sits outside `[locale]` and is
  * gated by `proxy.ts`.
  * The per-page dashboard chrome (sidebar/topbar) lives in `AdminShell`, so the
  * login screen can opt out of it.

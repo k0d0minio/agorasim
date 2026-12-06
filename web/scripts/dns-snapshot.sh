@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # dns-snapshot.sh — print the agorasim.pt zone as a sorted, diffable list.
 #
-# Runbook use (.icm/docs/launch-runbook.md § Track T / G):
+# Runbook use (docs/launch-runbook.md § Track T / G):
 #   web/scripts/dns-snapshot.sh > before.txt              # live zone, via DNS-over-HTTPS
 #   web/scripts/dns-snapshot.sh --ns ns1.example.pt > mirror.txt   # the pre-created zone,
 #                                                          # asked directly (needs `dig`)

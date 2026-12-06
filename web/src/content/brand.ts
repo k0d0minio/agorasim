@@ -1,7 +1,7 @@
 import type { Localized } from "@/i18n/config";
 
 /**
- * The illustrated scenes of the brand (`.icm/docs/brand.md`, "Illustrations").
+ * The illustrated scenes of the brand (`docs/brand.md`, "Illustrations").
  *
  * Each file is a 4:3 landscape crop of one of the designer's portrait scenes,
  * under 300 KB. The raw files are not in this repository (decision D47). When

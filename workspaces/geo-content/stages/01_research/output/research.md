@@ -23,7 +23,7 @@ with each other exactly:
 
 | Source | Status |
 |---|---|
-| `.icm/docs/prices.pdf` (client's own table) | authority |
+| `docs/prices.pdf` (client's own table) | authority |
 | `web/src/content/experiences.ts` `pricing` | matches the PDF, figure for figure |
 | `workspaces/_config/business-facts.md` | **updated this run** — price list, meeting points and cancellation terms added |
 

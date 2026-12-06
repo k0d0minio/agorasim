@@ -37,7 +37,7 @@ item below says how it applies to each kind.
 A blog article meets C1, C3, C5, M3 and F1 in full. It meets C2 and C4 only in prose, and it
 does not meet M1. The cause is the format, not the article: the article renders as plain
 paragraphs and the article page emits no FAQPage JSON-LD. The item B3 of
-`.icm/docs/blog-loop.md` (an FAQ in a blog article, with FAQPage JSON-LD) closes C4 and M1.
+`docs/blog-loop.md` (an FAQ in a blog article, with FAQPage JSON-LD) closes C4 and M1.
 Until B3 is built, do not call an article "fully GEO-tuned" in a pull request or to the client.
 
 ## Crawlability (site-level, already configured)

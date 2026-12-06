@@ -34,7 +34,7 @@ export function GoogleReviews({
     timeZone: "Europe/Lisbon",
   });
   return (
-    // The reviews band is Terracotta, the storytelling colour (`.icm/docs/brand.md`).
+    // The reviews band is Terracotta, the storytelling colour (`docs/brand.md`).
     <Section className="bg-brand-terracotta">
       <SectionHeading
         onTerracotta

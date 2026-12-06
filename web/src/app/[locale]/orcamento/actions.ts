@@ -11,7 +11,7 @@ import { clientIp } from "@/lib/request-ip";
 import { isCheckoutReady, publishableKey } from "@/lib/stripe";
 
 /**
- * The quote page's one write: the pay button (.icm/intake/README.md § Decisions).
+ * The quote page's one write: the pay button (docs/decisions.md § Decisions).
  *
  * Unauthenticated, like the cancel link — the token in the body is the whole
  * of the authorisation, and it is checked where the work happens

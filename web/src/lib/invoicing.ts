@@ -2,7 +2,7 @@
  * "Para faturar" (JAM-528): each payment and each refund that needs a fatura or
  * a nota de crédito, by day.
  *
- * Faturas are issued by hand at go-live (`.icm/docs/go-live-legal.md`, the
+ * Faturas are issued by hand at go-live (`docs/go-live-legal.md`, the
  * fatura decision). Each successful payment needs a fatura on the date of the
  * payment, and each refund a nota de crédito (CIVA art. 29.º n.º 1 b), art. 36.º
  * n.º 1 c)). This module turns the payment rows into those lines, and splits

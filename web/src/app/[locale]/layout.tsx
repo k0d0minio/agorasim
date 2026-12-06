@@ -9,7 +9,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { BookingBar } from "@/components/booking-bar";
 import { BookingSourceCapture } from "@/components/booking-source";
 import { alternates } from "@/lib/seo";
-import { RequestButton } from "../../../../.icm/_system/request-button/RequestButton";
+import { RequestButton } from "@/components/request-button/RequestButton";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });

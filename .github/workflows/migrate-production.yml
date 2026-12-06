@@ -9,7 +9,7 @@
 #   gh workflow run migrate-production.yml -f tag=<v*>
 # Run it after the merge of the release pull request and before `promote.sh run --tag <v*>`,
 # when the release has a migration. A second run finds nothing to apply.
-# The rule is .icm/local/database.md.
+# The rule is docs/database.md.
 name: migrate-production
 
 on:

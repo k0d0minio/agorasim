@@ -1,6 +1,6 @@
 /**
  * Give a role to a test admin account of the BAXTER checktest
- * (`.icm/setup/checktest-accounts.md`, the contract of `seed:test-roles`).
+ * (`docs/setup/checktest-accounts.md`, the contract of `seed:test-roles`).
  *
  *   pnpm seed:test-roles -- --email test+agorasim-admin@jamienisbet.com --role owner --target local
  *   UAT_DATABASE_URL="$(…keyring…)" pnpm seed:test-roles -- --email … --role owner --target uat

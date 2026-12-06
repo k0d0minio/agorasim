@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { scenes, spot } from "@/content/brand";
 
 /**
- * "The photos sell" (`.icm/docs/brand.md`), held in CI and not only in a
+ * "The photos sell" (`docs/brand.md`), held in CI and not only in a
  * document. An illustration never goes on a selling page: an experience page,
  * a booking step (the confirmation is not a selling step) or the admin console.
  */
