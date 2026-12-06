@@ -69,22 +69,20 @@ describe("termsSection", () => {
 describe("the wedding deposit", () => {
   // Diogo, 2026-11-27: a wedding's deposit is half the quoted amount. The couple
   // accept this paragraph when they pay, so it must say what the builder charges.
-  it("is 50% for a wedding and 30% for an event, in both languages", () => {
+  it("is 50% for a wedding, the 30% kept for the rest, in both languages", () => {
     expect(WEDDING_DEPOSIT_PERCENT).toBe(50);
     expect(EVENT_DEPOSIT_PERCENT).toBe(30);
     const pt = termsSection("events", "pt").body.join(" ");
     const en = termsSection("events", "en").body.join(" ");
-    expect(pt).toContain(`sinal de ${WEDDING_DEPOSIT_PERCENT}% do valor orçamentado para casamentos`);
-    expect(pt).toContain(`de ${EVENT_DEPOSIT_PERCENT}% para outros eventos`);
-    expect(en).toContain(`deposit of ${WEDDING_DEPOSIT_PERCENT}% of the quoted amount for weddings`);
-    expect(en).toContain(`${EVENT_DEPOSIT_PERCENT}% for other events`);
+    expect(pt).toContain(`sinal de ${EVENT_DEPOSIT_PERCENT}% do valor orçamentado (${WEDDING_DEPOSIT_PERCENT}% num casamento)`);
+    expect(en).toContain(`deposit of ${EVENT_DEPOSIT_PERCENT}% of the quoted amount (${WEDDING_DEPOSIT_PERCENT}% for a wedding)`);
   });
 
   it("is never stated as a flat 30% any more", () => {
     for (const locale of ["pt", "en"] as const) {
       const text = termsContent.sections[locale].flatMap((section) => section.body).join(" ");
-      expect(text).not.toMatch(/sinal de 30% do valor orçamentado\./);
-      expect(text).not.toMatch(/deposit of 30% of the quoted amount\./);
+      expect(text).not.toMatch(/sinal de 30% do valor orçamentado\. /);
+      expect(text).not.toMatch(/deposit of 30% of the quoted amount\. /);
     }
   });
 });

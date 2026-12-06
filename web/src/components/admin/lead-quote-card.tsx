@@ -755,6 +755,9 @@ function QuoteForm({
   const [kind, setKind] = useState<EnquiryKind>(initial.hold ? "tour" : "wedding");
   const [eventDate, setEventDate] = useState(initial.eventDate);
   const [depositPercent, setDepositPercent] = useState(initial.depositPercent);
+  // Whether Rita has typed in the deposit field: once she has, it is hers and
+  // a change of kind leaves it alone.
+  const [depositEdited, setDepositEdited] = useState(false);
   const [hold, setHold] = useState<HoldDraft>(initial.hold ?? DEFAULT_HOLD);
   const [lines, setLines] = useState<LineDraft[]>(
     initial.lines.length > 0 ? initial.lines : [EMPTY_LINE],
@@ -842,9 +845,8 @@ function QuoteForm({
                 value={kind}
                 onChange={(event) => {
                   const next = event.target.value as EnquiryKind;
-                  // The deposit follows the kind while it is still the old
-                  // kind's default; a percent Rita typed stays hers.
-                  if (depositPercent === String(defaultDepositPercent(kind))) {
+                  // The deposit follows the kind until Rita types her own.
+                  if (!depositEdited) {
                     setDepositPercent(String(defaultDepositPercent(next)));
                   }
                   setKind(next);
@@ -991,7 +993,10 @@ function QuoteForm({
             max={100}
             step={1}
             value={depositPercent}
-            onChange={(event) => setDepositPercent(event.target.value)}
+            onChange={(event) => {
+              setDepositEdited(true);
+              setDepositPercent(event.target.value);
+            }}
           />
         </div>
       )}
