@@ -337,6 +337,13 @@
       "when": 1795532155830,
       "tag": "0047_invoicing",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1796597974258,
+      "tag": "0048_obidos_faq_departure_time",
+      "breakpoints": true
     }
   ]
 }
