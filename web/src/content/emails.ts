@@ -35,11 +35,6 @@ export const bookingEmails = {
       pt: "Referência {ref} · {experience}, {date}",
       en: "Reference {ref} · {experience}, {date}",
     } as Localized,
-    /** The green strip across the top of the card. */
-    banner: {
-      pt: "Reserva confirmada",
-      en: "Booking confirmed",
-    } as Localized,
     greeting: {
       pt: "Olá {name},",
       en: "Hello {name},",
@@ -94,8 +89,8 @@ export const bookingEmails = {
       } as Localized,
     },
     /**
-     * Added to "what happens next" only for a tour whose departure has no clock
-     * time yet — Óbidos today, see `content/logistics.ts`. Without it the
+     * Added to "what happens next" only for a departure with no clock time yet
+     * — the Óbidos afternoon today, see `content/logistics.ts`. Without it the
      * paragraph above refers a guest to "your departure time" and this email
      * never says what it is.
      */
@@ -380,7 +375,7 @@ export const bookingEmails = {
       en: "Your experience",
     } as Localized,
     /**
-     * Only for a tour whose departures still have no clock time — Óbidos
+     * Only for a departure that still has no clock time — the Óbidos afternoon
      * today (`content/logistics.ts`). The confirmation promised the hour "by
      * email or WhatsApp"; this is the morning that promise must have been kept,
      * so the guest who has not had it is told whom to call, with the numbers in
@@ -519,7 +514,7 @@ export const bookingEmails = {
      */
     departureTimeNote: {
       title: "Falta combinar a hora",
-      body: "Esta rota ainda não tem hora de partida publicada. O cliente foi informado de que a hora exata segue por email ou WhatsApp antes do dia — combinem-na com ele.",
+      body: "Esta partida ainda não tem hora publicada. O cliente foi informado de que a hora exata segue por email ou WhatsApp antes do dia — combinem-na com ele.",
     },
     cta: "Ver no painel",
     /** How the same link reads in the plain text part. */

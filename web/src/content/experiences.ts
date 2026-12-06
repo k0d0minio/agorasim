@@ -248,15 +248,14 @@ export const experiences: Experience[] = [
         },
       },
       {
-        // Óbidos has no published clock times yet — see `content/logistics.ts`.
-        // Said here rather than left out, so nobody pays to find out.
+        // The hours are Diogo's (27/11), the same as `content/logistics.ts`.
         question: {
           pt: "A que horas parte a experiência Óbidos e Aldeias Medievais?",
           en: "What time does the Óbidos & Medieval Villages experience leave?",
         },
         answer: {
-          pt: "Há uma partida de manhã e outra de tarde. Ao contrário das experiências Saloias, que partem às 10h00 e às 14h00, a hora exata desta rota é confirmada por email ou WhatsApp depois da reserva — o ponto de encontro é sempre o mesmo.",
-          en: "There is one morning and one afternoon departure. Unlike the Saloia experiences, which leave at 10:00 and 14:00, the exact time for this route is confirmed by email or WhatsApp after you book — the meeting point never changes.",
+          pt: "A partida da manhã é às 11h00, do ponto de encontro na Alameda Cardeal Cerejeira. Se reservar uma partida de tarde, a hora exata segue por email ou WhatsApp depois da reserva.",
+          en: "The morning departure leaves at 11:00, from the meeting point on Alameda Cardeal Cerejeira. If you book an afternoon departure, the exact time follows by email or WhatsApp after you book.",
         },
       },
       {

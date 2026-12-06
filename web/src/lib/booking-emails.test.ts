@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  bookingLogisticsFacts,
   guestBalanceEmail,
   guestCancellationEmail,
   guestConfirmationEmail,
@@ -196,8 +197,8 @@ describe("guestConfirmationEmail", () => {
     });
   });
 
-  it("promises the hour in writing when the tour has no clock time", () => {
-    // Óbidos: "what happens next" says "at your departure time", and without
+  it("promises the hour in writing when the departure has no clock time", () => {
+    // The Óbidos afternoon: "what happens next" says "at your departure time", and without
     // this the guest has paid without that time appearing anywhere.
     const pt = guestConfirmationEmail(
       facts({ locale: "pt", departure: "Partida da manhã", departureTimeFollows: true }),
@@ -222,6 +223,46 @@ describe("guestConfirmationEmail", () => {
 
   it("replies to a person, not to the sending address", () => {
     expect(guestConfirmationEmail(facts()).replyTo).toBe(site.email);
+  });
+
+  it("gives an Óbidos morning booking its 11:00, in both languages, with no time to follow", () => {
+    // Diogo, 27/11: Óbidos leaves at 11:00, and the email shows the exact time.
+    const booking = {
+      experienceSlug: "obidos-medieval-villages",
+      mode: "public" as const,
+      slot: "morning" as const,
+      addOns: [],
+      adults: 2,
+      children: 0,
+      infants: 0,
+      partySize: 2,
+    };
+    const title = () => "Óbidos";
+    for (const [locale, hour] of [
+      ["pt", "11h00"],
+      ["en", "11:00"],
+    ] as const) {
+      const logistics = bookingLogisticsFacts(booking, title, locale);
+      expect(logistics.departureTimeFollows).toBe(false);
+      const message = guestConfirmationEmail(facts({ locale, ...logistics }));
+      for (const part of [message.text, message.html!]) {
+        expect(part).toContain(hour);
+        expect(part).not.toMatch(/segue por email|follows by email|confirmed by email|confirmada por email/);
+      }
+    }
+  });
+
+  it("has no banner strip — Diogo asked for it off (27/11)", () => {
+    // The strip is the only cell `emailDocument` pads 14px 32px; the move
+    // notice still wears one, which proves the check would see it.
+    const strip = "padding:14px 32px";
+    for (const locale of ["pt", "en"] as const) {
+      const message = guestConfirmationEmail(facts({ locale }));
+      expect(message.html).not.toContain(strip);
+      expect(message.html).not.toContain("Reserva confirmada</td>");
+      expect(message.html).not.toContain("Booking confirmed</td>");
+    }
+    expect(guestMoveEmail(moved()).html).toContain(strip);
   });
 
   it("gives them both phone numbers, dialable", () => {
