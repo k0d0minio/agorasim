@@ -167,11 +167,13 @@ const SLOT_SHORT: Record<string, string> = { morning: "10h", afternoon: "14h" };
  *
  * Both forms per class, because Portuguese agrees in number and "2 clássico"
  * is not a sentence. `T3` is the van's name rather than a word, so it does not
- * inflect; `turismo` is the class of the non-classic touring vehicle (§2.6).
+ * inflect; `carrinha` is the modern van the second driver takes (JAM-692);
+ * `turismo` is the class of the non-classic touring vehicle (§2.6).
  */
 const CLASS_WORDS: Record<VehicleClass, { one: string; many: string }> = {
   "classic-small": { one: "clássico", many: "clássicos" },
   "classic-van": { one: "T3", many: "T3" },
+  "modern-van": { one: "carrinha", many: "carrinhas" },
   touring: { one: "turismo", many: "turismos" },
 };
 
@@ -582,7 +584,12 @@ function isPaid(booking: CalendarBooking): boolean {
  */
 function sharedCarHeading(rows: CalendarBooking[]): string {
   const vehicleClass = rows[0].vehicleClass;
-  const car = vehicleClass === "classic-van" ? "VW T3" : CLASS_WORDS[vehicleClass].one;
+  const car =
+    vehicleClass === "classic-van"
+      ? "VW T3"
+      : vehicleClass === "modern-van"
+        ? "Carrinha moderna"
+        : CLASS_WORDS[vehicleClass].one;
   const taken = rows.reduce((sum, booking) => sum + booking.partySize, 0);
   return `Carro partilhado · ${car} · ${taken} de ${CLASS_SEATS[vehicleClass]} lugares`;
 }

@@ -70,6 +70,7 @@ export const WHOLE_DEPARTURE_LABEL = "Partida inteira";
 export const VEHICLE_CLASS_LABELS: Record<VehicleClass, string> = {
   "classic-small": "Clássico pequeno (3 lugares)",
   "classic-van": "VW T3 (8 lugares)",
+  "modern-van": "Carrinha moderna (6 lugares)",
   touring: "Viatura de turismo (8 lugares)",
 };
 
