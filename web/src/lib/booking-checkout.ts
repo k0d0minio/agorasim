@@ -64,7 +64,7 @@ import "server-only";
 
 import { timingSafeEqual } from "node:crypto";
 
-import { and, eq, gte, isNotNull, lte } from "drizzle-orm";
+import { and, eq, gte, isNotNull, isNull, lte } from "drizzle-orm";
 
 import {
   bookings,
@@ -475,6 +475,12 @@ export async function confirmPaidBooking(options: {
   if (existing.status === "confirmed") {
     return { status: "confirmed", booking: existing, alreadyConfirmed: true };
   }
+  if (existing.latePaymentAt) {
+    // Already flagged to the team (JAM-697): it is theirs now. Never confirmed
+    // from here, even if the seats have since come free — the team may already
+    // have refunded or moved the guest — and never alerted twice.
+    return { status: "not-payable", booking: existing };
+  }
   if (existing.status !== "pending") {
     // Expired or cancelled and then paid anyway — possible with a delayed
     // payment method. Left alone deliberately: the car may have been resold,
@@ -487,7 +493,9 @@ export async function confirmPaidBooking(options: {
     // already and dealt with since: this is that payment's event arriving
     // again, not new money.
     if (!existing.confirmedAt && (existing.status === "expired" || existing.status === "cancelled")) {
-      await alertLatePayment(existing, existing.status, paymentIntentId, catalogue);
+      const flagged = await flagLatePayment(existing, paymentIntentId, now);
+      await alertLatePayment(flagged, existing.status, paymentIntentId, catalogue);
+      return { status: "not-payable", booking: flagged };
     }
     return { status: "not-payable", booking: existing };
   }
@@ -500,8 +508,9 @@ export async function confirmPaidBooking(options: {
       console.error(
         `[booking] ${bookingRef(existing.id)} was paid after its hold lapsed and its seats are gone — needs a human`,
       );
-      await alertLatePayment(existing, "seats-gone", paymentIntentId, catalogue);
-      return { status: "not-payable", booking: existing };
+      const flagged = await flagLatePayment(existing, paymentIntentId, now);
+      await alertLatePayment(flagged, "seats-gone", paymentIntentId, catalogue);
+      return { status: "not-payable", booking: flagged };
     }
   }
 
@@ -551,8 +560,15 @@ export async function confirmPaidBooking(options: {
       ...(pathLocale && pathLocale !== existing.locale ? { locale: pathLocale } : {}),
       updatedAt: now,
     })
-    // The guard. Two callers race here; exactly one row comes back.
-    .where(and(eq(bookings.id, existing.id), eq(bookings.status, "pending")))
+    // The guard. Two callers race here; exactly one row comes back. A booking
+    // flagged as a late payment is the team's to decide, never this call's.
+    .where(
+      and(
+        eq(bookings.id, existing.id),
+        eq(bookings.status, "pending"),
+        isNull(bookings.latePaymentAt),
+      ),
+    )
     .returning();
 
   if (!confirmed) {
@@ -800,6 +816,32 @@ export function stripePaymentUrl(paymentIntentId: string): string {
 }
 
 /**
+ * Mark a booking as paid-but-unplaceable (JAM-697), so that nothing after this
+ * confirms it on its own — see `bookings.latePaymentAt`. Records the payment
+ * intent too, for the team's Stripe link.
+ *
+ * Throws on a database failure, deliberately: an unflagged booking could be
+ * confirmed later onto seats the team has given away, and a webhook that
+ * fails here is one Stripe retries.
+ */
+async function flagLatePayment(
+  booking: Booking,
+  paymentIntentId: string | null | undefined,
+  now: Date,
+): Promise<Booking> {
+  const [flagged] = await db
+    .update(bookings)
+    .set({
+      latePaymentAt: now,
+      stripePaymentIntentId: paymentIntentId ?? booking.stripePaymentIntentId,
+      updatedAt: now,
+    })
+    .where(and(eq(bookings.id, booking.id), isNull(bookings.latePaymentAt)))
+    .returning();
+  return flagged ?? { ...booking, latePaymentAt: now };
+}
+
+/**
  * Money arrived for a booking that cannot take its seats (JAM-697): tell the
  * team, with what they need to act, and tell the guest the team will call.
  *
@@ -831,24 +873,29 @@ async function alertLatePayment(
         .limit(1);
     }
 
-    const locale = booking.locale;
-    const logistics = bookingLogisticsFacts(booking, titleFromCatalogue(catalogue), locale);
     const intent = paymentIntentId ?? booking.stripePaymentIntentId;
-    const facts: LatePaymentFacts = {
-      ref: bookingRef(booking.id),
-      reason,
-      guestName: lead?.name ?? null,
-      guestEmail: lead?.email ?? null,
-      guestPhone: lead?.phone ?? null,
-      locale,
-      date: formatDay(booking.date, locale),
-      experience: logistics.experience,
-      departure: logistics.departure,
-      partyLabel: logistics.partyLabel,
-      total: formatPrice(booking.amountCents, locale, booking.currency),
-      stripeUrl: intent ? stripePaymentUrl(intent) : null,
-      adminUrl: lead ? `${siteUrl()}/admin/sales/${lead.id}` : `${siteUrl()}/admin/sales`,
+    // Formatted per reader: the guest's mail in the language they booked in,
+    // the team's always in Portuguese — dates, departure and money included.
+    const factsIn = (locale: Locale): LatePaymentFacts => {
+      const logistics = bookingLogisticsFacts(booking, titleFromCatalogue(catalogue), locale);
+      return {
+        ref: bookingRef(booking.id),
+        reason,
+        guestName: lead?.name ?? null,
+        guestEmail: lead?.email ?? null,
+        guestPhone: lead?.phone ?? null,
+        // Reported, not obeyed, in the team's copy.
+        locale: booking.locale,
+        date: formatDay(booking.date, locale),
+        experience: logistics.experience,
+        departure: logistics.departure,
+        partyLabel: logistics.partyLabel,
+        total: formatPrice(booking.amountCents, locale, booking.currency),
+        stripeUrl: intent ? stripePaymentUrl(intent) : null,
+        adminUrl: lead ? `${siteUrl()}/admin/sales/${lead.id}` : `${siteUrl()}/admin/sales`,
+      };
     };
+    const facts = factsIn("pt");
 
     const subject = {
       kind: "booking-late-payment",
@@ -871,7 +918,11 @@ async function alertLatePayment(
         "guest",
         sendLoggedEmail(
           { ...subject, recipient: "guest" },
-          guestLatePaymentEmail({ ...facts, guestName: lead.name, guestEmail: lead.email }),
+          guestLatePaymentEmail({
+            ...factsIn(booking.locale),
+            guestName: lead.name,
+            guestEmail: lead.email,
+          }),
         ),
       ]);
     }
@@ -994,6 +1045,7 @@ async function reclaimLapsedHold(booking: Booking, now: Date): Promise<boolean> 
           and(
             eq(bookings.id, booking.id),
             eq(bookings.status, "pending"),
+            isNull(bookings.latePaymentAt),
             lte(bookings.holdExpiresAt, now),
           ),
         )

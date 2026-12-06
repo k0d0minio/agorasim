@@ -1008,6 +1008,15 @@ export const bookings = pgTable("bookings", {
   /** When a `pending` hold stops reserving the seat. */
   holdExpiresAt: timestamp("hold_expires_at", { withTimezone: true }).notNull(),
   confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+  /**
+   * When money arrived that this booking could not take (JAM-697): paid after
+   * its hold lapsed and the seats were gone, or paid while already expired or
+   * cancelled. The team was alerted and decides what happens — a refund or
+   * another departure. Set, the booking never confirms itself: a later
+   * reload of the return page must not take seats that freed up after the
+   * team refunded.
+   */
+  latePaymentAt: timestamp("late_payment_at", { withTimezone: true }),
   cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
   /** Which path called it off. See {@link cancelledViaEnum}. */
   cancelledVia: cancelledViaEnum("cancelled_via"),

@@ -1,5 +1,5 @@
 {
-  "id": "2f946fb0-1e99-4212-9c1e-2fe62f97df7f",
+  "id": "d85d7ff1-677c-4d10-a446-0841fc368255",
   "prevId": "95abdcf3-06fc-4ccf-ba87-2ea6e8f0fdfe",
   "version": "7",
   "dialect": "postgresql",
@@ -646,6 +646,12 @@
         },
         "confirmed_at": {
           "name": "confirmed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "late_payment_at": {
+          "name": "late_payment_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false

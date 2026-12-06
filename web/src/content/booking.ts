@@ -285,6 +285,21 @@ export const bookingContent = {
       en: "We've got your booking and we're confirming the payment. You'll get an email as soon as it's done — usually within a few minutes.",
     } as Localized,
 
+    /**
+     * Paid, but after the booking had expired and could not be confirmed
+     * (JAM-697). Says what the guest's email says, in the same words where it
+     * can: the money arrived, the tour is not confirmed yet, the team will be
+     * in touch about another date or a refund.
+     */
+    latePaymentTitle: {
+      pt: "Recebemos o seu pagamento",
+      en: "We received your payment",
+    } as Localized,
+    latePaymentLead: {
+      pt: "O pagamento chegou depois de a reserva ter expirado, por isso ainda não conseguimos confirmar o passeio. A nossa equipa vai contactá-lo em breve para encontrar outra data ou devolver o valor pago. Enviámos-lhe também um email com estes detalhes.",
+      en: "Your payment arrived after your booking had expired, so we could not yet confirm your tour. Our team will contact you shortly to find another date or refund your payment. We have also sent you an email with these details.",
+    } as Localized,
+
     /** Landed here with a session we cannot resolve. */
     unknownTitle: { pt: "Não encontrámos essa reserva", en: "We couldn't find that booking" } as Localized,
     unknownLead: {

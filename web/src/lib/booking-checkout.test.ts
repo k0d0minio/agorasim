@@ -146,6 +146,8 @@ const { BOOKING_HOLD_MINUTES, checkoutSessionExpiryFrom, holdExpiryFrom } = awai
 );
 const { commissionOn } = await import("@/lib/commission");
 const { sendLoggedEmail } = await import("@/lib/message-log");
+const { formatDay } = await import("@/lib/availability");
+const { formatPrice } = await import("@/lib/money");
 
 // ---------------------------------------------------------------------------
 // Fixtures
@@ -633,8 +635,12 @@ describe("confirmPaidBooking — money with no seat behind it alerts the team an
     }));
   }
 
+  const flagged = (overrides: Record<string, unknown> = {}) =>
+    row({ latePaymentAt: new Date(), stripePaymentIntentId: PAYMENT_INTENT, ...overrides });
+
   it("paid after the hold lapsed and the seats are gone: the team and the guest each get one mail", async () => {
-    answers.push([row()], [lead]);
+    // The booking, the flag, the lead.
+    answers.push([row()], [flagged()], [lead]);
     checkSlotAvailable.mockResolvedValue({ ok: false, reason: "no-vehicle" });
 
     const outcome = await confirmPaidBooking({
@@ -644,6 +650,17 @@ describe("confirmPaidBooking — money with no seat behind it alerts the team an
     });
 
     expect(outcome.status).toBe("not-payable");
+    // Flagged, so nothing confirms it later on its own.
+    expect(writes).toContainEqual(
+      expect.objectContaining({
+        op: "update",
+        values: expect.objectContaining({
+          latePaymentAt: expect.any(Date),
+          stripePaymentIntentId: PAYMENT_INTENT,
+        }),
+      }),
+    );
+    expect(outcome.status === "not-payable" && outcome.booking.latePaymentAt).toBeTruthy();
     const mails = sent();
     expect(mails.map((mail) => mail.subject)).toEqual([
       { kind: "booking-late-payment", recipient: "team", bookingId: BOOKING_ID, tourRequestId: LEAD_ID },
@@ -655,7 +672,10 @@ describe("confirmPaidBooking — money with no seat behind it alerts the team an
     // The guest, the amount, the departure and the payment at Stripe.
     expect(team.text).toContain("Ana");
     expect(team.text).toContain("ana@example.com");
-    expect(team.text).toContain("€190");
+    // Always Portuguese, in Portuguese formats — even for a guest who booked in English.
+    expect(team.text).toContain(formatDay("2026-11-14", "pt"));
+    expect(team.text).toContain(formatPrice(19_000, "pt", "eur"));
+    expect(team.text).not.toContain("Saturday");
     expect(team.text).toContain("Rural Saloia");
     expect(team.text).toContain(`https://dashboard.stripe.com/payments/${PAYMENT_INTENT}`);
     expect(team.html).toContain(`https://dashboard.stripe.com/payments/${PAYMENT_INTENT}`);
@@ -668,13 +688,14 @@ describe("confirmPaidBooking — money with no seat behind it alerts the team an
     expect(guest.subject).not.toMatch(/confirmed/i);
     expect(guest.subject).toMatch(/we will contact you/i);
     expect(guest.text).toMatch(/our team will contact you/i);
-    expect(guest.text).toContain("€190");
+    expect(guest.text).toContain(formatPrice(19_000, "en", "eur"));
+    expect(guest.text).toContain("Saturday, 14 November 2026");
   });
 
   it.each(["expired", "cancelled"] as const)(
     "paid on a booking already %s: the team and the guest each get one mail",
     async (status) => {
-      answers.push([row({ status })], [lead]);
+      answers.push([row({ status })], [flagged({ status })], [lead]);
 
       const outcome = await confirmPaidBooking({
         sessionId: SESSION_ID,
@@ -695,7 +716,7 @@ describe("confirmPaidBooking — money with no seat behind it alerts the team an
   it("links the payment on the client's own account, in test mode, when Connect is on", async () => {
     connectedAccount = "acct_1TestClient";
     testMode = true;
-    answers.push([row({ status: "expired" })], [lead]);
+    answers.push([row({ status: "expired" })], [flagged({ status: "expired" })], [lead]);
 
     await confirmPaidBooking({ sessionId: SESSION_ID, paymentIntentId: PAYMENT_INTENT, catalogue });
 
@@ -714,10 +735,31 @@ describe("confirmPaidBooking — money with no seat behind it alerts the team an
   });
 
   it("still alerts the team when the booking has no lead to write to", async () => {
-    answers.push([row({ status: "expired", tourRequestId: null })]);
+    answers.push(
+      [row({ status: "expired", tourRequestId: null })],
+      [flagged({ status: "expired", tourRequestId: null })],
+    );
 
     await confirmPaidBooking({ sessionId: SESSION_ID, paymentIntentId: PAYMENT_INTENT, catalogue });
 
     expect(sent().map((mail) => mail.subject.recipient)).toEqual(["team"]);
+  });
+
+  it("never confirms a flagged booking, even once its seats are free again — the team may have refunded", async () => {
+    answers.push([flagged()]);
+    checkSlotAvailable.mockResolvedValue(fits);
+
+    const outcome = await confirmPaidBooking({
+      sessionId: SESSION_ID,
+      paymentIntentId: PAYMENT_INTENT,
+      catalogue,
+    });
+
+    expect(outcome.status).toBe("not-payable");
+    expect(checkSlotAvailable).not.toHaveBeenCalled();
+    expect(lock.calls).toEqual([]);
+    expect(writes).toEqual([]);
+    // Already alerted once; a reload of the return page sends nothing more.
+    expect(sendLoggedEmail).not.toHaveBeenCalled();
   });
 });
