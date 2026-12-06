@@ -23,7 +23,7 @@ pnpm lint
 
 ## Environments
 
-Where the build runs: `.icm/environments.md`.
+Where the build runs: `docs/environments.md`.
 
 ## The website (`web/`)
 
@@ -50,14 +50,14 @@ ICM workspaces — plain folders of markdown that drive human-reviewed content p
 
 ## Where things stand
 
-The open work is the stubs under [`.icm/intake/`](.icm/intake/). The standing decisions
-that bound the removed project register live on in
-[`.icm/intake/README.md`](.icm/intake/README.md) § Decisions. The
+The open work is in Linear (team `JAM`, project agorasim). The standing decisions live on in
+[`docs/decisions.md`](docs/decisions.md) § Decisions. The
 go-live choreography (registrar
 transfer, live Stripe Connect, the sending domain, the €1 test) is
-[`.icm/docs/launch-runbook.md`](.icm/docs/launch-runbook.md).
+[`docs/launch-runbook.md`](docs/launch-runbook.md).
 
 ## How work ships
 
-Work flows through Linear tickets of the team `JAM` and one pull request per ticket. The pipeline is
-the BAXTER blueprint: `.icm/_system/ROUTER.md` has the commands, the stages and the lanes.
+Work flows through Linear tickets of the team `JAM` and one pull request per ticket. A merge to
+`main` deploys UAT; `scripts/promote.sh run --tag <v*>` promotes a release to production
+(`.github/workflows/promote.yml`). Project docs are in `docs/`.

@@ -27,7 +27,7 @@ import { siteUrl } from "@/lib/site-origin";
 
 /**
  * `globals.css` `:root`, converted from oklch to sRGB. The colours are the
- * brand palette of `.icm/docs/brand.md`.
+ * brand palette of `docs/brand.md`.
  *
  * Contrast against the surfaces they are used on (WCAG 2.1, sRGB): body text
  * 14.6:1 on the card, muted text 7.0:1 on the card, Off-white on Deep teal

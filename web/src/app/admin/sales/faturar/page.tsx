@@ -33,7 +33,7 @@ const TIME = new Intl.DateTimeFormat("pt-PT", {
  * fields of its fatura or nota de crédito, and a mark "Fatura emitida" with the
  * document number.
  *
- * Faturas are issued by hand at go-live (`.icm/docs/go-live-legal.md`). This
+ * Faturas are issued by hand at go-live (`docs/go-live-legal.md`). This
  * page is the work list of the person who issues them. Above the chosen day,
  * "Em atraso" lists each line of a past day with no mark, the oldest first, so
  * a missed fatura cannot hide on a day nobody opens.

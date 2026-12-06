@@ -216,7 +216,7 @@ export const commissionBoundEnum = pgEnum("commission_bound", ["rate", "floor", 
  * The name says the occasion, never the recipient — the same kind goes to the
  * guest and to the team, told apart by {@link messageRecipientEnum}.
  *
- * The last five are the quote flow's own (`.icm/intake/quote-flow/`) and have
+ * The last five are the quote flow's own (`.icm/intake/quote-flow/` (deleted; in git history)) and have
  * no sender yet. They are here because adding a value to a Postgres enum later
  * is a migration, and because a kind is how a repeated message stays
  * idempotent: a second chaser is its own kind, never the same kind sent twice.
@@ -347,7 +347,7 @@ export const contentStatusEnum = pgEnum("content_status", [
   "published",
 ]);
 
-/** Social networks the social pipeline targets (see .icm/docs/social-media-automation.md). */
+/** Social networks the social pipeline targets (see docs/social-media-automation.md). */
 export const socialPlatformEnum = pgEnum("social_platform", [
   "instagram",
   "facebook",
@@ -560,7 +560,7 @@ export type NewRateLimitWindow = typeof rateLimitWindows.$inferInsert;
  * - Rows that never convert are anonymised by the retention job
  *   (`app/api/cron/retention`) after `ENQUIRY_RETENTION_DAYS`.
  *
- * See `.icm/docs/data-protection.md`.
+ * See `docs/data-protection.md`.
  */
 export const tourRequests = pgTable("tour_requests", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -1248,7 +1248,7 @@ export type NewBooking = typeof bookings.$inferInsert;
  *   to data this database had already given up.
  *
  * See the `tour_requests` note above for the same reasoning applied to the lead
- * itself, and `.icm/docs/data-protection.md`.
+ * itself, and `docs/data-protection.md`.
  */
 export const messageLog = pgTable("message_log", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -1505,7 +1505,7 @@ export type OptOutVia = (typeof optOutViaEnum.enumValues)[number];
 
 /**
  * Addresses that asked not to receive any email that is not about one of their
- * bookings — today the post-tour thank-you, sent under the soft opt-in (.icm/intake/README.md § Decisions).
+ * bookings — today the post-tour thank-you, sent under the soft opt-in (docs/decisions.md § Decisions).
  *
  * **Keyed by address, not by enquiry**, because the objection is the person's
  * and outlives any one lead: a guest who opts out and books again next summer
@@ -1674,7 +1674,7 @@ export const quotes = pgTable("quotes", {
   /**
    * How many days before the event the deposit stops being refundable.
    *
-   * 30 by default (.icm/intake/README.md § Decisions), and a column rather than a constant because the client
+   * 30 by default (docs/decisions.md § Decisions), and a column rather than a constant because the client
    * asked for the window and the lawyer has flagged the *sinal* regime around
    * it: the number is going to move, and a quote already accepted must keep
    * evidencing the window it was accepted under.
@@ -1902,7 +1902,7 @@ export type NewRefund = typeof refunds.$inferInsert;
 
 /**
  * "Fatura emitida": the mark that a payment or a refund has its document
- * (JAM-528). Faturas are issued by hand at go-live (`.icm/docs/go-live-legal.md`),
+ * (JAM-528). Faturas are issued by hand at go-live (`docs/go-live-legal.md`),
  * so the platform does not know the document. The person who issued it types
  * its number here, and the line leaves the "Em atraso" list.
  *
@@ -2041,7 +2041,7 @@ export const blogPostDrafts = pgTable("blog_post_drafts", {
   /**
    * Alt text for {@link heroImage}, per locale. Nullable because a row may not
    * carry a photograph at all; when there is one, the public page refuses to
-   * render it without this (WCAG 2.2 AA, .icm/intake/README.md § Decisions).
+   * render it without this (WCAG 2.2 AA, docs/decisions.md § Decisions).
    */
   heroImageAlt: jsonb("hero_image_alt").$type<Localized>(),
 

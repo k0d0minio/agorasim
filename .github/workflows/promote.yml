@@ -1,6 +1,5 @@
-# The blueprint owns this file. An update of the blueprint replaces it: do not edit it.
-# The promotion to production. Only `.icm/_system/scripts/promote.sh run --tag <v*>` starts
-# it, on the operator's word. The contract is .icm/_system/features/uat.md.
+# The promotion to production. Only `scripts/promote.sh run --tag <v*>` starts
+# it, on the operator's word. The contract is docs/launch-runbook.md.
 # Order: each production build of the tag is READY, then each
 # UAT project is promoted. A fault stops the run before production changes.
 name: promote
@@ -38,7 +37,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - run: bash .icm/_system/scripts/promote.sh verify --tag "$TAG"
+      - run: bash scripts/promote.sh verify --tag "$TAG"
 
 
   promote:
@@ -57,5 +56,5 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - run: bash .icm/_system/scripts/promote.sh ship --tag "$TAG"
+      - run: bash scripts/promote.sh ship --tag "$TAG"
 

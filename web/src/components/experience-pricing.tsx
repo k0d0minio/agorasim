@@ -32,7 +32,7 @@ import {
  * **The rows are bands of adults, not of "pax".** The engine matches tiers on
  * adults (children have their own rate), and the sheet Diogo & Rita wrote says
  * "PAX" — whether that counts children is an open question with the client
- * (`.icm/intake/booking-live/pax-tier-semantics.md`). Until it is answered the
+ * (`.icm/intake/booking-live/pax-tier-semantics.md` (deleted; in git history)). Until it is answered the
  * page says what the checkout actually does, because a table that promised
  * otherwise would be quoting a price nobody would be charged.
  */

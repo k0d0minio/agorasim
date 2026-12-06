@@ -73,7 +73,7 @@
 
 :root {
   /*
-   * The Agorasim brand palette. `.icm/docs/brand.md` is the one home of the
+   * The Agorasim brand palette. `docs/brand.md` is the one home of the
    * rules: the token map, the contrast table and where each colour may go.
    * Copies of these values: `emailPalette` in `lib/email-layout.ts`, the
    * `themeColor` of both layouts and `public/admin-manifest.webmanifest`.
@@ -157,7 +157,7 @@
   }
 }
 /*
- * The BAXTER request button (`.icm/setup/request-button.md`). It shows only on
+ * The BAXTER request button (`docs/setup/request-button.md`). It shows only on
  * UAT and on a local dev server. Its colours come from the brand tokens above.
  */
 :root {

@@ -46,7 +46,7 @@ export function Testimonials({
     );
   }
   return (
-    // The reviews band is Terracotta, the storytelling colour (`.icm/docs/brand.md`).
+    // The reviews band is Terracotta, the storytelling colour (`docs/brand.md`).
     // The cards stay Paper, and the guests' photos stay as they are.
     <Section className="bg-brand-terracotta">
       <SectionHeading

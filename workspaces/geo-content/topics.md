@@ -1,7 +1,7 @@
 # Topic queue
 
 The topics of the blog, in the order in which the pipeline takes them. One topic becomes one
-article. The source of the list is `.icm/docs/blog-loop.md` (JAM-475, 2026-11-23). Topics 1 to
+article. The source of the list is `docs/blog-loop.md` (JAM-475, 2026-11-23). Topics 1 to
 5 are the batch of 2026-08-31. Topics 6 to 12 are proposals: the client has not seen them.
 
 ## The queue

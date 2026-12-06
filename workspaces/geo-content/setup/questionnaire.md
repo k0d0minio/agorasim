@@ -38,7 +38,7 @@ Answer these before running the pipeline. Kept as a file so the whole run is sel
   business from.
 
 - **Must-include facts** (optional, beyond `_config/business-facts.md`):
-  None beyond it. `business-facts.md` was re-verified against `.icm/docs/prices.pdf` and
+  None beyond it. `business-facts.md` was re-verified against `docs/prices.pdf` and
   `web/src/content/experiences.ts` on 2026-08-31 before drafting, and now carries the real
   price list, meeting points and cancellation terms. Olaria MZ is retired and appears nowhere.
   The check of 2026-11-23 added the tours that each add-on joins and the seat rule. The brief
