@@ -239,6 +239,11 @@ describe("leadStageAfterQuote", () => {
     expect(leadStageAfterQuote("booked", "booked")).toBeNull();
   });
 
+  it("moves a lead waiting for a payment on to booked, never back to quoted (JAM-693)", () => {
+    expect(leadStageAfterQuote("awaiting_payment", "booked")).toBe("booked");
+    expect(leadStageAfterQuote("awaiting_payment", "quoted")).toBeNull();
+  });
+
   it("leaves an archived lead archived — a webhook does not overrule a person", () => {
     expect(leadStageAfterQuote("archived", "quoted")).toBeNull();
     expect(leadStageAfterQuote("archived", "booked")).toBeNull();

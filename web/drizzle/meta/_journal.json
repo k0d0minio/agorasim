@@ -337,6 +337,13 @@
       "when": 1795532155830,
       "tag": "0047_invoicing",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1796596686206,
+      "tag": "0048_request_status_awaiting_payment",
+      "breakpoints": true
     }
   ]
 }

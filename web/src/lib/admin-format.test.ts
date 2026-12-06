@@ -12,6 +12,9 @@ import {
   bookingDisplayStatus,
   formatDate,
   formatRelativeTime,
+  requestStatusFromParam,
+  requestStatusMeta,
+  requestStatusParam,
 } from "./admin-format";
 
 describe("formatDate", () => {
@@ -97,6 +100,18 @@ describe("status lists track the database enums", () => {
 
   it("covers every feature-request priority, in enum order", () => {
     expect(FEATURE_REQUEST_PRIORITIES).toEqual([...featureRequestPriorityEnum.enumValues]);
+  });
+});
+
+describe("the Pendente stage (JAM-693)", () => {
+  it("is its own column, after Orçamentado and before Reservado", () => {
+    const labels = REQUEST_STATUSES.map((status) => requestStatusMeta[status].label);
+    expect(labels).toEqual(["Novo", "Contactado", "Orçamentado", "Pendente", "Reservado", "Arquivado"]);
+  });
+
+  it("opens from ?fase=pendente", () => {
+    expect(requestStatusParam.awaiting_payment).toBe("pendente");
+    expect(requestStatusFromParam("pendente")).toBe("awaiting_payment");
   });
 });
 

@@ -337,7 +337,15 @@ export function statusAfterPayment(
  * saying "not this one", and {@link leadStageAfterQuote} treats it as a place
  * nothing automatic moves a card out of.
  */
-export const LEAD_STAGE_ORDER = ["new", "contacted", "quoted", "booked"] as const;
+export const LEAD_STAGE_ORDER = [
+  "new",
+  "contacted",
+  "quoted",
+  // After a quote: a booking waits for its payment (JAM-693). A quote sent to
+  // a lead here does not drag it back to `quoted`.
+  "awaiting_payment",
+  "booked",
+] as const;
 
 /**
  * Where a lead should sit once its quote has reached `target`, or `null` when

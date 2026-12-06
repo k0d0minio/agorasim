@@ -328,6 +328,18 @@ describe("startBookingCheckout — the embedded session", () => {
     }
   });
 
+  it("files the lead under Pendente, not Novo: nothing is paid yet (JAM-693)", async () => {
+    queueInserts();
+    sessionsCreate.mockResolvedValue({ id: SESSION_ID, client_secret: CLIENT_SECRET, url: null });
+
+    await start();
+
+    const lead = writes.find(
+      (write) => write.op === "insert" && "source" in (write.values as object),
+    );
+    expect(lead?.values).toMatchObject({ source: "booking", status: "awaiting_payment" });
+  });
+
   it("says not recorded when the checkout is given no source", async () => {
     queueInserts();
     sessionsCreate.mockResolvedValue({ id: SESSION_ID, client_secret: CLIENT_SECRET, url: null });

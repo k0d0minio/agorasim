@@ -77,6 +77,10 @@ export const requestStatusEnum = pgEnum("request_status", [
   "new",
   "contacted",
   "quoted",
+  // A booking waits for its payment: a site checkout, or a payment link the
+  // team sent (JAM-693). Kept apart from `new`, which is a request nobody has
+  // answered yet.
+  "awaiting_payment",
   "booked",
   "archived",
 ]);

@@ -57,8 +57,8 @@
  * **The guest is a lead from the first click.** The `tour_requests` row is
  * written up front, not on payment: an abandoned checkout is a person who
  * wanted this tour on this day and got as far as their card, which is the best
- * lead the site produces. It sits in "New" on the Sales board like any other,
- * and becomes "Booked" when the payment lands.
+ * lead the site produces. It sits in "Pendente" on the Sales board, apart from
+ * the new requests (JAM-693), and becomes "Booked" when the payment lands.
  */
 import "server-only";
 
@@ -242,8 +242,10 @@ export async function startBookingCheckout(options: {
         partySize,
         preferredDate: date,
         message: guest.message,
-        // "New", not "Booked": nothing has been paid yet. The webhook moves it.
-        status: "new",
+        // "Pendente", not "Booked": nothing has been paid yet, and not "New"
+        // either — an unpaid booking is not a request nobody answered
+        // (JAM-693). The webhook moves it to "Booked".
+        status: "awaiting_payment",
         // Distinguishes a checkout from a plain enquiry on the Sales board, and
         // is what makes "how many people started paying?" answerable.
         source: "booking",
@@ -775,8 +777,8 @@ async function sendConfirmationEmails(
  *
  * The car is already free (the hold lapsed with the session), so this is about
  * the record saying what happened. The lead is left exactly where it is, in
- * "New": somebody who got as far as a payment page and did not finish is worth
- * a phone call, and archiving them automatically would throw that away.
+ * "Pendente": somebody who got as far as a payment page and did not finish is
+ * worth a phone call, and archiving them automatically would throw that away.
  */
 export async function closeUnpaidBooking(options: {
   sessionId: string;

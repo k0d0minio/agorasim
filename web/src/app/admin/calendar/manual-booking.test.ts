@@ -532,19 +532,38 @@ describe("createManualBooking with a payment link", () => {
     );
   });
 
-  it("leaves the lead in its stage until the payment lands", async () => {
+  it("moves the lead to Pendente until the payment lands (JAM-693)", async () => {
     await signIn();
     queueBoardSale("contacted");
 
     await createManualBooking({}, sale({ leadId: LEAD_ID, payment: "link" }));
 
-    expect(updatedValues()[0]).not.toHaveProperty("status");
+    expect(updatedValues()[0]).toMatchObject({ status: "awaiting_payment" });
     expect(
-      auditRows().some((row) => row.action === "tour_request.status_changed"),
-    ).toBe(false);
+      auditRows().find((row) => row.action === "tour_request.status_changed"),
+    ).toMatchObject({
+      before: { status: "contacted" },
+      after: { status: "awaiting_payment" },
+    });
     expect(
       auditRows().find((row) => row.action === "booking.created")?.after,
     ).toMatchObject({ paymentMethod: "link" });
+  });
+
+  it("leaves a booked or archived lead where it is: a link moves forwards only", async () => {
+    for (const stage of ["booked", "archived"]) {
+      calls = [];
+      results = [];
+      await signIn();
+      queueBoardSale(stage);
+
+      await createManualBooking({}, sale({ leadId: LEAD_ID, payment: "link" }));
+
+      expect(updatedValues()[0]).not.toHaveProperty("status");
+      expect(
+        auditRows().some((row) => row.action === "tour_request.status_changed"),
+      ).toBe(false);
+    }
   });
 
   it("keeps the booking and warns when the link email did not go", async () => {
