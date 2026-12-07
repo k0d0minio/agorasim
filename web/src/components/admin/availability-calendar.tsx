@@ -1048,7 +1048,7 @@ function SelectionSheet({
             // Not modal: a tap on the calendar picks the stretch's other end
             // rather than closing the sheet.
             onInteractOutside={(event) => event.preventDefault()}
-            className="max-h-[60dvh] gap-4 rounded-t-2xl p-4 pb-[max(env(safe-area-inset-bottom),1rem)]"
+            className="gap-4 rounded-t-2xl data-[side=bottom]:max-h-[60dvh] p-4 pb-[max(env(safe-area-inset-bottom),1rem)]"
           >
             <SheetHeader className="p-0 pr-10">
               <SheetTitle>{title}</SheetTitle>
@@ -1274,6 +1274,13 @@ export function AvailabilityCalendar({
           </section>
         ))}
 
+        {/* A tap's visible feedback is the ring on the tiles — nothing a
+            screen reader says out loud. This region is mounted whatever the
+            selection's state, so the text arrives into a region already there. */}
+        <p role="status" className="sr-only">
+          {stretch ? `Escolhido: ${stretchWords(stretch, chosen.length)}.` : ""}
+        </p>
+
         {/* Room to scroll the last weeks above the bottom sheet on a phone. */}
         {stretch && !wide ? <div aria-hidden className="h-[60dvh]" /> : null}
       </div>
@@ -1342,9 +1349,10 @@ function DayCell({
           : `${day.longLabel} — ${marks.join(", ")}. ${day.slots.map(slotSentence).join(", ")}`
       }
       className={cn(
-        // 44px floor in both directions. `overflow-hidden` is the guarantee
-        // that a cell cannot push its neighbour sideways whatever its words.
-        "relative flex min-h-14 min-w-11 touch-manipulation flex-col items-center justify-start gap-0.5 overflow-hidden rounded-lg border px-0.5 py-1 text-sm transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed",
+        // 44px floor in both directions on a phone; beside the side panel the
+        // columns share what is left. `overflow-hidden` is the guarantee that
+        // a cell cannot push its neighbour sideways whatever its words.
+        "relative flex min-h-14 min-w-11 touch-manipulation sm:min-w-0 flex-col items-center justify-start gap-0.5 overflow-hidden rounded-lg border px-0.5 py-1 text-sm transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed",
         past
           ? "border-transparent text-muted-foreground/40"
           : fullyClosed
