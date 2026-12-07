@@ -132,14 +132,62 @@ describe("private countryside tour", () => {
     expect(result).toMatchObject({ ok: true, totalCents: 28000, seats: 4 });
   });
 
-  it("sells up to twelve adults and refuses thirteen", () => {
+  it("sells up to fourteen adults and refuses fifteen", () => {
     expect(
       priceBooking({ tour: countryside, addOns: [], mode: "private", party: party(12) }),
     ).toMatchObject({ ok: true, totalCents: 70000 });
 
     expect(
       priceBooking({ tour: countryside, addOns: [], mode: "private", party: party(13) }),
-    ).toMatchObject({ ok: false, reason: "party-too-large", maxAdults: 12 });
+    ).toMatchObject({ ok: true, totalCents: 75000 });
+
+    expect(
+      priceBooking({ tour: countryside, addOns: [], mode: "private", party: party(14) }),
+    ).toMatchObject({ ok: true, totalCents: 80000 });
+
+    expect(
+      priceBooking({ tour: countryside, addOns: [], mode: "private", party: party(15) }),
+    ).toMatchObject({ ok: false, reason: "party-too-large", maxAdults: 14 });
+  });
+});
+
+describe("thirteen and fourteen adults, per adult", () => {
+  it("charges 58€ a head on a public countryside departure", () => {
+    expect(
+      priceBooking({ tour: countryside, addOns: [], mode: "public", party: party(13) }),
+    ).toMatchObject({ ok: true, totalCents: 13 * 5800 });
+
+    expect(
+      priceBooking({ tour: countryside, addOns: [], mode: "public", party: party(14) }),
+    ).toMatchObject({ ok: true, totalCents: 14 * 5800 });
+
+    expect(
+      priceBooking({ tour: countryside, addOns: [], mode: "public", party: party(15) }),
+    ).toMatchObject({ ok: false, reason: "party-too-large", maxAdults: 14 });
+  });
+
+  it("charges 100€ a head on a public Óbidos departure", () => {
+    expect(
+      priceBooking({ tour: obidos, addOns: [], mode: "public", party: party(13) }),
+    ).toMatchObject({ ok: true, totalCents: 13 * 10000 });
+
+    expect(
+      priceBooking({ tour: obidos, addOns: [], mode: "public", party: party(14) }),
+    ).toMatchObject({ ok: true, totalCents: 14 * 10000 });
+  });
+
+  it("charges 110€ a head on a private Óbidos departure", () => {
+    expect(
+      priceBooking({ tour: obidos, addOns: [], mode: "private", party: party(13) }),
+    ).toMatchObject({ ok: true, totalCents: 13 * 11000 });
+
+    expect(
+      priceBooking({ tour: obidos, addOns: [], mode: "private", party: party(14) }),
+    ).toMatchObject({ ok: true, totalCents: 14 * 11000 });
+
+    expect(
+      priceBooking({ tour: obidos, addOns: [], mode: "private", party: party(15) }),
+    ).toMatchObject({ ok: false, reason: "party-too-large", maxAdults: 14 });
   });
 });
 
@@ -450,8 +498,8 @@ describe("display helpers", () => {
 
   it("ranges a tour from its cheapest head to its dearest group", () => {
     // Both ends are rows of the prices PDF: €58 a head on a full per-person
-    // departure, €700 for twelve adults in private.
-    expect(priceRange(countryside.pricing)).toEqual({ lowCents: 5800, highCents: 70000 });
+    // departure, €800 for fourteen adults in private.
+    expect(priceRange(countryside.pricing)).toEqual({ lowCents: 5800, highCents: 80000 });
     // Óbidos: €100 public per adult, €360 for a private group of up to three.
     expect(priceRange(obidos.pricing)).toEqual({ lowCents: 10000, highCents: 36000 });
     // An add-on has one figure, so its range is that figure twice.
@@ -460,7 +508,7 @@ describe("display helpers", () => {
   });
 
   it("knows the stepper's ceiling and what is priced at all", () => {
-    expect(maxAdultsOf(countryside.pricing)).toBe(12);
+    expect(maxAdultsOf(countryside.pricing)).toBe(14);
     expect(isPriced(countryside.pricing)).toBe(true);
     expect(isPriced(null)).toBe(false);
   });
