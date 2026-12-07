@@ -241,7 +241,7 @@ describe("startBookingCheckout — the embedded session", () => {
     expect(params).not.toHaveProperty("cancel_url");
   });
 
-  it("holds the car for 15 minutes, and gives the session Stripe's shortest expiry", async () => {
+  it("holds the car for 5 minutes, and gives the session Stripe's shortest expiry", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-10-02T10:00:00Z"));
     try {
@@ -250,10 +250,11 @@ describe("startBookingCheckout — the embedded session", () => {
 
       await start();
 
-      expect(BOOKING_HOLD_MINUTES).toBe(15);
+      // Jamie, 2026-12-07 (JAM-693): five minutes, no longer.
+      expect(BOOKING_HOLD_MINUTES).toBe(5);
       const [params] = sessionsCreate.mock.calls[0];
       const hold = holdExpiryFrom(new Date("2026-10-02T10:00:00Z"));
-      expect(hold).toEqual(new Date("2026-10-02T10:15:00Z"));
+      expect(hold).toEqual(new Date("2026-10-02T10:05:00Z"));
       // Stripe refuses a Checkout Session that expires sooner than 30 minutes.
       expect(params.expires_at).toBe(
         Math.floor(new Date("2026-10-02T10:30:00Z").getTime() / 1000),
@@ -727,6 +728,51 @@ describe("confirmPaidBooking — money with no seat behind it alerts the team an
     expect(guest.text).toMatch(/our team will contact you/i);
     expect(guest.text).toContain(formatPrice(19_000, "en", "eur"));
     expect(guest.text).toContain("Saturday, 14 November 2026");
+  });
+
+  it("paid at minute 6 of a 5-minute hold, inside Stripe's 30, seats gone: flagged, both told, not confirmed (JAM-693)", async () => {
+    // The gap Jamie's 5-minute hold opens (2026-12-07): Stripe keeps the form
+    // payable for 30 minutes, so a guest can still pay after the car is free.
+    const started = new Date("2026-12-07T10:00:00Z");
+    const paidAt = new Date(started.getTime() + 6 * 60_000);
+    expect(holdExpiryFrom(started).getTime()).toBeLessThan(paidAt.getTime());
+    expect(checkoutSessionExpiryFrom(started).getTime()).toBeGreaterThan(paidAt.getTime());
+
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(paidAt);
+    try {
+      const late = row({ holdExpiresAt: holdExpiryFrom(started) });
+      answers.push([late], [flagged({ holdExpiresAt: late.holdExpiresAt })], [lead]);
+      checkSlotAvailable.mockResolvedValue({ ok: false, reason: "no-vehicle" });
+
+      const outcome = await confirmPaidBooking({
+        sessionId: SESSION_ID,
+        paymentIntentId: PAYMENT_INTENT,
+        catalogue,
+      });
+
+      expect(outcome.status).toBe("not-payable");
+      // The seats were re-checked, for the team, under the departure's lock.
+      expect(checkSlotAvailable).toHaveBeenCalledWith(
+        expect.objectContaining({ date: "2026-11-14", slot: "morning", audience: "team" }),
+      );
+      expect(writes).not.toContainEqual(
+        expect.objectContaining({ values: expect.objectContaining({ status: "confirmed" }) }),
+      );
+      expect(writes).toContainEqual(
+        expect.objectContaining({
+          op: "update",
+          values: expect.objectContaining({ latePaymentAt: expect.any(Date) }),
+        }),
+      );
+      expect(sent().map((mail) => [mail.subject.kind, mail.subject.recipient])).toEqual([
+        ["booking-late-payment", "team"],
+        ["booking-late-payment", "guest"],
+      ]);
+      expect(sent()[0].message.text).toContain("reserva de 5 minutos");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it.each(["expired", "cancelled"] as const)(

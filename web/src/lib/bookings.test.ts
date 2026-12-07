@@ -88,17 +88,19 @@ describe("holdsCapacity", () => {
     ).toBe(false);
   });
 
-  it("frees an unpaid checkout's car once its hold is over, as on UAT (JAM-693)", () => {
-    // The replay of 6/12: a checkout left unpaid on Stripe's form at 22:36.
+  it("frees an unpaid checkout's car once its 5-minute hold is over (JAM-693)", () => {
+    // The replay of 6/12 (a checkout left unpaid at 22:36), under the hold
+    // Jamie set on 2026-12-07: five minutes.
+    expect(BOOKING_HOLD_MINUTES).toBe(5);
     const started = new Date("2026-12-06T22:36:30Z");
     const unpaid = booking({ holdExpiresAt: holdExpiryFrom(started) });
     const at = (minutes: number) => new Date(started.getTime() + minutes * 60_000);
 
     expect(holdsCapacity(unpaid, at(0))).toBe(true);
-    expect(holdsCapacity(unpaid, at(5))).toBe(true);
     expect(holdsCapacity(unpaid, at(BOOKING_HOLD_MINUTES - 0.01))).toBe(true);
     // Never longer than the hold, whatever the Stripe session still allows.
     expect(holdsCapacity(unpaid, at(BOOKING_HOLD_MINUTES))).toBe(false);
+    expect(holdsCapacity(unpaid, at(6))).toBe(false);
     expect(holdsCapacity(unpaid, at(16))).toBe(false);
     expect(holdsCapacity(unpaid, at(CHECKOUT_SESSION_MINUTES - 1))).toBe(false);
   });
