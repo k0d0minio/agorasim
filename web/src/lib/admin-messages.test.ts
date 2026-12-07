@@ -53,10 +53,11 @@ describe("messageKindLabel", () => {
 });
 
 describe("MESSAGE_CARDS", () => {
-  it("has one card for each of the sixteen kinds with a sender, the balance kinds included", () => {
+  it("has one card for each of the seventeen kinds with a sender, the balance kinds included", () => {
     const kinds = MESSAGE_CARDS.map((card) => card.kind);
-    expect(kinds).toHaveLength(16);
-    expect(new Set(kinds).size).toBe(16);
+    expect(kinds).toHaveLength(17);
+    expect(new Set(kinds).size).toBe(17);
+    expect(kinds).toContain("booking-late-payment");
     expect(kinds).toContain("balance-request");
     expect(kinds).toContain("balance-request-manual");
     expect(kinds).toContain("balance-reminder");

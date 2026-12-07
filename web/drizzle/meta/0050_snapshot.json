@@ -1,5 +1,5 @@
 {
-  "id": "f7093889-7e7b-4804-94ed-2b355b9c3c16",
+  "id": "d81a6479-f2f2-4e02-a7c4-27ce7c8db5c5",
   "prevId": "a7be56f6-9bb2-42ff-8af6-61557e845e88",
   "version": "7",
   "dialect": "postgresql",
@@ -646,6 +646,12 @@
         },
         "confirmed_at": {
           "name": "confirmed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "late_payment_at": {
+          "name": "late_payment_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
@@ -3179,7 +3185,8 @@
         "quote-event-cancelled",
         "booking-payment-link",
         "balance-request-manual",
-        "booking-payment-reminder"
+        "booking-payment-reminder",
+        "booking-late-payment"
       ]
     },
     "public.message_recipient": {
@@ -3253,7 +3260,6 @@
         "new",
         "contacted",
         "quoted",
-        "awaiting_payment",
         "booked",
         "archived"
       ]
