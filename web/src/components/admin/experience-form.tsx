@@ -116,7 +116,7 @@ function LocalizedField({
     <fieldset className="flex flex-col gap-2">
       <legend className="text-sm font-medium">{label}</legend>
       {hint ? <p className="text-xs text-muted-foreground">{hint}</p> : null}
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {(["pt", "en"] as const).map((locale) => {
           const fieldName = `${name}${locale === "pt" ? "Pt" : "En"}`;
           const error = locale === "pt" ? errorPt : errorEn;
@@ -177,7 +177,7 @@ function TourAttachments({
         nenhum passeio marcado, o extra não aparece na reserva.
       </p>
       {tours.length > 0 ? (
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {tours.map((tour) => (
             <label
               key={tour.slug}
@@ -298,7 +298,7 @@ function FaqEditor({ defaultValue }: { defaultValue: FaqDraft[] }) {
             </Button>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <Input
               name="faqQuestionPt"
               defaultValue={row.question.pt}
@@ -389,7 +389,7 @@ export function ExperienceForm({
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-6">
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5">
               <Label htmlFor="slug">Endereço no site</Label>
               {/* A slug typed on a phone fights autocapitalise and autocorrect
