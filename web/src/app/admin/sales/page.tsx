@@ -137,7 +137,7 @@ export default async function AdminSalesPage({
         board; any query searches every lead, reaching past the per-stage cap.
       */}
       <div className="mb-6 flex flex-wrap items-end gap-3">
-        <form method="get" className="min-w-0 flex-1">
+        <form method="get" className="min-w-0 flex-1 basis-full sm:basis-auto">
           <label htmlFor="sales-search" className="text-sm font-medium">
             Procurar pedidos
           </label>

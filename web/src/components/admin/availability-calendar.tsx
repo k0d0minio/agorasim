@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useCallback, useEffect, useState } from "react";
+import { useActionState, useCallback, useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useFormStatus } from "react-dom";
@@ -52,11 +52,13 @@ import {
  * so this screen has one job: say which days the team is off. It works the
  * way a host's calendar works on Airbnb (`admin-block-days`, D-5 and D-13):
  *
- * - **Tap a day** and it is selected. **Tap another** and every day between
- *   the two is selected, whichever order they were tapped in. A third tap
- *   starts again; tapping the lone selected day clears it. A stretch may cross
- *   a month — tap, page with the arrows, tap — because the selection rides in
- *   the URL (`?from=&to=`), so it survives the navigation the pager is.
+ * - **Tap a day** and its view opens: its bookings first, then the block
+ *   buttons below for that day (JAM-706). "Vários dias…" there makes the day
+ *   the first end of a stretch; **tap another** and every day between the two
+ *   is selected, whichever order they were tapped in. Tapping the lone
+ *   selected day clears it. A stretch may cross a month — tap, page with the
+ *   arrows, tap — because the selection rides in the URL (`?from=&to=`), so
+ *   it survives the navigation the pager is.
  * - **A bar** pinned above the bottom toolbar then offers four buttons —
  *   "Bloquear dia inteiro", "Só manhã", "Só tarde", "Desbloquear" — each of
  *   which *sets* every selected day to that state (D-17), behind one
@@ -704,9 +706,12 @@ function ChangeCar({
  * One day's panel — "Ver dia" (D-6, D-7).
  *
  * Who is on the day comes first: its event, its bookings, and "Nova reserva"
- * for the phone call that sells a seat on it. The note sits under "Mais
- * opções", closed by default. Saving it never changes whether the day is
- * blocked or how many drivers it has: the bar's buttons own both.
+ * for the phone call that sells a seat on it. Then the block buttons for this
+ * day, each behind the same confirmation as the bar's, and "Vários dias…",
+ * which makes this day the first end of a stretch: the next tap on the grid
+ * picks the other end, and the bar takes it from there (JAM-706). The note
+ * sits under "Mais opções", closed by default. Saving it never changes
+ * whether the day is blocked or how many drivers it has.
  */
 function DayPanel({
   day,
@@ -714,7 +719,10 @@ function DayPanel({
   events,
   experienceNames,
   tours,
+  counts,
   onDone,
+  onBlocked,
+  onRange,
   onOpenChange,
 }: {
   day: CalendarDay;
@@ -726,13 +734,29 @@ function DayPanel({
   experienceNames: Record<string, string>;
   /** Active signature tours, for the manual-booking sheet. */
   tours: ManualBookingTour[];
+  /** This day's live bookings per departure; see {@link bookingWarning}. */
+  counts: BookingCounts;
   onDone: () => void;
+  /** A block button's write landed, with its read-back. */
+  onBlocked: (message: string) => void;
+  /** "Vários dias…": start a stretch at this day. */
+  onRange: () => void;
   onOpenChange: (open: boolean) => void;
 }) {
   const [save, saveAction] = useActionState<AvailabilityActionState, FormData>(
     saveDayNote,
     {},
   );
+  const [blockState, blockAction] = useActionState<AvailabilityActionState, FormData>(
+    blockDays,
+    {},
+  );
+  // Like the manual-booking sheet, the confirmation is a sibling modal: this
+  // dialog hides itself while it is up (S7), and comes back on "Cancelar".
+  const [confirming, setConfirming] = useState<Confirming>(null);
+  useEffect(() => {
+    if (blockState.ok) onBlocked(blockState.message ?? "");
+  }, [blockState, onBlocked]);
   const editable = day.slots.filter((slot) => !slot.past);
   const [note, setNote] = useState(editable.find((slot) => slot.note)?.note ?? "");
   // Admin spec S7: one modal at a time. The manual-booking sheet needs to
@@ -765,7 +789,7 @@ function DayPanel({
     );
   return (
     <>
-      <Dialog open={!bookingOpen} onOpenChange={onOpenChange}>
+      <Dialog open={!bookingOpen && confirming === null} onOpenChange={onOpenChange}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{day.longLabel}</DialogTitle>
@@ -791,6 +815,13 @@ function DayPanel({
               Nova reserva
             </Button>
           ) : null}
+
+          <div className="flex flex-col gap-2 border-t pt-3">
+            <BlockButtons onAsk={(block) => setConfirming({ block, after: blockState })} />
+            <Button type="button" variant="outline" className="min-h-11" onClick={onRange}>
+              Vários dias…
+            </Button>
+          </div>
 
           <details className="group border-t pt-3">
             <summary className="flex min-h-11 cursor-pointer touch-manipulation items-center text-sm font-medium">
@@ -841,6 +872,16 @@ function DayPanel({
           open={bookingOpen}
           onOpenChange={setBookingOpen}
           showTrigger={false}
+        />
+      ) : null}
+      {confirming ? (
+        <BlockConfirm
+          stretch={{ from: day.date, to: day.date }}
+          counts={counts}
+          confirming={confirming}
+          state={blockState}
+          formAction={blockAction}
+          onCancel={() => setConfirming(null)}
         />
       ) : null}
     </>
@@ -1075,15 +1116,6 @@ function BlockBar({
         .map((slot) => `${SLOT_SHORT[slot.slot] ?? slot.slot} ${driverWords(slot)}`)
         .join(" · ")
     : "";
-  const asked = confirming?.block ?? null;
-  const words = asked ? confirmationWords(asked, stretch) : null;
-  const warning = asked ? bookingWarning(asked, counts, single) : null;
-  const answeredError =
-    confirming !== null && confirming.after !== state ? state.error : undefined;
-  // The warning has to be on screen before anyone confirms a block, so the
-  // button waits for the count — but only for a block, and never on a count
-  // that failed (that sentence is its own warning).
-  const waitingForCount = asked !== null && WARNED_ON[asked].length > 0 && counts === undefined;
 
   return (
     <div
@@ -1117,6 +1149,31 @@ function BlockBar({
 
       {shortWords ? <p className="text-xs text-muted-foreground">{shortWords}</p> : null}
 
+      <BlockButtons onAsk={(block) => setConfirming({ block, after: state })} />
+
+      {confirming ? (
+        <BlockConfirm
+          stretch={stretch}
+          counts={counts}
+          confirming={confirming}
+          state={state}
+          formAction={formAction}
+          onCancel={() => setConfirming(null)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * The block buttons — the four of the first row, then "Só um condutor" for the
+ * day, the morning or the afternoon. Shown by the bar and by the day view.
+ */
+function BlockButtons({ onAsk }: { onAsk: (block: DayBlock) => void }) {
+  // The bar and the day view can be mounted together: each row gets its own id.
+  const labelId = useId();
+  return (
+    <>
       <div className="grid grid-cols-2 gap-2">
         {BAR_ACTIONS.map((action) => (
           <Button
@@ -1124,7 +1181,7 @@ function BlockBar({
             type="button"
             variant={action.variant}
             className="h-auto min-h-11 whitespace-normal px-2 py-2 leading-tight"
-            onClick={() => setConfirming({ block: action.block, after: state })}
+            onClick={() => onAsk(action.block)}
           >
             {action.label}
           </Button>
@@ -1134,8 +1191,8 @@ function BlockBar({
       {/* "Só um condutor": the label names the row, the three buttons say for
           what. Three across still leaves each ≥44px tall and wide enough for
           "Manhã" at the 320px floor. */}
-      <div role="group" aria-labelledby="one-driver-label" className="flex flex-col gap-1.5">
-        <span id="one-driver-label" className="text-xs font-medium text-muted-foreground">
+      <div role="group" aria-labelledby={labelId} className="flex flex-col gap-1.5">
+        <span id={labelId} className="text-xs font-medium text-muted-foreground">
           Só um condutor
         </span>
         <div className="grid grid-cols-3 gap-2">
@@ -1146,60 +1203,91 @@ function BlockBar({
               variant={action.variant}
               aria-label={`Só um condutor: ${action.label.toLowerCase()}`}
               className="h-auto min-h-11 whitespace-normal px-2 py-2 leading-tight"
-              onClick={() => setConfirming({ block: action.block, after: state })}
+              onClick={() => onAsk(action.block)}
             >
               {action.label}
             </Button>
           ))}
         </div>
       </div>
+    </>
+  );
+}
 
-      {words && asked ? (
-        <Dialog
-          open
-          onOpenChange={(open) => {
-            if (!open) setConfirming(null);
-          }}
-        >
-          <DialogContent>
-            <form action={formAction} className="flex flex-col gap-4">
-              <input type="hidden" name="from" value={stretch.from} />
-              <input type="hidden" name="to" value={stretch.to} />
-              <input type="hidden" name="block" value={asked} />
-              <DialogHeader>
-                <DialogTitle>{words.title}</DialogTitle>
-                <DialogDescription>{words.description}</DialogDescription>
-              </DialogHeader>
-              {warning ? (
-                <p className="rounded-lg bg-muted px-3 py-2 text-sm font-medium" role="status">
-                  {warning}
-                </p>
-              ) : null}
-              {answeredError ? (
-                <p className="text-sm text-destructive" role="alert">
-                  {answeredError}
-                </p>
-              ) : null}
-              <DialogFooter>
-                {/* Safe action nearest the thumb (T5): the footer paints in
-                    reverse on a phone, so Cancel is first in the DOM and last
-                    on screen. */}
-                <Button type="button" variant="outline" onClick={() => setConfirming(null)}>
-                  Cancelar
-                </Button>
-                <SubmitButton
-                  variant={DESTRUCTIVE.has(asked) ? "destructive" : undefined}
-                  pendingLabel={words.pendingLabel}
-                  disabled={waitingForCount}
-                >
-                  {words.confirmLabel}
-                </SubmitButton>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
-      ) : null}
-    </div>
+/**
+ * The one confirmation every block button asks (D-16), with the warning about
+ * the bookings it leaves standing (D-8). A failed write keeps it open and says
+ * why in it.
+ */
+function BlockConfirm({
+  stretch,
+  counts,
+  confirming,
+  state,
+  formAction,
+  onCancel,
+}: {
+  stretch: Stretch;
+  counts: BookingCounts | null | undefined;
+  confirming: NonNullable<Confirming>;
+  state: AvailabilityActionState;
+  formAction: (payload: FormData) => void;
+  onCancel: () => void;
+}) {
+  const asked = confirming.block;
+  const single = stretch.from === stretch.to;
+  const words = confirmationWords(asked, stretch);
+  const warning = bookingWarning(asked, counts, single);
+  const answeredError = confirming.after !== state ? state.error : undefined;
+  // The warning has to be on screen before anyone confirms a block, so the
+  // button waits for the count — but only for a block, and never on a count
+  // that failed (that sentence is its own warning).
+  const waitingForCount = WARNED_ON[asked].length > 0 && counts === undefined;
+
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onCancel();
+      }}
+    >
+      <DialogContent>
+        <form action={formAction} className="flex flex-col gap-4">
+          <input type="hidden" name="from" value={stretch.from} />
+          <input type="hidden" name="to" value={stretch.to} />
+          <input type="hidden" name="block" value={asked} />
+          <DialogHeader>
+            <DialogTitle>{words.title}</DialogTitle>
+            <DialogDescription>{words.description}</DialogDescription>
+          </DialogHeader>
+          {warning ? (
+            <p className="rounded-lg bg-muted px-3 py-2 text-sm font-medium" role="status">
+              {warning}
+            </p>
+          ) : null}
+          {answeredError ? (
+            <p className="text-sm text-destructive" role="alert">
+              {answeredError}
+            </p>
+          ) : null}
+          <DialogFooter>
+            {/* Safe action nearest the thumb (T5): the footer paints in
+                reverse on a phone, so Cancel is first in the DOM and last
+                on screen. */}
+            <Button type="button" variant="outline" onClick={onCancel}>
+              Cancelar
+            </Button>
+            <SubmitButton
+              variant={DESTRUCTIVE.has(asked) ? "destructive" : undefined}
+              pendingLabel={words.pendingLabel}
+              disabled={waitingForCount}
+            >
+              {words.confirmLabel}
+            </SubmitButton>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -1255,8 +1343,20 @@ export function AvailabilityCalendar({
   initialSelection: Selection | null;
 }) {
   const router = useRouter();
-  const [selection, setSelection] = useState<Selection | null>(initialSelection);
-  const [panelOpen, setPanelOpen] = useState(false);
+  // One day in the address (`?from=` with no `to`) opens that day's view on
+  // load; a stretch keeps its bar. A day outside this month is the first end
+  // of a stretch carried across the pager, and stays one.
+  const initialDay =
+    initialSelection !== null &&
+    initialSelection.end === null &&
+    days.some((day) => day.date === initialSelection.anchor)
+      ? initialSelection.anchor
+      : null;
+  const [selection, setSelection] = useState<Selection | null>(
+    initialDay ? null : initialSelection,
+  );
+  // The day whose view is open, if any.
+  const [panelDate, setPanelDate] = useState<string | null>(initialDay);
   // The last write's read-back, shown under the grid until the next tap.
   const [notice, setNotice] = useState<string | null>(null);
   // Counts for a stretch reaching outside this month, read from the server.
@@ -1267,7 +1367,8 @@ export function AvailabilityCalendar({
   const byDate = new Map(days.map((day) => [day.date, day]));
   const stretch = selection ? stretchOf(selection) : null;
   const single = stretch !== null && stretch.from === stretch.to;
-  const panelDay = single && stretch ? byDate.get(stretch.from) : undefined;
+  const selectedDay = single && stretch ? byDate.get(stretch.from) : undefined;
+  const panelDay = panelDate ? byDate.get(panelDate) : undefined;
 
   // A stretch inside the month on screen is counted from what the page sent;
   // one that runs into another month asks the server, which has the rest.
@@ -1315,8 +1416,27 @@ export function AvailabilityCalendar({
     window.history.replaceState(null, "", calendarHref(month, next));
   }
 
+  /**
+   * A tap opens the day's view (JAM-706). Only after "Vários dias…" has made
+   * a day the first end of a stretch does a tap pick the other end, by the
+   * tap rule (D-13); a tap with a whole stretch chosen drops it and opens the
+   * day.
+   */
   function onDayTap(date: string) {
-    select(afterTap(selection, date));
+    if (selection !== null && selection.end === null) {
+      select(afterTap(selection, date));
+      return;
+    }
+    setSelection(null);
+    setNotice(null);
+    window.history.replaceState(null, "", calendarHref(month, { anchor: date, end: null }));
+    setPanelDate(date);
+  }
+
+  /** Close the day's view: nothing stays selected, and the address is the month's. */
+  function closePanel() {
+    setPanelDate(null);
+    select(null);
   }
 
   // Stable, and it has to be: the bar and the panel call these from effects
@@ -1333,9 +1453,18 @@ export function AvailabilityCalendar({
     [month, router],
   );
   const finishPanel = useCallback(() => {
-    setPanelOpen(false);
+    setPanelDate(null);
+    setSelection(null);
+    window.history.replaceState(null, "", calendarHref(month, null));
     router.refresh();
-  }, [router]);
+  }, [month, router]);
+  const finishDayBlock = useCallback(
+    (message: string) => {
+      setPanelDate(null);
+      finishBlock(message);
+    },
+    [finishBlock],
+  );
 
   /** A date's live bookings — the tile's count and the day panel's rows. */
   const bookingsOf = (date: string): CalendarBooking[] => bookingsByDate[date] ?? [];
@@ -1497,9 +1626,9 @@ export function AvailabilityCalendar({
         <BlockBar
           key={`${stretch.from}/${stretch.to}`}
           stretch={stretch}
-          day={panelDay}
+          day={selectedDay}
           counts={counts}
-          onViewDay={panelDay ? () => setPanelOpen(true) : null}
+          onViewDay={selectedDay ? () => setPanelDate(selectedDay.date) : null}
           onClear={() => select(null)}
           onDone={finishBlock}
         />
@@ -1515,10 +1644,10 @@ export function AvailabilityCalendar({
         Um dia em branco está livre. Cinzento: bloqueado. Um traço no canto: só
         uma das partidas está bloqueada. Um «1» no canto: uma partida só tem um
         condutor. Cada ponto é uma reserva; o quadrado escuro é um evento com
-        sinal pago. Toque em «Ver dia» para ver os condutores livres. A frota: {fleet.map((vehicle) => `${vehicle.name} (${vehicle.seats})`).join(" · ")}.
+        sinal pago. Toque num dia para ver os condutores livres. A frota: {fleet.map((vehicle) => `${vehicle.name} (${vehicle.seats})`).join(" · ")}.
       </p>
 
-      {panelOpen && panelDay ? (
+      {panelDay ? (
         <DayPanel
           key={panelDay.date}
           day={panelDay}
@@ -1526,8 +1655,16 @@ export function AvailabilityCalendar({
           events={eventsOf(panelDay.date)}
           experienceNames={experienceNames}
           tours={tours}
+          counts={countFrom(bookingsByDate, { from: panelDay.date, to: panelDay.date })}
           onDone={finishPanel}
-          onOpenChange={setPanelOpen}
+          onBlocked={finishDayBlock}
+          onRange={() => {
+            setPanelDate(null);
+            select({ anchor: panelDay.date, end: null });
+          }}
+          onOpenChange={(open) => {
+            if (!open) closePanel();
+          }}
         />
       ) : null}
     </div>

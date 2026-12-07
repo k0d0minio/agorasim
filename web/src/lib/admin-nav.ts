@@ -70,6 +70,12 @@ export type AdminNavItem = {
    * screen, not the page.
    */
   role?: AdminRole;
+  /**
+   * Kept out of every nav list (sidebar, "Mais" sheet, toolbar, dashboard cards)
+   * but still in `ADMIN_NAV`, so the route keeps its heading when opened by URL.
+   * Social is hidden until it comes back (JAM-509 to JAM-522).
+   */
+  hidden?: boolean;
 };
 
 /** The dashboard itself, which is a nav destination but not one of its own cards. */
@@ -150,6 +156,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
       "Um calendário de publicações gerado para o Instagram e o Facebook — aprove e sai sozinho.",
     dev: true,
     primary: false,
+    hidden: true,
   },
   {
     href: "/admin/notifications",
@@ -216,6 +223,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
  */
 export function visibleAdminNav(role: AdminRole | null): AdminNavItem[] {
   return ADMIN_NAV.filter((item) => {
+    if (item.hidden) return false;
     if (!item.role) return true;
     return role === "owner" || role === item.role;
   });
@@ -239,7 +247,9 @@ export function adminNavGroups(
  *
  * Nothing role-gated is `primary`, so this needs no role argument.
  */
-export const ADMIN_PRIMARY_NAV: AdminNavItem[] = ADMIN_NAV.filter((item) => item.primary);
+export const ADMIN_PRIMARY_NAV: AdminNavItem[] = ADMIN_NAV.filter(
+  (item) => item.primary && !item.hidden,
+);
 
 /** Every operations area that earns a dashboard card — everything but the dashboard. */
 export function adminAreas(role: AdminRole | null): AdminNavItem[] {
