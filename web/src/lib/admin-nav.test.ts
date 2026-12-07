@@ -1,5 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { adminPageTitle, adminUpHref, findAdminNavItem } from "./admin-nav";
+import {
+  adminAreas,
+  adminNavGroups,
+  adminPageTitle,
+  adminUpHref,
+  findAdminNavItem,
+} from "./admin-nav";
+
+describe("hidden Social entry", () => {
+  it("is in no nav list for any role, but keeps its heading by URL", () => {
+    for (const role of ["owner", "collaborator", null] as const) {
+      expect(adminAreas(role).map((i) => i.href)).not.toContain("/admin/social");
+      const grouped = adminNavGroups(role).flatMap((g) => g.items.map((i) => i.href));
+      expect(grouped).not.toContain("/admin/social");
+    }
+    expect(adminPageTitle("/admin/social")).toBe("Redes sociais");
+  });
+});
 
 describe("adminUpHref", () => {
   it("has no up from the dashboard itself", () => {
