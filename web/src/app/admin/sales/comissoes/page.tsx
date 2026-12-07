@@ -93,7 +93,7 @@ export default async function CommissionsPage() {
                     );
                   })}
                 </div>
-                <table className="hidden w-full text-sm sm:table">
+                <table className="hidden sm:table w-full text-sm">
                   <caption className="sr-only">Comissões de {month.label}, por tipo</caption>
                   <thead>
                     <tr className="text-left text-xs text-muted-foreground">
