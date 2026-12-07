@@ -590,7 +590,7 @@ export function BookingCheckoutForm({
          * why every call in `saveCheckoutDraft` swallows its own failure.
          */
         onSubmit={(event) => saveCheckoutDraft(draftFromFormData(new FormData(event.currentTarget)))}
-        className="grid gap-8 lg:grid-cols-[1fr_360px] lg:items-start"
+        className="grid grid-cols-1 gap-8 lg:grid-cols-[1fr_360px] lg:items-start"
       >
         <input type="hidden" name="locale" value={locale} />
         <BookingSourceFields />
