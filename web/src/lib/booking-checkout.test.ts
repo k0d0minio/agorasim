@@ -366,6 +366,45 @@ describe("startBookingCheckout — the embedded session", () => {
     expect(sessionsCreate).not.toHaveBeenCalled();
   });
 
+  it("refuses Óbidos on the afternoon for a guest, and writes nothing (JAM-702)", async () => {
+    // The real re-check, as `startCheckout` hands it over, against an open day.
+    const actual = await vi.importActual<typeof import("@/lib/availability")>(
+      "@/lib/availability",
+    );
+    const started = await startBookingCheckout({
+      guest: {
+        name: "Ana",
+        email: "ana@example.com",
+        phone: null,
+        message: null,
+        marketingConsent: false,
+      },
+      locale: "en",
+      date: "2026-11-14",
+      slot: "afternoon",
+      mode: "public",
+      party: { adults: 2, children: 0, infants: 0 },
+      assign: () =>
+        actual.checkSlotAvailable({
+          experienceSlug: "obidos-medieval-villages",
+          date: "2026-11-14",
+          slot: "afternoon",
+          partySize: 2,
+          mode: "public",
+          today: "2026-10-01",
+          audience: "online",
+        }),
+      experience: { ...tour, slug: "obidos-medieval-villages" } as Experience,
+      addOns: [],
+      lines: [],
+      totalCents: 19_000,
+    });
+
+    expect(started).toEqual({ ok: false, reason: "unavailable" });
+    expect(writes).toEqual([]);
+    expect(sessionsCreate).not.toHaveBeenCalled();
+  });
+
   it("refuses a session that came back without a client secret, and frees the car", async () => {
     queueInserts();
     sessionsCreate.mockResolvedValue({ id: SESSION_ID, client_secret: null });
