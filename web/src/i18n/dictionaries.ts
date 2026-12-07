@@ -64,9 +64,9 @@ const dictionaries: Record<Locale, Dict> = {
       termos: "Termos de venda",
     },
     cta: {
-      book: "Reserve agora",
+      book: "Reservar",
       learnMore: "Saber mais",
-      bookExperience: "Reservar experiência",
+      bookExperience: "Reservar",
       requestQuote: "Pedir orçamento",
       viewExperiences: "Ver experiências",
       contactUs: "Fale connosco",
@@ -105,9 +105,9 @@ const dictionaries: Record<Locale, Dict> = {
       termos: "Terms of sale",
     },
     cta: {
-      book: "Book now",
+      book: "Book",
       learnMore: "Learn more",
-      bookExperience: "Book an experience",
+      bookExperience: "Book",
       requestQuote: "Request a quote",
       viewExperiences: "View experiences",
       contactUs: "Talk to us",

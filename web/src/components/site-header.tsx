@@ -3,14 +3,19 @@ import Image from "next/image";
 import type { Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { href, navOrder } from "@/lib/routes";
+import { blogIsLive } from "@/lib/blog-posts";
 import { site } from "@/content/site";
 import { LangToggle } from "@/components/lang-toggle";
 import { MobileNav } from "@/components/mobile-nav";
 import { BookingButton } from "@/components/booking-button";
 
-export function SiteHeader({ locale }: { locale: Locale }) {
+export async function SiteHeader({ locale }: { locale: Locale }) {
   const dict = getDictionary(locale);
-  const items = navOrder.map((key) => ({
+  // Blog stays out of the header until an article is published; the footer keeps it.
+  const blogLive = await blogIsLive();
+  const items = navOrder
+    .filter((key) => key !== "blog" || blogLive)
+    .map((key) => ({
     label: dict.nav[key],
     href: href(locale, key),
     // The booking page must be loaded as a document of its own to show
@@ -33,7 +38,7 @@ export function SiteHeader({ locale }: { locale: Locale }) {
           </span>
         </Link>
 
-        {/* Seven items need the wider breakpoint — below lg the sheet menu takes over. */}
+        {/* Six or seven items (Blog only once an article is published) need the wider breakpoint — below lg the sheet menu takes over. */}
         <nav className="hidden items-center gap-5 lg:flex xl:gap-7" aria-label="Primary">
           {items.map((item) => {
             const className =
