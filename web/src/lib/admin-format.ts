@@ -160,9 +160,6 @@ export const bookingDisplayMeta: Record<
   checkout: { label: "A aguardar pagamento", variant: "secondary" },
 };
 
-/** A departure's time, short: the calendar's and the admin home's "10h" / "14h". */
-export const SLOT_SHORT: Record<string, string> = { morning: "10h", afternoon: "14h" };
-
 export function bookingDisplayStatus(
   booking: {
     status: BookingStatus;

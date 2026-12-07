@@ -133,33 +133,6 @@ export const CLASS_SEATS: Record<VehicleClass, number> = VEHICLE_CLASSES.reduce(
 );
 
 /**
- * "2 clássicos, 1 T3" — the admin calendar's words for each class.
- *
- * Both forms per class, because Portuguese agrees in number and "2 clássico"
- * is not a sentence. `T3` is the van's name rather than a word, so it does not
- * inflect; `carrinha` is the modern van the second driver takes (JAM-692);
- * `turismo` is the class of the non-classic touring vehicle (§2.6).
- */
-export const CLASS_WORDS: Record<VehicleClass, { one: string; many: string }> = {
-  "classic-small": { one: "clássico", many: "clássicos" },
-  "classic-van": { one: "T3", many: "T3" },
-  "modern-van": { one: "carrinha", many: "carrinhas" },
-  touring: { one: "turismo", many: "turismos" },
-};
-
-/**
- * One booking's car, as the calendar's shared-car heading names it
- * (`sharedCarHeading` in `components/admin/availability-calendar.tsx`).
- */
-export function carName(vehicleClass: VehicleClass): string {
-  return vehicleClass === "classic-van"
-    ? "VW T3"
-    : vehicleClass === "modern-van"
-      ? "Carrinha moderna"
-      : CLASS_WORDS[vehicleClass].one;
-}
-
-/**
  * Drivers on a normal departure. **Two, business-wide** — not two per tour.
  *
  * Rita can lower it for one departure from the calendar (someone is at a

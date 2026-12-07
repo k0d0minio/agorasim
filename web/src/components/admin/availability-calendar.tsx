@@ -17,12 +17,10 @@ import {
 import type { DaySlots, SlotAvailability } from "@/lib/availability";
 import type { BookingStatus, EnquiryKind } from "@/db/schema";
 import type { DayBlock } from "@/lib/form-schemas";
-import { bookingDisplayMeta, enquiryKindMeta, SLOT_SHORT } from "@/lib/admin-format";
+import { bookingDisplayMeta, enquiryKindMeta } from "@/lib/admin-format";
 import {
   CLASS_SEATS,
-  CLASS_WORDS,
   carChoices,
-  carName,
   DRIVERS_PER_SLOT,
   freeSeats,
   VEHICLE_CLASSES,
@@ -164,7 +162,23 @@ export type CalendarEvent = {
   hold?: string;
 };
 
-/** "2 clássicos, 1 T3" — the cars a departure still has free, in words ({@link CLASS_WORDS}). */
+const SLOT_SHORT: Record<string, string> = { morning: "10h", afternoon: "14h" };
+
+/**
+ * "2 clássicos, 1 T3" — the cars a departure still has free, in words.
+ *
+ * Both forms per class, because Portuguese agrees in number and "2 clássico"
+ * is not a sentence. `T3` is the van's name rather than a word, so it does not
+ * inflect; `carrinha` is the modern van the second driver takes (JAM-692);
+ * `turismo` is the class of the non-classic touring vehicle (§2.6).
+ */
+const CLASS_WORDS: Record<VehicleClass, { one: string; many: string }> = {
+  "classic-small": { one: "clássico", many: "clássicos" },
+  "classic-van": { one: "T3", many: "T3" },
+  "modern-van": { one: "carrinha", many: "carrinhas" },
+  touring: { one: "turismo", many: "turismos" },
+};
+
 function carsLeft(slot: SlotAvailability): string {
   const parts = VEHICLE_CLASSES.filter((entry) => slot.vehiclesLeft[entry] > 0).map(
     (entry) => {
@@ -572,7 +586,12 @@ function isPaid(booking: CalendarBooking): boolean {
  */
 function sharedCarHeading(rows: CalendarBooking[]): string {
   const vehicleClass = rows[0].vehicleClass;
-  const car = carName(vehicleClass);
+  const car =
+    vehicleClass === "classic-van"
+      ? "VW T3"
+      : vehicleClass === "modern-van"
+        ? "Carrinha moderna"
+        : CLASS_WORDS[vehicleClass].one;
   const taken = rows.reduce((sum, booking) => sum + booking.partySize, 0);
   return `Carro partilhado · ${car} · ${taken} de ${CLASS_SEATS[vehicleClass]} lugares`;
 }
@@ -1060,7 +1079,6 @@ function BlockBar({
   day,
   counts,
   onViewDay,
-  waiting,
   onClear,
   onDone,
 }: {
@@ -1071,8 +1089,6 @@ function BlockBar({
   counts: BookingCounts | null | undefined;
   /** Present only when one day is selected and its panel can open. */
   onViewDay: (() => void) | null;
-  /** One end chosen, the stretch's other end not yet tapped. */
-  waiting: boolean;
   onClear: () => void;
   onDone: (message: string) => void;
 }) {
@@ -1132,8 +1148,6 @@ function BlockBar({
       </div>
 
       {shortWords ? <p className="text-xs text-muted-foreground">{shortWords}</p> : null}
-
-      {waiting ? <p className="text-sm">Toque no último dia do período.</p> : null}
 
       <BlockButtons onAsk={(block) => setConfirming({ block, after: state })} />
 
@@ -1615,7 +1629,6 @@ export function AvailabilityCalendar({
           day={selectedDay}
           counts={counts}
           onViewDay={selectedDay ? () => setPanelDate(selectedDay.date) : null}
-          waiting={selection?.end === null}
           onClear={() => select(null)}
           onDone={finishBlock}
         />

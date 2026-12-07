@@ -1,114 +1,24 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { count } from "drizzle-orm";
-import {
-  db,
-  tourRequests,
-  featureRequests,
-  geoContentDrafts,
-  blogPostDrafts,
-  socialPostDrafts,
-  emailCampaignDrafts,
-} from "@/db";
 import type { ContentStatus, FeatureRequestStatus } from "@/db/schema";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { InDevLegend, InDevMarker } from "@/components/admin/in-dev-marker";
 import { requireAdmin } from "@/lib/admin-auth";
-import { bookingDisplayMeta, requestStatusParam, SLOT_SHORT } from "@/lib/admin-format";
-import { attentionRows, messageWindowStart } from "@/lib/admin-messages";
+import { requestStatusParam } from "@/lib/admin-format";
+import {
+  orNull,
+  readAttention,
+  readCounts,
+  readDepartures,
+  type HomeRow,
+} from "@/lib/admin-home";
 import { adminAreas } from "@/lib/admin-nav";
-import { bookingsBetween } from "@/lib/bookings";
 import { addDays, todayKey } from "@/lib/date-keys";
-import { tourQuoteHoldsBetween } from "@/lib/event-holds";
-import { catalogueIndex, listCatalogue } from "@/lib/experience-catalogue";
-import { carName } from "@/lib/fleet";
-import { splitInvoiceList } from "@/lib/invoicing";
-import { readInvoicing } from "@/lib/invoicing-read";
-import { recentMessages } from "@/lib/message-log";
-import { readQuoteLead } from "@/lib/quote-checkout";
-import { listUnpaidBalancesDue } from "@/lib/quotes";
-import { heldDepartures, VEHICLE_CLASS_LABELS, WHOLE_DEPARTURE_LABEL } from "@/lib/tour-quote";
-import { t } from "@/i18n/config";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
 // Reads live counts — never prerender at build time.
 export const dynamic = "force-dynamic";
-
-/** One departure as "Hoje" lists it — a live booking or a paid tour quote. */
-type Departure = {
-  key: string;
-  date: string;
-  slot: "morning" | "afternoon";
-  experience: string | null;
-  partySize: number | null;
-  car: string;
-  paid: { label: string; variant: React.ComponentProps<typeof Badge>["variant"] };
-  href: string | null;
-};
-
-const SLOT_ORDER = { morning: 0, afternoon: 1 };
-
-/**
- * Today's and tomorrow's departures, from the calendar day sheet's own reads:
- * the live bookings, then the paid tour quotes (weddings and events are not
- * tours). Sorted by departure, each keeping `bookingsBetween`'s order.
- */
-async function readDepartures(today: string, tomorrow: string, now: Date) {
-  const [bookings, holds, catalogue] = await Promise.all([
-    bookingsBetween({ from: today, to: tomorrow, now }),
-    tourQuoteHoldsBetween({ from: today, to: tomorrow }),
-    listCatalogue(),
-  ]);
-  // A hold's tour and party are its lead's.
-  const leads = await Promise.all(
-    holds.map((hold) => (hold.tourRequestId ? readQuoteLead(hold.tourRequestId) : null)),
-  );
-  const index = catalogueIndex(catalogue);
-  const experienceName = (slug: string) => {
-    const entry = index.get(slug);
-    return entry ? t(entry.title, "pt") : slug;
-  };
-  const departures: Departure[] = [
-    ...bookings.map((booking) => ({
-      key: booking.id,
-      date: booking.date,
-      slot: booking.slot,
-      experience: experienceName(booking.experienceSlug),
-      partySize: booking.partySize,
-      // As the day sheet names the car (`sharedCarHeading`).
-      car: booking.sharedCarId
-        ? `${carName(booking.vehicleClass)} · partilhado`
-        : carName(booking.vehicleClass),
-      // Every row here is live, so a `pending` one is a checkout open now.
-      paid: bookingDisplayMeta[booking.status === "pending" ? "checkout" : booking.status],
-      href: booking.tourRequestId ? `/admin/sales/${booking.tourRequestId}` : null,
-    })),
-    // A paid tour quote, on each departure it holds (`heldDepartures`).
-    ...holds.flatMap((hold, i) => {
-      const lead = leads[i];
-      return heldDepartures(hold.slot).map((slot) => ({
-        key: `${hold.quoteId}-${slot}`,
-        date: hold.date,
-        slot,
-        experience: lead?.experienceSlug ? experienceName(lead.experienceSlug) : null,
-        partySize: lead?.partySize ?? null,
-        car: hold.vehicleClass ? VEHICLE_CLASS_LABELS[hold.vehicleClass] : WHOLE_DEPARTURE_LABEL,
-        paid: { label: "Sinal pago", variant: bookingDisplayMeta.confirmed.variant },
-        href: hold.tourRequestId ? `/admin/sales/${hold.tourRequestId}` : null,
-      }));
-    }),
-  ];
-  return departures.sort((a, b) => SLOT_ORDER[a.slot] - SLOT_ORDER[b.slot]);
-}
-
-/** A read behind "Precisa de atenção", or `null` when it failed (logged). */
-function orNull<T>(read: Promise<T>): Promise<T | null> {
-  return read.catch((err): null => {
-    console.error(err);
-    return null;
-  });
-}
 
 const REVIEW: ContentStatus[] = ["draft", "in_review"];
 const PUBLISHED: ContentStatus[] = ["published"];
@@ -127,33 +37,22 @@ export default async function AdminDashboardPage() {
   const tomorrow = addDays(today, 1);
 
   /*
-   * One `GROUP BY status` per table instead of a `count()` per stat. Neon's HTTP
-   * driver opens a connection per query, so the old ten stats meant ten round
-   * trips on every render of a `force-dynamic` page; `db.batch` sends these six
-   * as a single request and the per-status arithmetic happens here. The reads
-   * behind "Hoje" and "Precisa de atenção" go alongside; each counts what the
-   * page it links to lists, and one that fails is left out (logged), as the
-   * Sales board does for "Saldo por pagar".
+   * The six status counts go in one `db.batch` (`readCounts`). "Hoje" and
+   * "Precisa de atenção" read alongside, from `lib/admin-home.ts`. A read
+   * that fails leaves its part out and is logged; the page still loads.
    */
-  const [counts, departures, unpaidCount, overdueCount, messageCount] = await Promise.all([
-    // Behind "Pedidos novos" as well as the counts line.
-    orNull(readCounts()),
-    readDepartures(today, tomorrow, now),
-    // "Saldo por pagar" on the Sales board.
-    orNull(
-      listUnpaidBalancesDue({ now }).then((unpaid) => unpaid.upcoming.length + unpaid.pastTotal),
+  const countsRead = orNull(readCounts());
+  const [counts, departures, attention] = await Promise.all([
+    countsRead,
+    orNull(readDepartures(today, tomorrow, now)),
+    readAttention(
+      now,
+      today,
+      countsRead.then((rows) => (rows ? tally(rows[0], ["new"]) : null)),
     ),
-    // "Em atraso" on "Para faturar", read for today as that page reads it.
-    orNull(
-      readInvoicing().then(
-        ({ entries, marks }) => splitInvoiceList(entries, marks, { day: today, today }).overdue.length,
-      ),
-    ),
-    // The notifications page's own "Precisa de atenção": «Falhou» and «Por confirmar».
-    orNull(recentMessages(messageWindowStart(now)).then((rows) => attentionRows(rows, now).length)),
   ]);
-
   const newCount = counts ? tally(counts[0], ["new"]) : null;
+
   const summary = counts
     ? (() => {
         const [requests, features, geo, blog, social, email] = counts;
@@ -167,55 +66,34 @@ export default async function AdminDashboardPage() {
       })()
     : null;
 
-  /*
-   * What needs doing, one row per kind, each linking to where it is done. A
-   * kind with nothing to show is left out; a kind whose read failed too.
-   */
-  const attention = [
-    { label: "Pedidos novos", count: newCount, href: `/admin/sales?fase=${requestStatusParam.new}` },
-    { label: "Saldos por pagar", count: unpaidCount, href: "/admin/sales" },
-    { label: "Faturas em atraso", count: overdueCount, href: "/admin/sales/faturar" },
-    { label: "Mensagens por verificar", count: messageCount, href: "/admin/notifications" },
-  ].filter((item) => item.count !== null && item.count > 0);
-
-  const days = [
-    { date: today, label: "Hoje" },
-    { date: tomorrow, label: "Amanhã" },
-  ].map((day) => ({
-    ...day,
-    rows: departures.filter((departure) => departure.date === day.date),
-  }));
-
   return (
     <AdminShell>
       <div className="flex flex-col gap-8">
-        <section aria-label="Hoje" className="flex flex-col gap-4">
-          {days.map((day) => (
-            <div key={day.date} className="flex flex-col gap-1.5">
-              <h2 className="font-heading text-sm font-semibold text-muted-foreground uppercase tracking-wide">
-                {day.label}
-              </h2>
-              {day.rows.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Sem partidas.</p>
-              ) : (
-                <ul className="flex flex-col gap-1.5">
-                  {day.rows.map((departure) => (
-                    <li key={departure.key}>
-                      <DepartureRow departure={departure} />
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          ))}
-          <Link
-            href={`/admin/calendar?from=${today}`}
-            className="flex min-h-11 items-center gap-1 self-start text-sm font-medium underline-offset-4 hover:underline"
-          >
-            Ver calendário
-            <ArrowRight className="size-3.5" aria-hidden />
-          </Link>
-        </section>
+        {departures ? (
+          <section aria-label="Hoje" className="flex flex-col gap-4">
+            {[
+              { label: "Hoje", rows: departures.today },
+              { label: "Amanhã", rows: departures.tomorrow },
+            ].map((day) => (
+              <div key={day.label} className="flex flex-col gap-1.5">
+                <h2 className="font-heading text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+                  {day.label}
+                </h2>
+                {day.rows.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Nenhuma partida.</p>
+                ) : (
+                  <ul className="flex flex-col gap-1.5">
+                    {day.rows.map((row) => (
+                      <li key={row.key}>
+                        <DepartureRow row={row} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            ))}
+          </section>
+        ) : null}
 
         <section aria-labelledby="atencao" className="flex flex-col gap-3">
           <h2
@@ -232,13 +110,10 @@ export default async function AdminDashboardPage() {
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="flex min-h-11 items-center justify-between gap-2 rounded-lg bg-muted/40 px-3 py-1.5 text-sm transition-colors hover:bg-muted/70 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                    className="flex min-h-11 items-center justify-between gap-2 rounded-lg bg-muted/40 px-3 py-1.5 text-sm font-medium transition-colors hover:bg-muted/70 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                   >
-                    <span className="font-medium">{item.label}</span>
-                    <span className="flex items-center gap-1 tabular-nums">
-                      {item.count}
-                      <ArrowRight className="size-3.5" aria-hidden />
-                    </span>
+                    {item.label}
+                    <ArrowRight className="size-3.5" aria-hidden />
                   </Link>
                 </li>
               ))}
@@ -258,16 +133,16 @@ export default async function AdminDashboardPage() {
                 href={`/admin/sales?fase=${requestStatusParam.new}`}
                 className="underline-offset-4 hover:underline"
               >
-                Pedidos novos {newCount}
+                {newCount} pedidos novos
               </Link>
               {" · "}
               <Link
                 href={`/admin/sales?fase=${requestStatusParam.booked}`}
                 className="underline-offset-4 hover:underline"
               >
-                Reservas confirmadas {summary.booked}
+                {summary.booked} reservados
               </Link>
-              {` · Rascunhos por rever ${summary.draftsToReview} · Publicados ${summary.publishedCount} · Sugestões em aberto ${summary.openFeatures}`}
+              {` · ${summary.draftsToReview} rascunhos por rever · ${summary.publishedCount} publicados · ${summary.openFeatures} sugestões em aberto`}
             </p>
           </section>
         ) : null}
@@ -312,65 +187,27 @@ export default async function AdminDashboardPage() {
   );
 }
 
-/** One departure: time, tour, party, car and whether it is paid, linking to the lead. */
-function DepartureRow({ departure }: { departure: Departure }) {
-  const party =
-    departure.partySize === null
-      ? null
-      : departure.partySize === 1
-        ? "1 pessoa"
-        : `${departure.partySize} pessoas`;
-  const row = (
+/** One departure: time, tour, people, car and the badge, linking to the lead when it has one. */
+function DepartureRow({ row }: { row: HomeRow }) {
+  const content = (
     <>
-      <span className="text-sm font-medium">{SLOT_SHORT[departure.slot]}</span>
-      {departure.experience ? (
-        <span className="text-sm text-muted-foreground">{departure.experience}</span>
-      ) : null}
-      {party ? <span className="text-sm text-muted-foreground">{party}</span> : null}
-      <span className="text-sm text-muted-foreground">{departure.car}</span>
-      <Badge variant={departure.paid.variant}>{departure.paid.label}</Badge>
+      <span className="text-sm font-medium">{row.time}</span>
+      {row.tour ? <span className="text-sm text-muted-foreground">{row.tour}</span> : null}
+      {row.people ? <span className="text-sm text-muted-foreground">{row.people}</span> : null}
+      <span className="text-sm text-muted-foreground">{row.car}</span>
+      <Badge variant={row.badge.variant}>{row.badge.label}</Badge>
     </>
   );
-  return departure.href ? (
+  return row.href ? (
     <Link
-      href={departure.href}
+      href={row.href}
       className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-muted/40 px-2 py-1.5 transition-colors hover:bg-muted/70 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
     >
-      {row}
+      {content}
     </Link>
   ) : (
     <div className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-muted/40 px-2 py-1.5">
-      {row}
+      {content}
     </div>
   );
-}
-
-/** The six `GROUP BY status` reads behind the counts, in one `db.batch`. */
-function readCounts() {
-  return db.batch([
-    db
-      .select({ status: tourRequests.status, n: count() })
-      .from(tourRequests)
-      .groupBy(tourRequests.status),
-    db
-      .select({ status: featureRequests.status, n: count() })
-      .from(featureRequests)
-      .groupBy(featureRequests.status),
-    db
-      .select({ status: geoContentDrafts.status, n: count() })
-      .from(geoContentDrafts)
-      .groupBy(geoContentDrafts.status),
-    db
-      .select({ status: blogPostDrafts.status, n: count() })
-      .from(blogPostDrafts)
-      .groupBy(blogPostDrafts.status),
-    db
-      .select({ status: socialPostDrafts.status, n: count() })
-      .from(socialPostDrafts)
-      .groupBy(socialPostDrafts.status),
-    db
-      .select({ status: emailCampaignDrafts.status, n: count() })
-      .from(emailCampaignDrafts)
-      .groupBy(emailCampaignDrafts.status),
-  ]);
 }

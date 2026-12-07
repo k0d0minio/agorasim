@@ -162,9 +162,9 @@ export default async function AdminCalendarPage({
   return (
     <AdminShell>
       <p className="mb-4 text-sm text-muted-foreground">
-        Todos os dias estão abertos a reservas. Toque num dia para ver as reservas e,
-        se for preciso, bloqueá-lo. Para um período, escolha «Vários dias…» no dia e
-        toque no último.
+        Todos os dias estão abertos a reservas. Toque num dia para ver as reservas.
+        Para bloquear, abra o dia e escolha Bloquear — ou «Vários dias…» para um
+        período.
       </p>
 
       <AvailabilityCalendar
