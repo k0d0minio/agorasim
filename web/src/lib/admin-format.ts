@@ -435,80 +435,27 @@ export function auditActionLabel(action: string): string {
 }
 
 /**
- * The recorded fields of an audit entry the log shows, each with its
- * Portuguese label and how its value reads. A field not listed here is left
- * out: the log never shows a raw key or value.
+ * The recorded fields of an audit entry the log shows, with their Portuguese
+ * label. A field not listed here is left out: the log never shows a raw key
+ * or value. Each listed field holds cents (an integer column, never null).
  */
-const auditFields: Record<
-  string,
-  { label: string; format: "cents" | "date" | "dateTime" | "yesNo" | "text" }
-> = {
-  amountCents: { label: "Valor", format: "cents" },
-  refundedAmountCents: { label: "Valor devolvido", format: "cents" },
-  refundRequestedCents: { label: "Valor a devolver", format: "cents" },
-  applicationFeeCents: { label: "Comissão", format: "cents" },
-  refundedFeeCents: { label: "Comissão devolvida", format: "cents" },
-  totalCents: { label: "Total", format: "cents" },
-  priceCents: { label: "Preço", format: "cents" },
-  date: { label: "Data", format: "date" },
-  termsVersion: { label: "Termos de venda", format: "date" },
-  at: { label: "Contacto", format: "dateTime" },
-  noShowAt: { label: "Falta marcada", format: "dateTime" },
-  createdAt: { label: "Recebido", format: "dateTime" },
-  refundFailed: { label: "Reembolso falhou", format: "yesNo" },
-  active: { label: "No site", format: "yesNo" },
-  published: { label: "Publicado", format: "yesNo" },
-  disabled: { label: "Conta desativada", format: "yesNo" },
-  paymentLink: { label: "Link de pagamento", format: "yesNo" },
-  consentWithdrawn: { label: "Autorização de marketing retirada", format: "yesNo" },
-  hasNote: { label: "Com nota", format: "yesNo" },
-  ref: { label: "Reserva", format: "text" },
-  bookingRef: { label: "Reserva", format: "text" },
-  quoteRef: { label: "Orçamento", format: "text" },
-  copiedFrom: { label: "Copiado de", format: "text" },
-  replacedBy: { label: "Substituído por", format: "text" },
-  documentNumber: { label: "Número do documento", format: "text" },
-  partySize: { label: "Pessoas", format: "text" },
-  days: { label: "Dias", format: "text" },
-  title: { label: "Título", format: "text" },
-  name: { label: "Nome", format: "text" },
+const auditFieldLabels: Record<string, string> = {
+  refundedAmountCents: "Valor devolvido",
 };
 
 /**
  * One recorded slice of an audit entry (`before` or `after`) as label and
- * value pairs, in plain Portuguese: cents as euros, dates in pt-PT, true and
- * false as Sim and Não. Fields with no label, or a value of a shape their
- * label does not read, are left out.
+ * value pairs, in plain Portuguese: cents as euros. Fields with no label are
+ * left out.
  */
 export function auditDetails(
   values: Record<string, unknown> | null,
 ): { label: string; value: string }[] {
   if (!values) return [];
   return Object.entries(values).flatMap(([key, value]) => {
-    const field = auditFields[key];
-    if (!field) return [];
-    const shown = auditValue(field.format, value);
-    return shown === null ? [] : [{ label: field.label, value: shown }];
+    const label = auditFieldLabels[key];
+    return label ? [{ label, value: formatAdminPrice(value as number) }] : [];
   });
-}
-
-function auditValue(
-  format: (typeof auditFields)[string]["format"],
-  value: unknown,
-): string | null {
-  if (value === null) return "—";
-  switch (format) {
-    case "cents":
-      return typeof value === "number" ? formatAdminPrice(value) : null;
-    case "date":
-      return typeof value === "string" ? formatDate(value) : null;
-    case "dateTime":
-      return typeof value === "string" ? formatDateTime(value) : null;
-    case "yesNo":
-      return typeof value === "boolean" ? (value ? "Sim" : "Não") : null;
-    case "text":
-      return typeof value === "string" || typeof value === "number" ? String(value) : null;
-  }
 }
 
 const dateFormatter = new Intl.DateTimeFormat("pt-PT", {

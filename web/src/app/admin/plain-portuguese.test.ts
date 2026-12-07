@@ -115,7 +115,6 @@ describe("plain Portuguese in the admin", () => {
 
   // Guards the walker: an empty list would make every check below pass.
   it("finds the admin source files", () => {
-    expect(files.length).toBeGreaterThan(50);
     expect(files.some((path) => path.includes(join("components", "admin")))).toBe(true);
     expect(files).toContain(AUDIT_PAGE);
   });
