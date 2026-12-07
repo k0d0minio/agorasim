@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { History, MailCheck, TriangleAlert } from "lucide-react";
 import { AdminShell } from "@/components/admin/admin-shell";
+import { SectionHeading } from "@/components/admin/section-heading";
 import { requireAdmin } from "@/lib/admin-auth";
 import {
   MESSAGE_CARDS,
@@ -17,6 +18,7 @@ import {
   messageWindowStart,
   sentCountsByKind,
 } from "@/lib/admin-messages";
+import { StatusTone } from "@/lib/admin-status";
 import { bookingRef } from "@/lib/bookings";
 import { recentMessages, type LoggedMessage } from "@/lib/message-log";
 import { enquiryRef } from "@/lib/sales";
@@ -49,13 +51,10 @@ export default async function AdminNotificationsPage() {
     <AdminShell>
       {attention.length > 0 ? (
         <section aria-labelledby="attention-heading" className="mb-8">
-          <h2
-            id="attention-heading"
-            className="mb-3 flex items-center gap-2 text-sm font-medium text-destructive"
-          >
+          <SectionHeading id="attention-heading" className="mb-3 flex items-center gap-2">
             <TriangleAlert className="size-4" />
             Precisa de atenção
-          </h2>
+          </SectionHeading>
           <p className="mb-3 text-sm text-muted-foreground">
             «Falhou»: a mensagem não saiu. «Por confirmar»: o envio começou e ficou sem resposta
             do serviço de email — pode ter saído ou não; confirme com o cliente antes de voltar a
@@ -70,13 +69,10 @@ export default async function AdminNotificationsPage() {
       ) : null}
 
       <section aria-labelledby="messages-heading" className="mb-8">
-        <h2
-          id="messages-heading"
-          className="mb-3 flex items-center gap-2 text-sm text-muted-foreground"
-        >
+        <SectionHeading id="messages-heading" className="mb-3 flex items-center gap-2">
           <MailCheck className="size-4" />
           As mensagens
-        </h2>
+        </SectionHeading>
         <div className="grid gap-3 lg:grid-cols-2">
           {MESSAGE_CARDS.map((card) => (
             <Card key={card.kind}>
@@ -101,13 +97,10 @@ export default async function AdminNotificationsPage() {
       </section>
 
       <section aria-labelledby="recent-heading">
-        <h2
-          id="recent-heading"
-          className="mb-3 flex items-center gap-2 text-sm text-muted-foreground"
-        >
+        <SectionHeading id="recent-heading" className="mb-3 flex items-center gap-2">
           <History className="size-4" />
           Enviadas recentemente
-        </h2>
+        </SectionHeading>
 
         {days.length === 0 ? (
           <Card className="px-4 py-6 text-sm text-muted-foreground">
@@ -175,7 +168,7 @@ function MessageRow({
         </p>
       </div>
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
-        <Badge variant={badge.variant}>{badge.label}</Badge>
+        <Badge className={StatusTone[badge.tone]}>{badge.label}</Badge>
         <time dateTime={at.toISOString()} className="tabular-nums">
           {withDay ? `${lisbonDayLabel(at)} · ` : ""}
           {lisbonTime(at)}

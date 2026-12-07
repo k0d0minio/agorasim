@@ -6,8 +6,10 @@ import { db, blogPostDrafts } from "@/db";
 import { locales, t, type Locale } from "@/i18n/config";
 import { requireAdmin } from "@/lib/admin-auth";
 import { blogStatusMeta, formatDate } from "@/lib/admin-format";
+import { StatusTone } from "@/lib/admin-status";
 import { readingMinutes } from "@/lib/blog-format";
 import { AdminShell } from "@/components/admin/admin-shell";
+import { SectionHeading } from "@/components/admin/section-heading";
 import { PublishBlogPostButton } from "@/components/admin/blog-row-actions";
 import { BlogPostForm } from "@/components/admin/blog-post-form";
 import { Badge } from "@/components/ui/badge";
@@ -80,7 +82,7 @@ export default async function AdminBlogPostPage({
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge variant={status.variant}>{status.label}</Badge>
+            <Badge className={StatusTone[status.tone]}>{status.label}</Badge>
             {row.tags.map((tag) => (
               <Badge key={tag} variant="outline">
                 {tag}
@@ -131,7 +133,7 @@ export default async function AdminBlogPostPage({
       </div>
 
       <div className="border-t pt-6">
-        <h2 className="mb-1 font-heading text-lg font-semibold">Título e resumo</h2>
+        <SectionHeading className="mb-1">Título e resumo</SectionHeading>
         <p className="mb-4 text-sm text-muted-foreground">
           O texto do artigo vem escrito e revisto, e não se edita aqui. O que pode corrigir
           é o que atrai o leitor: o título e as duas linhas por baixo dele.

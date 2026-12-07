@@ -19,7 +19,7 @@ export default async function AdminAccountPage() {
 
   return (
     <AdminShell>
-      <div className="flex max-w-3xl flex-col gap-6">
+      <div className="flex flex-col gap-6">
         <Card>
           <CardHeader>
             <CardTitle className="flex flex-wrap items-center gap-2">

@@ -19,7 +19,7 @@ export default async function NewQuotePage() {
 
   return (
     <AdminShell>
-      <Card className="mx-auto max-w-2xl">
+      <Card>
         <CardHeader>
           <CardTitle>Novo orçamento</CardTitle>
           <CardDescription>

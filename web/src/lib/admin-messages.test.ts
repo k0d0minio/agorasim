@@ -106,6 +106,12 @@ describe("messageBadge", () => {
     expect(messageBadgeMeta.sending.label).toBe("A enviar");
     expect(messageBadgeMeta.unconfirmed.label).toBe("Por confirmar");
   });
+
+  it("gives each of the four badges its own tone", () => {
+    const tones = Object.values(messageBadgeMeta).map((meta) => meta.tone);
+    expect(tones).toHaveLength(4);
+    expect(new Set(tones).size).toBe(4);
+  });
 });
 
 describe("needsAttention", () => {

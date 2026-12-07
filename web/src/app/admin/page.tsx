@@ -2,6 +2,8 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { ContentStatus, FeatureRequestStatus } from "@/db/schema";
 import { AdminShell } from "@/components/admin/admin-shell";
+import { SectionHeading } from "@/components/admin/section-heading";
+import { StatusTone } from "@/lib/admin-status";
 import { InDevLegend, InDevMarker } from "@/components/admin/in-dev-marker";
 import { requireAdmin } from "@/lib/admin-auth";
 import { requestStatusParam } from "@/lib/admin-format";
@@ -76,9 +78,7 @@ export default async function AdminDashboardPage() {
               { label: "Amanhã", rows: departures.tomorrow },
             ].map((day) => (
               <div key={day.label} className="flex flex-col gap-1.5">
-                <h2 className="font-heading text-sm font-semibold text-muted-foreground uppercase tracking-wide">
-                  {day.label}
-                </h2>
+                <SectionHeading>{day.label}</SectionHeading>
                 {day.rows.length === 0 ? (
                   <p className="text-sm text-muted-foreground">Nenhuma partida.</p>
                 ) : (
@@ -96,12 +96,7 @@ export default async function AdminDashboardPage() {
         ) : null}
 
         <section aria-labelledby="atencao" className="flex flex-col gap-3">
-          <h2
-            id="atencao"
-            className="font-heading text-sm font-semibold text-muted-foreground uppercase tracking-wide"
-          >
-            Precisa de atenção
-          </h2>
+          <SectionHeading id="atencao">Precisa de atenção</SectionHeading>
           {attention.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nada por tratar.</p>
           ) : (
@@ -123,7 +118,7 @@ export default async function AdminDashboardPage() {
 
         {summary ? (
           <section>
-            <h2 className="sr-only">Resumo</h2>
+            <SectionHeading className="sr-only">Resumo</SectionHeading>
             {/*
               The two counts the team acts on first stay links: each opens the
               Sales board on its own stage (`?fase=`), so it matches the column.
@@ -148,9 +143,7 @@ export default async function AdminDashboardPage() {
         ) : null}
 
         <section className="flex flex-col gap-4">
-          <h2 className="font-heading text-sm font-semibold text-muted-foreground uppercase tracking-wide">
-            Áreas
-          </h2>
+          <SectionHeading>Áreas</SectionHeading>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {adminAreas(viewer.role).map(({ href, icon: Icon, label, description, dev }) => (
               <Link
@@ -195,7 +188,7 @@ function DepartureRow({ row }: { row: HomeRow }) {
       {row.tour ? <span className="text-sm text-muted-foreground">{row.tour}</span> : null}
       {row.people ? <span className="text-sm text-muted-foreground">{row.people}</span> : null}
       <span className="text-sm text-muted-foreground">{row.car}</span>
-      <Badge variant={row.badge.variant}>{row.badge.label}</Badge>
+      <Badge className={StatusTone[row.badge.tone]}>{row.badge.label}</Badge>
     </>
   );
   return row.href ? (

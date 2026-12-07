@@ -1,6 +1,7 @@
 import { requireOwner } from "@/lib/admin-auth";
 import { listAdminUsers } from "@/lib/admin-users";
-import { adminRoleMeta, formatDate, formatDateTime } from "@/lib/admin-format";
+import { accountStatusMeta, adminRoleMeta, formatDate, formatDateTime } from "@/lib/admin-format";
+import { StatusTone } from "@/lib/admin-status";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { InviteUserForm } from "@/components/admin/invite-user-form";
 import { UserRowActions } from "@/components/admin/user-row-actions";
@@ -55,9 +56,13 @@ export default async function AdminUsersPage() {
                     <p className="min-w-0 flex-1 truncate font-medium">{user.name}</p>
                     <Badge variant={role.variant}>{role.label}</Badge>
                     {user.disabledAt ? (
-                      <Badge variant="outline">Desativada</Badge>
+                      <Badge className={StatusTone[accountStatusMeta.disabled.tone]}>
+                        {accountStatusMeta.disabled.label}
+                      </Badge>
                     ) : (
-                      <Badge variant="secondary">Ativa</Badge>
+                      <Badge className={StatusTone[accountStatusMeta.active.tone]}>
+                        {accountStatusMeta.active.label}
+                      </Badge>
                     )}
                   </div>
                   <a
@@ -124,9 +129,13 @@ export default async function AdminUsersPage() {
                         </TableCell>
                         <TableCell>
                           {user.disabledAt ? (
-                            <Badge variant="outline">Desativada</Badge>
+                            <Badge className={StatusTone[accountStatusMeta.disabled.tone]}>
+                              {accountStatusMeta.disabled.label}
+                            </Badge>
                           ) : (
-                            <Badge variant="secondary">Ativa</Badge>
+                            <Badge className={StatusTone[accountStatusMeta.active.tone]}>
+                              {accountStatusMeta.active.label}
+                            </Badge>
                           )}
                         </TableCell>
                         <TableCell className="text-right">

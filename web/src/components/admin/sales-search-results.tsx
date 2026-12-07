@@ -3,6 +3,7 @@ import { Clock, Search } from "lucide-react";
 import type { AuditLogRow } from "@/lib/audit";
 import type { CatalogueEntry } from "@/lib/experience-catalogue";
 import { formatRelativeTime, requestStatusMeta } from "@/lib/admin-format";
+import { StatusTone } from "@/lib/admin-status";
 import type { SalesRecord } from "@/lib/sales";
 import { Badge } from "@/components/ui/badge";
 import { ExperienceNames, RecordIcons } from "@/components/admin/experience-icons";
@@ -69,7 +70,7 @@ export function SalesSearchResults({
                       </p>
                     ) : null}
                   </div>
-                  <Badge variant={status.variant}>{status.label}</Badge>
+                  <Badge className={StatusTone[status.tone]}>{status.label}</Badge>
                 </div>
 
                 {contact ? (

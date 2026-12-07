@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AlertTriangle, ChevronLeft, ChevronRight } from "lucide-react";
 
 import { AdminShell } from "@/components/admin/admin-shell";
+import { SectionHeading } from "@/components/admin/section-heading";
 import { InvoiceMarkForm } from "@/components/admin/invoice-mark-form";
 import { buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -55,9 +56,8 @@ export default async function InvoicingPage({
 
   return (
     <AdminShell>
-      <div className="mx-auto flex max-w-3xl flex-col gap-6">
+      <div className="flex flex-col gap-6">
         <header className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold">Para faturar</h1>
           <p className="text-sm text-muted-foreground">
             Cada pagamento precisa de uma fatura na data do pagamento, e cada reembolso de uma
             nota de crédito. Emita o documento no seu programa e marque a linha com o número.
@@ -69,10 +69,10 @@ export default async function InvoicingPage({
             aria-labelledby="em-atraso"
             className="flex flex-col gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950/30"
           >
-            <h2 id="em-atraso" className="flex items-center gap-2 font-semibold">
+            <SectionHeading id="em-atraso" className="flex items-center gap-2">
               <AlertTriangle className="size-4" />
               Em atraso ({list.overdue.length})
-            </h2>
+            </SectionHeading>
             <p className="text-sm text-muted-foreground">
               Linhas de dias passados sem fatura marcada, a mais antiga primeiro.
             </p>
@@ -82,10 +82,10 @@ export default async function InvoicingPage({
 
         <section aria-labelledby="dia" className="flex flex-col gap-3">
           <div className="flex flex-wrap items-end justify-between gap-3">
-            <h2 id="dia" className="font-semibold">
+            <SectionHeading id="dia">
               {formatDay(day, "pt")}
               {day === today ? " · hoje" : ""}
-            </h2>
+            </SectionHeading>
             <div className="flex items-center gap-2">
               <Link
                 href={`/admin/sales/faturar?dia=${addDays(day, -1)}`}

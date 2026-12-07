@@ -22,6 +22,7 @@ import { mailtoHref, whatsAppHref, type ContactContext } from "@/lib/contact-tem
 import { catalogueIndex, listCatalogue } from "@/lib/experience-catalogue";
 import { toTelHref, toWhatsAppNumber } from "@/lib/phone";
 import { paymentCommissionLabel, requestStatusMeta } from "@/lib/admin-format";
+import { StatusTone } from "@/lib/admin-status";
 import { awaitsLinkPayment, bookingRef } from "@/lib/bookings";
 import { formatAdminPrice } from "@/lib/money";
 import { canMarkNoShow } from "@/lib/booking-no-show";
@@ -502,7 +503,7 @@ export default async function AdminLeadPage({
               <div>
                 <dt className="text-muted-foreground">Fase</dt>
                 <dd>
-                  <Badge variant={requestStatusMeta[record.status].variant}>
+                  <Badge className={StatusTone[requestStatusMeta[record.status].tone]}>
                     {requestStatusMeta[record.status].label}
                   </Badge>
                 </dd>
@@ -614,10 +615,14 @@ export default async function AdminLeadPage({
                     <span className="font-mono">{bookingRef(booking.id)}</span>
                     {/* Read against the clock: a lapsed checkout reads
                         "Expirada" at once, not "Pagamento pendente" (JAM-291). */}
-                    <Badge variant={bookingDisplayMeta[bookingDisplayStatus(booking)].variant}>
+                    <Badge
+                      className={StatusTone[bookingDisplayMeta[bookingDisplayStatus(booking)].tone]}
+                    >
                       {bookingDisplayMeta[bookingDisplayStatus(booking)].label}
                     </Badge>
-                    {booking.noShowAt ? <Badge variant="outline">Faltou</Badge> : null}
+                    {booking.noShowAt ? (
+                      <Badge className={StatusTone.warning}>Faltou</Badge>
+                    ) : null}
                     <span aria-hidden>·</span>
                     <span>
                       {formatDate(booking.date)} ·{" "}

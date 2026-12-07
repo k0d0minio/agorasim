@@ -14,6 +14,7 @@ import type {
 } from "@/db/schema";
 import type { AuditAction } from "@/lib/audit";
 import type { badgeVariants } from "@/components/ui/badge";
+import type { StatusTone } from "@/lib/admin-status";
 import { ratePercentLabel } from "@/lib/commission";
 import { formatAdminPrice } from "@/lib/money";
 
@@ -67,30 +68,30 @@ type BadgeVariant = VariantProps<typeof badgeVariants>["variant"];
  */
 export const requestStatusMeta: Record<
   RequestStatus,
-  { label: string; variant: BadgeVariant; hint: string }
+  { label: string; tone: StatusTone; hint: string }
 > = {
   new: {
     label: "Novo",
-    variant: "default",
+    tone: "warning",
     hint: "Sem resposta — ainda ninguém respondeu",
   },
   contacted: {
     label: "Contactado",
-    variant: "secondary",
+    tone: "info",
     hint: "À espera da resposta do cliente",
   },
-  quoted: { label: "Orçamentado", variant: "secondary", hint: "Orçamento enviado" },
+  quoted: { label: "Orçamentado", tone: "info", hint: "Orçamento enviado" },
   // JAM-693: a booking that is not paid is not a new request. Its own column,
   // so "Novo" is only the people nobody has answered yet.
   awaiting_payment: {
     label: "Pendente",
-    variant: "secondary",
+    tone: "warning",
     hint: "Reserva feita, à espera do pagamento",
   },
-  booked: { label: "Reservado", variant: "outline", hint: "Confirmado" },
+  booked: { label: "Reservado", tone: "success", hint: "Confirmado" },
   archived: {
     label: "Arquivado",
-    variant: "outline",
+    tone: "neutral",
     hint: "Fechado, ou deixou de responder",
   },
 };
@@ -130,13 +131,13 @@ export function requestStatusFromParam(value: string | undefined): RequestStatus
  */
 export const bookingStatusMeta: Record<
   BookingStatus,
-  { label: string; variant: BadgeVariant }
+  { label: string; tone: StatusTone }
 > = {
-  pending: { label: "Pagamento pendente", variant: "secondary" },
-  confirmed: { label: "Paga", variant: "default" },
-  cancelled: { label: "Cancelada", variant: "outline" },
-  expired: { label: "Expirada", variant: "outline" },
-  refunded: { label: "Reembolsada", variant: "destructive" },
+  pending: { label: "Pagamento pendente", tone: "warning" },
+  confirmed: { label: "Paga", tone: "success" },
+  cancelled: { label: "Cancelada", tone: "neutral" },
+  expired: { label: "Expirada", tone: "neutral" },
+  refunded: { label: "Reembolsada", tone: "info" },
 };
 
 /**
@@ -154,10 +155,10 @@ export type BookingDisplayStatus = BookingStatus | "checkout";
 
 export const bookingDisplayMeta: Record<
   BookingDisplayStatus,
-  { label: string; variant: BadgeVariant }
+  { label: string; tone: StatusTone }
 > = {
   ...bookingStatusMeta,
-  checkout: { label: "A aguardar pagamento", variant: "secondary" },
+  checkout: { label: "A aguardar pagamento", tone: "warning" },
 };
 
 export function bookingDisplayStatus(
@@ -181,14 +182,14 @@ export function bookingDisplayStatus(
  */
 export const quoteStatusMeta: Record<
   QuoteStatus | "superseded",
-  { label: string; variant: BadgeVariant }
+  { label: string; tone: StatusTone }
 > = {
-  draft: { label: "Rascunho", variant: "secondary" },
-  sent: { label: "Enviado", variant: "default" },
-  deposit_paid: { label: "Sinal pago", variant: "default" },
-  paid: { label: "Pago", variant: "default" },
-  cancelled: { label: "Cancelado", variant: "outline" },
-  superseded: { label: "Substituído", variant: "outline" },
+  draft: { label: "Rascunho", tone: "neutral" },
+  sent: { label: "Enviado", tone: "warning" },
+  deposit_paid: { label: "Sinal pago", tone: "info" },
+  paid: { label: "Pago", tone: "success" },
+  cancelled: { label: "Cancelado", tone: "neutral" },
+  superseded: { label: "Substituído", tone: "neutral" },
 };
 
 /** The two instalments of a quote, by name. */
@@ -201,24 +202,24 @@ export const quotePaymentKindLabel: Record<QuotePaymentKind, string> = {
 /** Where one instalment is. */
 export const quotePaymentStatusMeta: Record<
   QuotePaymentStatus,
-  { label: string; variant: BadgeVariant }
+  { label: string; tone: StatusTone }
 > = {
-  pending: { label: "Por pagar", variant: "secondary" },
-  issued: { label: "Link de pagamento enviado", variant: "secondary" },
-  paid: { label: "Pago", variant: "default" },
-  refunded: { label: "Reembolsado", variant: "destructive" },
-  cancelled: { label: "Anulado", variant: "outline" },
+  pending: { label: "Por pagar", tone: "warning" },
+  issued: { label: "Link de pagamento enviado", tone: "warning" },
+  paid: { label: "Pago", tone: "success" },
+  refunded: { label: "Reembolsado", tone: "info" },
+  cancelled: { label: "Anulado", tone: "neutral" },
 };
 
 export const featureRequestStatusMeta: Record<
   FeatureRequestStatus,
-  { label: string; variant: BadgeVariant }
+  { label: string; tone: StatusTone }
 > = {
-  new: { label: "Nova", variant: "default" },
-  planned: { label: "Planeada", variant: "secondary" },
-  in_progress: { label: "Em curso", variant: "secondary" },
-  completed: { label: "Concluída", variant: "outline" },
-  declined: { label: "Recusada", variant: "outline" },
+  new: { label: "Nova", tone: "warning" },
+  planned: { label: "Planeada", tone: "info" },
+  in_progress: { label: "Em curso", tone: "info" },
+  completed: { label: "Concluída", tone: "success" },
+  declined: { label: "Recusada", tone: "neutral" },
 };
 
 export const FEATURE_REQUEST_STATUSES = Object.keys(
@@ -259,6 +260,12 @@ export const adminRoleMeta: Record<
 
 /** Roles in picker order — read off the meta record, so it cannot fall behind. */
 export const ADMIN_ROLES = Object.keys(adminRoleMeta) as AdminRole[];
+
+/** Whether a team account can sign in. */
+export const accountStatusMeta: Record<"active" | "disabled", { label: string; tone: StatusTone }> = {
+  active: { label: "Ativa", tone: "success" },
+  disabled: { label: "Desativada", tone: "neutral" },
+};
 
 /**
  * Plain-language labels for audit actions, read as "{who} {label}, {when}".
@@ -393,26 +400,26 @@ export const EXPERIENCE_KINDS = Object.keys(experienceKindMeta) as ExperienceKin
  */
 export const blogStatusMeta: Record<
   ContentStatus,
-  { label: string; variant: BadgeVariant; hint: string }
+  { label: string; tone: StatusTone; hint: string }
 > = {
   draft: {
     label: "Rascunho",
-    variant: "secondary",
+    tone: "neutral",
     hint: "Escrito e à sua espera — ninguém o vê no site",
   },
   in_review: {
     label: "Em revisão",
-    variant: "secondary",
+    tone: "info",
     hint: "A ser revisto antes de lhe chegar",
   },
   approved: {
     label: "Aprovado",
-    variant: "secondary",
+    tone: "warning",
     hint: "Revisto e pronto a publicar",
   },
   published: {
     label: "Publicado",
-    variant: "default",
+    tone: "success",
     hint: "No site, em português e em inglês",
   },
 };
