@@ -5,7 +5,13 @@ import type { AuditLogRow } from "@/lib/audit";
 import type { CatalogueEntry } from "@/lib/experience-catalogue";
 import { manualBookingPrefill } from "@/lib/manual-booking";
 import { groupByStage, type SalesRecord } from "@/lib/sales";
-import { formatRelativeTime, requestStatusMeta } from "@/lib/admin-format";
+import {
+  bookingDisplayMeta,
+  bookingStatusMeta,
+  formatRelativeTime,
+  requestStatusMeta,
+} from "@/lib/admin-format";
+import { statusToneClass } from "@/lib/admin-status";
 import { formatReminderTime } from "@/lib/payment-reminder";
 import { Badge } from "@/components/ui/badge";
 import { RecordIcons, ExperienceNames } from "@/components/admin/experience-icons";
@@ -174,12 +180,18 @@ export function SalesBoard({
                     (JAM-292). None of the last two holds a seat.
                   */}
                   {record.payment === "In checkout" ? (
-                    <Badge variant="secondary">A aguardar pagamento</Badge>
+                    <Badge className={statusToneClass[bookingDisplayMeta.checkout.tone]}>
+                      {bookingDisplayMeta.checkout.label}
+                    </Badge>
                   ) : null}
                   {record.payment === "Awaiting payment" ? (
-                    <Badge variant="secondary">Pagamento pendente</Badge>
+                    <Badge className={statusToneClass[bookingStatusMeta.pending.tone]}>
+                      {bookingStatusMeta.pending.label}
+                    </Badge>
                   ) : null}
-                  {record.payment === "Unpaid" ? <Badge variant="outline">Não paga</Badge> : null}
+                  {record.payment === "Unpaid" ? (
+                    <Badge className={statusToneClass.warning}>Não paga</Badge>
+                  ) : null}
                   {record.partySize ? (
                     <span className="text-muted-foreground">
                       {record.partySize} {record.partySize === 1 ? "pessoa" : "pessoas"}

@@ -244,10 +244,13 @@ function MobileBottomNav({
 export function AdminShell({
   children,
   action,
+  width = "narrow",
 }: {
   children: React.ReactNode;
   /** The page's one primary action, e.g. "Add" on the catalogue. */
   action?: React.ReactNode;
+  /** Narrow is centred at `max-w-3xl`; wide fills the content area. */
+  width?: "narrow" | "wide";
 }) {
   const pathname = usePathname();
   const viewer = useAdminViewer();
@@ -302,7 +305,7 @@ export function AdminShell({
 
         {/* Bottom toolbar height + safe area, so content never hides behind it. */}
         <main className="flex-1 p-4 pb-[calc(4.5rem+env(safe-area-inset-bottom))] sm:p-6 md:pb-6">
-          {children}
+          <div className={cn(width === "narrow" && "mx-auto max-w-3xl")}>{children}</div>
         </main>
       </div>
 

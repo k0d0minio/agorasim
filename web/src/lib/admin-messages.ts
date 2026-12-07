@@ -8,12 +8,8 @@
  * list is cut into Lisbon days. Nothing here switches a message on or off: the
  * page is policy-only, and a message that should stop is a code change.
  */
-import type { VariantProps } from "class-variance-authority";
-
 import type { MessageKind, MessageRecipient, MessageStatus } from "@/db/schema";
-import type { badgeVariants } from "@/components/ui/badge";
-
-type BadgeVariant = VariantProps<typeof badgeVariants>["variant"];
+import type { StatusTone } from "@/lib/admin-status";
 
 /** How far back the page looks — the list and the per-kind counts alike. */
 export const MESSAGE_WINDOW_DAYS = 30;
@@ -139,11 +135,11 @@ export const MESSAGE_CARDS: readonly MessageCard[] = [
  */
 export type MessageBadge = "sent" | "failed" | "sending" | "unconfirmed";
 
-export const messageBadgeMeta: Record<MessageBadge, { label: string; variant: BadgeVariant }> = {
-  sent: { label: "Enviada", variant: "secondary" },
-  failed: { label: "Falhou", variant: "destructive" },
-  sending: { label: "A enviar", variant: "outline" },
-  unconfirmed: { label: "Por confirmar", variant: "destructive" },
+export const messageBadgeMeta: Record<MessageBadge, { label: string; tone: StatusTone }> = {
+  sent: { label: "Enviada", tone: "info" },
+  failed: { label: "Falhou", tone: "danger" },
+  sending: { label: "A enviar", tone: "neutral" },
+  unconfirmed: { label: "Por confirmar", tone: "warning" },
 };
 
 /** The fields of a log row this module reads. */

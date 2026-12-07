@@ -1,4 +1,5 @@
 import { AdminShell } from "@/components/admin/admin-shell";
+import { SectionHeading } from "@/components/admin/section-heading";
 import { requireAdmin } from "@/lib/admin-auth";
 import {
   COMMISSION_CATEGORY_LABELS,
@@ -26,9 +27,8 @@ export default async function CommissionsPage() {
 
   return (
     <AdminShell>
-      <div className="mx-auto flex max-w-3xl flex-col gap-6">
+      <div className="flex flex-col gap-6">
         <header className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold">Comissões</h1>
           <p className="text-sm text-muted-foreground">
             A comissão da plataforma em cada pagamento por Stripe: 4% nos passeios (mínimo 10 €,
             máximo 50 €) e 6% nos casamentos e eventos. Os valores são os que a Stripe cobrou. Como
@@ -41,9 +41,7 @@ export default async function CommissionsPage() {
           aria-labelledby="total"
           className="flex flex-col gap-2 rounded-xl border bg-background p-4"
         >
-          <h2 id="total" className="font-semibold">
-            Total
-          </h2>
+          <SectionHeading id="total">Total</SectionHeading>
           <Totals sums={report.total} />
           {report.withoutFee > 0 ? (
             <p className="text-xs text-muted-foreground">
@@ -67,7 +65,7 @@ export default async function CommissionsPage() {
                 className="flex flex-col gap-3 rounded-xl border bg-background p-4"
               >
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h2 className="font-semibold first-letter:uppercase">{month.label}</h2>
+                  <SectionHeading className="first-letter:uppercase">{month.label}</SectionHeading>
                   <p className="font-semibold">{formatAdminPrice(month.total.netCents)}</p>
                 </div>
                 <table className="w-full text-sm">

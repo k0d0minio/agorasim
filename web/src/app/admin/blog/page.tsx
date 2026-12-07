@@ -6,6 +6,7 @@ import { db, blogPostDrafts } from "@/db";
 import { t } from "@/i18n/config";
 import { requireAdmin } from "@/lib/admin-auth";
 import { blogStatusMeta, formatDate, formatRelativeTime } from "@/lib/admin-format";
+import { statusToneClass } from "@/lib/admin-status";
 import { readingMinutes } from "@/lib/blog-format";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { PublishBlogPostButton } from "@/components/admin/blog-row-actions";
@@ -104,7 +105,7 @@ export default async function AdminBlogPage() {
                     >
                       {t(row.title, "pt")}
                     </Link>
-                    <Badge variant={status.variant}>{status.label}</Badge>
+                    <Badge className={statusToneClass[status.tone]}>{status.label}</Badge>
                   </div>
                   <p className="text-sm text-muted-foreground">{t(row.excerpt, "pt")}</p>
                   <p className="mt-1 font-mono text-xs text-muted-foreground">

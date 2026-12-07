@@ -12,6 +12,7 @@ import {
 } from "@/db";
 import type { ContentStatus, FeatureRequestStatus } from "@/db/schema";
 import { AdminShell } from "@/components/admin/admin-shell";
+import { SectionHeading } from "@/components/admin/section-heading";
 import { InDevLegend, InDevMarker } from "@/components/admin/in-dev-marker";
 import { requireAdmin } from "@/lib/admin-auth";
 import { requestStatusParam } from "@/lib/admin-format";
@@ -108,7 +109,7 @@ export default async function AdminDashboardPage() {
     <AdminShell>
       <div className="flex flex-col gap-8">
         <section>
-          <h2 className="sr-only">Resumo</h2>
+          <SectionHeading className="sr-only">Resumo</SectionHeading>
           <div className="grid gap-4 sm:grid-cols-2">
             {QUICK_ACCESS.map((stat) => (
               <Link
@@ -147,9 +148,7 @@ export default async function AdminDashboardPage() {
         </section>
 
         <section className="flex flex-col gap-4">
-          <h2 className="font-heading text-sm font-semibold text-muted-foreground uppercase tracking-wide">
-            Áreas
-          </h2>
+          <SectionHeading>Áreas</SectionHeading>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {adminAreas(viewer.role).map(({ href, icon: Icon, label, cardTitle, description, dev }) => (
               <Link

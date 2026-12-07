@@ -23,6 +23,7 @@ import {
   quotePaymentStatusMeta,
   quoteStatusMeta,
 } from "@/lib/admin-format";
+import { statusToneClass } from "@/lib/admin-status";
 import { VEHICLE_CLASSES, type VehicleClass } from "@/lib/fleet";
 import {
   TOUR_HOLD_SLOT_LABELS,
@@ -289,8 +290,10 @@ function QuoteEntry({
     >
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
         <span className="font-mono">{quote.ref}</span>
-        <Badge variant={status.variant}>{status.label}</Badge>
-        {quote.balanceUnpaid ? <Badge variant="destructive">Saldo por pagar</Badge> : null}
+        <Badge className={statusToneClass[status.tone]}>{status.label}</Badge>
+        {quote.balanceUnpaid ? (
+          <Badge className={statusToneClass.warning}>Saldo por pagar</Badge>
+        ) : null}
         <span aria-hidden>·</span>
         <span>{quote.eventDateLabel}</span>
       </div>
@@ -356,7 +359,7 @@ function QuoteEntry({
               {payment.dueDateLabel ? (
                 <span className="text-muted-foreground">até {payment.dueDateLabel}</span>
               ) : null}
-              <Badge variant={meta.variant}>{meta.label}</Badge>
+              <Badge className={statusToneClass[meta.tone]}>{meta.label}</Badge>
               {payment.refundedAmountCents > 0 && payment.status !== "refunded" ? (
                 <span className="text-muted-foreground">
                   reembolsado {money(payment.refundedAmountCents)}

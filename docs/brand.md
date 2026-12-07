@@ -69,6 +69,12 @@ brand colour of the site comes from them. The shadcn names stay the main API: a 
 | `--input` | `oklch(0.62 0.025 70)` | Field border |
 | `--chart-2` to `--chart-5` | browns and greens | Burnt orange, Terracotta, Dusty lavender, Ink muted |
 | `--destructive` | `oklch(0.53 0.19 27)` | `oklch(0.49 0.19 27)`: darker, so its text passes on the light fills. A destructive notice or button never sits on Warm sand |
+| `--success`, `--success-foreground` | new | `oklch(0.93 0.018 204.1)` (Teal tint `#DBECED`), Deep teal. The success status badge |
+| `--warning`, `--warning-foreground` | new | `oklch(0.94 0.03 70.8)` (Orange wash `#F8E8D6`), Orange text. The warning status badge |
+| `--info`, `--info-foreground` | new | `oklch(0.93 0.03 295.5)` (Lavender wash `#E9E4FA`), `oklch(0.45 0.12 295.5)` (Lavender text `#5C4490`). The info status badge |
+
+The admin status badges (`web/src/lib/admin-status.ts`) use these three pairs. Danger uses
+`--destructive` on `bg-destructive/10`. Neutral uses `--muted` and `--muted-foreground`.
 
 The brand tokens. They go in `:root`, with a `--color-brand-*` alias in `@theme inline`, so
 Tailwind makes `bg-brand-terracotta` and the others. Only the brand components and the story
@@ -118,6 +124,11 @@ WCAG 2.x ratios. Body text needs 4.5:1. A field border needs 3:1.
 | Destructive on `bg-destructive/10`, on Off-white / on Paper | 4.86 / 5.40 | pass: a destructive notice or button |
 | Destructive on `bg-destructive/13` (the button hover), on Off-white | 4.61 | pass |
 | Destructive on `bg-destructive/10`, on Warm sand | 4.19 | **fail: never on Warm sand** |
+| Status badge success: `--success-foreground` on `--success`, on Off-white / on Paper | 7.99 / 7.99 | pass: the fill is opaque |
+| Status badge warning: `--warning-foreground` on `--warning`, on Off-white / on Paper | 4.99 / 4.99 | pass: the fill is opaque |
+| Status badge info: `--info-foreground` on `--info`, on Off-white / on Paper | 6.31 / 6.31 | pass: the fill is opaque |
+| Status badge danger: Destructive on `bg-destructive/10`, on Off-white / on Paper | 4.86 / 5.40 | pass |
+| Status badge neutral: Ink muted on `--muted` (Warm sand), on Off-white / on Paper | 5.37 / 5.37 | pass: the fill is opaque |
 | Off-white on Email teal dark | 10.71 | pass: the team email banner |
 | Ink / Deep teal on Email teal tint | 12.93 / 7.99 | pass: the email callout |
 | Burnt orange on Off-white | 2.26 | **fail: never text** |

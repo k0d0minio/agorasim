@@ -131,7 +131,7 @@ export default async function AdminSalesPage({
   const countLabel = `${totalEnquiries} ${totalEnquiries === 1 ? "pedido" : "pedidos"}`;
 
   return (
-    <AdminShell>
+    <AdminShell width="wide">
       {/*
         Lead lookup — "where is that couple's enquiry?". No query shows the
         board; any query searches every lead, reaching past the per-stage cap.
