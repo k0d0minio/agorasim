@@ -301,7 +301,7 @@ export function AdminShell({
         </header>
 
         {/* Bottom toolbar height + safe area, so content never hides behind it. */}
-        <main className="flex-1 p-4 pb-[calc(4.5rem+env(safe-area-inset-bottom))] sm:p-6 md:pb-6">
+        <main className="flex-1 overflow-x-clip p-4pb-[calc(4.5rem+env(safe-area-inset-bottom))] sm:p-6 md:pb-6">
           {children}
         </main>
       </div>

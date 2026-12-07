@@ -3,6 +3,8 @@ import { requireAdmin } from "@/lib/admin-auth";
 import {
   COMMISSION_CATEGORY_LABELS,
   COMMISSION_CATEGORY_ORDER,
+  type CommissionCategory,
+  type CommissionMonth,
   type CommissionSums,
 } from "@/lib/commission-report";
 import { readCommissionReport } from "@/lib/commission-report-read";
@@ -70,7 +72,29 @@ export default async function CommissionsPage() {
                   <h2 className="font-semibold first-letter:uppercase">{month.label}</h2>
                   <p className="font-semibold">{formatAdminPrice(month.total.netCents)}</p>
                 </div>
-                <table className="w-full text-sm">
+                <div className="flex flex-col gap-3 sm:hidden">
+                  {shownCategories(month).map((category) => {
+                    const sums = month.byCategory[category];
+                    return (
+                      <section key={category} className="border-t pt-2 text-sm">
+                        <h3 className="font-medium">{COMMISSION_CATEGORY_LABELS[category]}</h3>
+                        <dl className="mt-1 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
+                          <dt className="text-muted-foreground">Pagamentos</dt>
+                          <dd className="text-right tabular-nums">{sums.count}</dd>
+                          <dt className="text-muted-foreground">Comissão</dt>
+                          <dd className="text-right tabular-nums">
+                            {formatAdminPrice(sums.feeCents)}
+                          </dd>
+                          <dt className="text-muted-foreground">Devolvida no mês</dt>
+                          <dd className="text-right tabular-nums">
+                            {refundedLabel(sums.refundedFeeCents)}
+                          </dd>
+                        </dl>
+                      </section>
+                    );
+                  })}
+                </div>
+                <table className="hidden w-full text-sm sm:table">
                   <caption className="sr-only">Comissões de {month.label}, por tipo</caption>
                   <thead>
                     <tr className="text-left text-xs text-muted-foreground">
@@ -89,11 +113,7 @@ export default async function CommissionsPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {COMMISSION_CATEGORY_ORDER.filter(
-                      (category) =>
-                        month.byCategory[category].count > 0 ||
-                        month.byCategory[category].refundedFeeCents > 0,
-                    ).map((category) => {
+                    {shownCategories(month).map((category) => {
                       const sums = month.byCategory[category];
                       return (
                         <tr key={category} className="border-t">
@@ -105,9 +125,7 @@ export default async function CommissionsPage() {
                             {formatAdminPrice(sums.feeCents)}
                           </td>
                           <td className="py-1.5 text-right tabular-nums">
-                            {sums.refundedFeeCents > 0
-                              ? `−${formatAdminPrice(sums.refundedFeeCents)}`
-                              : "—"}
+                            {refundedLabel(sums.refundedFeeCents)}
                           </td>
                         </tr>
                       );
@@ -141,10 +159,23 @@ function Totals({ sums }: { sums: CommissionSums }) {
       <dd className="tabular-nums">{formatAdminPrice(sums.feeCents)}</dd>
       <dt className="text-muted-foreground">Devolvida em reembolsos</dt>
       <dd className="tabular-nums">
-        {sums.refundedFeeCents > 0 ? `−${formatAdminPrice(sums.refundedFeeCents)}` : "—"}
+        {refundedLabel(sums.refundedFeeCents)}
       </dd>
       <dt className="font-medium">Comissão líquida</dt>
       <dd className="font-semibold tabular-nums">{formatAdminPrice(sums.netCents)}</dd>
     </dl>
   );
+}
+
+/** The categories a month shows: any with a payment or a refunded fee. */
+function shownCategories(month: CommissionMonth): CommissionCategory[] {
+  return COMMISSION_CATEGORY_ORDER.filter(
+    (category) =>
+      month.byCategory[category].count > 0 || month.byCategory[category].refundedFeeCents > 0,
+  );
+}
+
+/** A refunded fee as shown: "—" when nothing was refunded. */
+function refundedLabel(cents: number): string {
+  return cents > 0 ? `−${formatAdminPrice(cents)}` : "—";
 }

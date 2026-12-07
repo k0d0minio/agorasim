@@ -94,7 +94,11 @@ export function LeadEditForm({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form action={formAction} className="flex flex-col gap-5" noValidate>
+        <form
+          action={formAction}
+          className="flex flex-col gap-5 [&_:is(input,select,textarea)]:scroll-mb-20"
+          noValidate
+        >
           <input type="hidden" name="id" value={lead.id} />
 
           <div className="grid gap-5 sm:grid-cols-2">

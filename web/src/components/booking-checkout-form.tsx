@@ -590,7 +590,7 @@ export function BookingCheckoutForm({
          * why every call in `saveCheckoutDraft` swallows its own failure.
          */
         onSubmit={(event) => saveCheckoutDraft(draftFromFormData(new FormData(event.currentTarget)))}
-        className="grid gap-8 lg:grid-cols-[1fr_360px] lg:items-start"
+        className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start"
       >
         <input type="hidden" name="locale" value={locale} />
         <BookingSourceFields />
@@ -1171,7 +1171,7 @@ function PaymentStep({
   );
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[1fr_360px] lg:items-start">
+    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
       <Card className="lg:sticky lg:top-24 lg:order-last">
         <CardContent className="space-y-4 p-5">
           <p className="font-heading text-lg font-semibold">{t(c.summary, l)}</p>
