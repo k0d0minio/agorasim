@@ -80,7 +80,7 @@ describe("the seats FAQ", () => {
 /**
  * "A que horas parte a experiência Óbidos e Aldeias Medievais?" gives the
  * hour Diogo named on 27/11 (JAM-694): 11:00 for the morning. The live row is
- * written by `drizzle/0049_obidos_faq_departure_time.sql`; the fallback is
+ * written by `drizzle/0053_obidos_faq_morning_only.sql`; the fallback is
  * what renders when the table cannot be read. Both carry one answer, and it
  * names the hour `content/logistics.ts` gives the departure.
  */
@@ -98,7 +98,7 @@ describe("the Óbidos departure-time FAQ", () => {
 
   it("is the answer the migration writes into the live row", () => {
     const sql = readFileSync(
-      fileURLToPath(new URL("../../drizzle/0049_obidos_faq_departure_time.sql", import.meta.url)),
+      fileURLToPath(new URL("../../drizzle/0053_obidos_faq_morning_only.sql", import.meta.url)),
       "utf8",
     );
     expect(sql).toContain(JSON.stringify({ pt: obidos!.pt, en: obidos!.en }));

@@ -9,7 +9,12 @@ import { departureShortTime } from "@/content/logistics";
 import { tourRequestContent } from "@/content/tour-request";
 import type { PublicMonth, PublicSlot } from "@/lib/availability";
 import { todayKey } from "@/lib/date-keys";
-import { slotFitsParty, type SeatingMode, type VehicleCounts } from "@/lib/fleet";
+import {
+  slotFitsParty,
+  tourRunsDeparture,
+  type SeatingMode,
+  type VehicleCounts,
+} from "@/lib/fleet";
 import { applyOnlineNotice, monthPair, summaryLine } from "@/lib/public-calendar";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -73,6 +78,7 @@ import { Label } from "@/components/ui/label";
  */
 export function departureUsable(
   slot: {
+    slot?: string;
     driversLeft: number;
     vehiclesLeft: VehicleCounts;
     openSeats?: Readonly<Record<string, number>>;
@@ -81,6 +87,9 @@ export function departureUsable(
   partySize?: number,
   mode?: SeatingMode,
 ): boolean {
+  if (experienceSlug && slot.slot !== undefined && !tourRunsDeparture(experienceSlug, slot.slot)) {
+    return false;
+  }
   if (!experienceSlug || !partySize) {
     const carFree =
       slot.driversLeft >= 1 && Object.values(slot.vehiclesLeft).some((free) => free > 0);
@@ -541,7 +550,10 @@ export function BookingDatePicker({
         <div className="flex flex-col gap-2">
           {slotHeading ? <p className="text-sm font-medium">{slotHeading}</p> : null}
           <div className="flex flex-wrap gap-2" role="group" aria-label={slotHeading}>
-            {(byDate.get(selected)?.slots ?? []).map((slot) => {
+            {(byDate.get(selected)?.slots ?? [])
+              // A departure the tour does not run is not a chip at all.
+              .filter((slot) => !experienceSlug || tourRunsDeparture(experienceSlug, slot.slot))
+              .map((slot) => {
               const usable = slotUsable(slot);
               const active = selectedSlot === slot.slot;
               const label =
