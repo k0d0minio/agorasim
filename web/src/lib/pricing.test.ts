@@ -144,10 +144,10 @@ describe("private countryside tour", () => {
 });
 
 describe("Óbidos & medieval villages", () => {
-  it("needs two adults for a public departure", () => {
+  it("takes one adult on a public departure (Diogo, 13/11)", () => {
     expect(
       priceBooking({ tour: obidos, addOns: [], mode: "public", party: party(1) }),
-    ).toMatchObject({ ok: false, reason: "min-adults", min: 2 });
+    ).toMatchObject({ ok: true, totalCents: 10000 });
 
     expect(
       priceBooking({ tour: obidos, addOns: [], mode: "public", party: party(2) }),
@@ -404,6 +404,25 @@ describe("refusals", () => {
         party: party(2),
       }),
     ).toMatchObject({ ok: false, reason: "unpriced", slug: "mystery" });
+  });
+
+  it("refuses fewer adults than a departure's own minimum", () => {
+    const pairsOnly: ExperiencePricing = {
+      type: "tour",
+      public: {
+        tiers: [{ minAdults: 1, maxAdults: 12, perAdultCents: 1000 }],
+        childCents: 500,
+        minAdults: 2,
+      },
+    };
+    expect(
+      priceBooking({
+        tour: { slug: "pairs", pricing: pairsOnly },
+        addOns: [],
+        mode: "public",
+        party: party(1),
+      }),
+    ).toMatchObject({ ok: false, reason: "min-adults", min: 2 });
   });
 
   it("refuses a mode the tour is not sold in", () => {

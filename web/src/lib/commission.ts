@@ -134,3 +134,24 @@ export function commissionOn(kind: CommissionKind, basisCents: number): Commissi
 
   return { kind, basisCents, rateBps, feeCents, bound };
 }
+
+/**
+ * The rate one payment's commission was taken at, in basis points.
+ *
+ * The rate recorded on the payment when its Stripe session was opened, where
+ * there is one — that is what Stripe actually charged. A payment with none
+ * (taken while Connect was unconfigured, or before the column existed) falls
+ * back to the agreement's rate for its kind: 4% on a tour quote, 6% on a
+ * wedding or an event (JAM-699).
+ */
+export function paymentRateBps(kind: CommissionKind, recordedRateBps: number | null): number {
+  return recordedRateBps ?? COMMISSION_RATES[kind].rateBps;
+}
+
+/** A rate in basis points as the admin reads it: `400` → "4%", `450` → "4,5%". */
+export function ratePercentLabel(rateBps: number): string {
+  const percent = new Intl.NumberFormat("pt-PT", { maximumFractionDigits: 2 }).format(
+    rateBps / 100,
+  );
+  return `${percent}%`;
+}

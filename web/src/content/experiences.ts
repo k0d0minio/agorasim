@@ -282,10 +282,10 @@ export const experiences: Experience[] = [
     pricing: {
       type: "tour",
       public: {
-        // Public departures need at least two adults.
-        tiers: [{ minAdults: 2, maxAdults: 12, perAdultCents: 10000 }],
+        // One adult can join an open departure (Diogo, 13/11: "the minimum
+        // can be 1 person", JAM-699).
+        tiers: [{ minAdults: 1, maxAdults: 12, perAdultCents: 10000 }],
         childCents: 4000,
-        minAdults: 2,
       },
       private: {
         tiers: [

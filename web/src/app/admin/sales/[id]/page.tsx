@@ -18,7 +18,7 @@ import { listAuditForEntity } from "@/lib/audit";
 import { mailtoHref, whatsAppHref, type ContactContext } from "@/lib/contact-templates";
 import { catalogueIndex, listCatalogue } from "@/lib/experience-catalogue";
 import { toTelHref, toWhatsAppNumber } from "@/lib/phone";
-import { requestStatusMeta } from "@/lib/admin-format";
+import { paymentCommissionLabel, requestStatusMeta } from "@/lib/admin-format";
 import { awaitsLinkPayment, bookingRef } from "@/lib/bookings";
 import { formatAdminPrice } from "@/lib/money";
 import { canMarkNoShow } from "@/lib/booking-no-show";
@@ -74,7 +74,8 @@ import {
 import { LeadEditForm, type CatalogueOption } from "@/components/admin/lead-edit-form";
 import { LeadManualBooking } from "@/components/admin/lead-manual-booking";
 import { LeadQuoteCard, type QuoteCardItem } from "@/components/admin/lead-quote-card";
-import { isQuotedKind, tourHoldOf } from "@/lib/tour-quote";
+import { commissionKindOf, isQuotedKind, tourHoldOf } from "@/lib/tour-quote";
+import { paymentRateBps } from "@/lib/commission";
 import { tourCarVerdict } from "@/lib/tour-quote-hold";
 import { ArchiveLeadButton, LogContactButton } from "@/components/admin/lead-quick-actions";
 import { MarketingConsent, Received } from "@/components/admin/record-meta";
@@ -191,6 +192,11 @@ export default async function AdminLeadPage({
         kind: payment.kind,
         amountCents: payment.amountCents,
         refundedAmountCents: payment.refundedAmountCents,
+        commissionLabel: paymentCommissionLabel({
+          amountCents: payment.amountCents,
+          feeCents: payment.applicationFeeCents,
+          rateBps: paymentRateBps(commissionKindOf(quote), payment.commissionRateBps),
+        }),
         dueDateLabel: payment.dueDate ? formatDay(payment.dueDate, "pt") : null,
         status: payment.status,
         refundableCents,

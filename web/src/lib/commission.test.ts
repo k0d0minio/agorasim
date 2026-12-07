@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { COMMISSION_RATES, commissionOn } from "@/lib/commission";
+import {
+  COMMISSION_RATES,
+  commissionOn,
+  paymentRateBps,
+  ratePercentLabel,
+} from "@/lib/commission";
 
 /**
  * The Commission & Payments Agreement, made executable.
@@ -164,5 +169,17 @@ describe("arithmetic", () => {
 
   it("keeps the basis it was asked about, for the audit row", () => {
     expect(commissionOn("tour", euros(900)).basisCents).toBe(euros(900));
+  });
+});
+
+describe("the rate a refund dialog names (JAM-699)", () => {
+  it("names 4% on a tour quote and 6% on a wedding or an event", () => {
+    expect(ratePercentLabel(paymentRateBps("tour", null))).toBe("4%");
+    expect(ratePercentLabel(paymentRateBps("event", null))).toBe("6%");
+  });
+
+  it("prefers the rate recorded on the payment", () => {
+    expect(ratePercentLabel(paymentRateBps("event", 400))).toBe("4%");
+    expect(ratePercentLabel(paymentRateBps("tour", 450))).toBe("4,5%");
   });
 });
