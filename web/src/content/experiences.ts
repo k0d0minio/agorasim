@@ -162,7 +162,7 @@ export const experiences: Experience[] = [
         // Per adult, cheaper once the group fills a second car.
         tiers: [
           { minAdults: 1, maxAdults: 3, perAdultCents: 6200 },
-          { minAdults: 4, maxAdults: 12, perAdultCents: 5800 },
+          { minAdults: 4, maxAdults: 14, perAdultCents: 5800 },
         ],
         childCents: 3500,
       },
@@ -179,6 +179,8 @@ export const experiences: Experience[] = [
           { minAdults: 10, maxAdults: 10, groupCents: 60000 },
           { minAdults: 11, maxAdults: 11, groupCents: 65000 },
           { minAdults: 12, maxAdults: 12, groupCents: 70000 },
+          { minAdults: 13, maxAdults: 13, groupCents: 75000 },
+          { minAdults: 14, maxAdults: 14, groupCents: 80000 },
         ],
         childCents: 3000,
         allowsAddOns: true,
@@ -284,13 +286,13 @@ export const experiences: Experience[] = [
       public: {
         // One adult can join an open departure (Diogo, 13/11: "the minimum
         // can be 1 person", JAM-699).
-        tiers: [{ minAdults: 1, maxAdults: 12, perAdultCents: 10000 }],
+        tiers: [{ minAdults: 1, maxAdults: 14, perAdultCents: 10000 }],
         childCents: 4000,
       },
       private: {
         tiers: [
           { minAdults: 1, maxAdults: 3, groupCents: 36000 },
-          { minAdults: 4, maxAdults: 12, perAdultCents: 11000 },
+          { minAdults: 4, maxAdults: 14, perAdultCents: 11000 },
         ],
         childCents: 4000,
       },

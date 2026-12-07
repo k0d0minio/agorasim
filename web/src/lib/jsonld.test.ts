@@ -71,9 +71,9 @@ describe("experienceJsonLd offers", () => {
     expect(experienceJsonLd(bySlug("rural-saloia"), "pt").offers).toEqual({
       "@type": "AggregateOffer",
       priceCurrency: "EUR",
-      // €58 a head at the top per-person tier … €700 for twelve adults private.
+      // €58 a head at the top per-person tier … €800 for fourteen adults private.
       lowPrice: 58,
-      highPrice: 700,
+      highPrice: 800,
       availability: "https://schema.org/InStock",
       url: `${site.domain}/pt/reservar`,
     });
