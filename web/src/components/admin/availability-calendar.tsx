@@ -71,7 +71,6 @@ import { Label } from "@/components/ui/label";
 import {
   Sheet,
   SheetContent,
-  SheetDescription,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
@@ -289,14 +288,15 @@ function slotSentence(slot: SlotAvailability): string {
 /**
  * The one word a future day shows — the first that applies: "Fechado" (both
  * departures closed), "Evento" (a deposit-paid event holds the day), "Cheio"
- * (no departure left on sale has room), or "N pax".
+ * (no departure left on sale has room), or "N pax" — nothing when nobody is
+ * coming, so an empty day is just its number.
  */
-function dayWord(day: CalendarDay, pax: number): string {
+function dayWord(day: CalendarDay, pax: number): string | null {
   if (day.slots.every((slot) => slot.blocked)) return "Fechado";
   if (day.slots.some((slot) => slot.heldByEvent)) return "Evento";
   const onSale = day.slots.filter((slot) => !slot.past && !slot.blocked);
   if (onSale.every((slot) => !slot.hasRoom)) return "Cheio";
-  return `${pax} pax`;
+  return pax > 0 ? `${pax} pax` : null;
 }
 
 /** A departure as the panel reads it: open unless closed, and its roster. */
@@ -961,13 +961,9 @@ function SelectionSheet({
   const childOpen = asking !== null || bookingSlot !== null;
   const booked = useCallback(() => onDone(""), [onDone]);
 
+  // The title only: each departure's drivers-and-cars line is under its own
+  // heading in the sheet, and said once.
   const title = day ? day.longLabel : stretchWords(stretch, days.length);
-  const description = day
-    ? day.slots
-        .filter((slot) => !slot.past)
-        .map(slotSentence)
-        .join(" · ")
-    : undefined;
 
   const pick = (slot: SlotAvailability) => {
     const departure = slot.slot === "afternoon" ? "afternoon" : "morning";
@@ -1016,12 +1012,7 @@ function SelectionSheet({
           className="sticky top-[calc(4.5rem+env(safe-area-inset-top))] flex max-h-[calc(100dvh-6rem)] flex-col gap-4 overflow-y-auto rounded-xl border bg-card p-4"
         >
           <div className="flex items-start gap-2">
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <SectionHeading>{title}</SectionHeading>
-              {description ? (
-                <p className="text-sm text-muted-foreground">{description}</p>
-              ) : null}
-            </div>
+            <SectionHeading className="min-w-0 flex-1">{title}</SectionHeading>
             <Button
               type="button"
               variant="ghost"
@@ -1048,11 +1039,12 @@ function SelectionSheet({
             // Not modal: a tap on the calendar picks the stretch's other end
             // rather than closing the sheet.
             onInteractOutside={(event) => event.preventDefault()}
+            // No description: the sheet's first lines are the departures.
+            aria-describedby={undefined}
             className="gap-4 rounded-t-2xl data-[side=bottom]:max-h-[60dvh] p-4 pb-[max(env(safe-area-inset-bottom),1rem)]"
           >
             <SheetHeader className="p-0 pr-10">
               <SheetTitle>{title}</SheetTitle>
-              {description ? <SheetDescription>{description}</SheetDescription> : null}
             </SheetHeader>
             {body}
           </SheetContent>
@@ -1346,7 +1338,7 @@ function DayCell({
       aria-label={
         past
           ? `${day.longLabel} — já passou`
-          : `${day.longLabel} — ${marks.join(", ")}. ${day.slots.map(slotSentence).join(", ")}`
+          : `${day.longLabel} — ${marks.length > 0 ? `${marks.join(", ")}. ` : ""}${day.slots.map(slotSentence).join(", ")}`
       }
       className={cn(
         // 44px floor in both directions on a phone; beside the side panel the
@@ -1372,7 +1364,9 @@ function DayCell({
       </span>
       {past ? null : (
         <span aria-hidden className="flex flex-col items-center text-[10px] leading-tight">
-          <span className={cn(word.endsWith(" pax") && "text-muted-foreground")}>{word}</span>
+          {word ? (
+            <span className={cn(word.endsWith(" pax") && "text-muted-foreground")}>{word}</span>
+          ) : null}
           {half ? <span className="text-muted-foreground">½ fechado</span> : null}
           {oneDriver ? <span className="text-muted-foreground">1 condutor</span> : null}
         </span>
