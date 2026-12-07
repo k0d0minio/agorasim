@@ -137,7 +137,7 @@ export default async function AdminExperiencesPage() {
               </div>
 
               {id ? (
-                <div className="flex shrink-0 items-center gap-1">
+                <div className="flex shrink-0 flex-wrap items-center gap-1">
                   <MoveExperienceButtons
                     id={id}
                     name={name}

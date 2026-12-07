@@ -65,7 +65,7 @@ export default async function AdminLayout({
       // The scroll padding keeps a focused or anchored element from being
       // scrolled underneath the sticky header or the bottom toolbar
       // (WCAG 2.4.11 Focus Not Obscured).
-      className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} scroll-pt-[calc(3.5rem+env(safe-area-inset-top))] scroll-pb-[calc(5rem+env(safe-area-inset-bottom))]`}
+      className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} scroll-pt-[calc(3.5rem+env(safe-area-inset-top))] scroll-pb-[calc(8.5rem+env(safe-area-inset-bottom))] md:scroll-pb-[calc(5rem+env(safe-area-inset-bottom))]`}
     >
       {/* dvh, not vh/screen: classic vh is the *largest* mobile viewport and
           overflows behind browser chrome when the URL bar is showing. */}

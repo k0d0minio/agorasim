@@ -70,7 +70,36 @@ export default async function CommissionsPage() {
                   <h2 className="font-semibold first-letter:uppercase">{month.label}</h2>
                   <p className="font-semibold">{formatAdminPrice(month.total.netCents)}</p>
                 </div>
-                <table className="w-full text-sm">
+                {/* Phone: one stacked block per category; the table from sm up. */}
+                <div className="flex flex-col text-sm sm:hidden">
+                  {COMMISSION_CATEGORY_ORDER.filter(
+                    (category) =>
+                      month.byCategory[category].count > 0 ||
+                      month.byCategory[category].refundedFeeCents > 0,
+                  ).map((category) => {
+                    const sums = month.byCategory[category];
+                    return (
+                      <div key={category} className="flex flex-col gap-1 border-t py-1.5">
+                        <h3>{COMMISSION_CATEGORY_LABELS[category]}</h3>
+                        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+                          <dt className="text-xs text-muted-foreground">Pagamentos</dt>
+                          <dd className="text-right tabular-nums">{sums.count}</dd>
+                          <dt className="text-xs text-muted-foreground">Comissão</dt>
+                          <dd className="text-right tabular-nums">
+                            {formatAdminPrice(sums.feeCents)}
+                          </dd>
+                          <dt className="text-xs text-muted-foreground">Devolvida no mês</dt>
+                          <dd className="text-right tabular-nums">
+                            {sums.refundedFeeCents > 0
+                              ? `−${formatAdminPrice(sums.refundedFeeCents)}`
+                              : "—"}
+                          </dd>
+                        </dl>
+                      </div>
+                    );
+                  })}
+                </div>
+                <table className="hidden w-full text-sm sm:table">
                   <caption className="sr-only">Comissões de {month.label}, por tipo</caption>
                   <thead>
                     <tr className="text-left text-xs text-muted-foreground">
