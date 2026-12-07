@@ -75,7 +75,7 @@ export default async function AdminExperiencesPage() {
           <p className="font-semibold text-accent-foreground">A mostrar o catálogo de origem</p>
           <p className="text-accent-foreground/80">
             A base de dados ainda não tem experiências, por isso o site está a mostrar o
-            texto que veio com o código. O catálogo ainda não foi criado nesta instalação —
+            texto que veio com o código. As experiências ainda não foram criadas nesta instalação —
             avise o Jamie e estas entradas passam a ser editáveis aqui.
           </p>
         </div>
@@ -120,8 +120,8 @@ export default async function AdminExperiencesPage() {
                 <p className="mt-0.5 text-sm text-muted-foreground">
                   {t(entry.tagline, "pt")}
                 </p>
-                <p className="mt-1 font-mono text-xs text-muted-foreground">
-                  /{entry.slug} · {t(entry.duration, "pt")}
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {t(entry.duration, "pt")}
                 </p>
                 <p className="mt-1 text-xs">
                   {pricingSummary ? (

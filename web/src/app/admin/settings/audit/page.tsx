@@ -4,7 +4,7 @@ import { count } from "drizzle-orm";
 import { db, auditLog } from "@/db";
 import { requireOwner } from "@/lib/admin-auth";
 import { listAuditLog } from "@/lib/audit";
-import { auditActionLabel, formatDateTime } from "@/lib/admin-format";
+import { auditActionLabel, auditDetails, formatDateTime } from "@/lib/admin-format";
 import { lastPage, pageSlice, readPageParam } from "@/lib/admin-pagination";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { AdminPagination } from "@/components/admin/pagination";
@@ -17,8 +17,8 @@ export const dynamic = "force-dynamic";
 /**
  * The full audit trail. Owner-only.
  *
- * Entries are rendered from the stored `before`/`after` JSON as-is. Those
- * payloads are written by `lib/audit.ts` and are redacted of guest identifiers
+ * Entries are rendered from the stored `before`/`after` JSON, each field
+ * through its Portuguese label (`auditDetails`). Those payloads are written by `lib/audit.ts` and are redacted of guest identifiers
  * at write time — the log is not a back door into data the erasure screen just
  * removed.
  */
@@ -64,39 +64,47 @@ export default async function AdminAuditPage({
       </div>
 
       <Card className="divide-y p-0">
-        {rows.map((row) => (
-          <div key={row.id} className="flex flex-col gap-1 px-4 py-3">
-            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm">
-              <span className="font-medium">
-                {/* A null actor means the retention cron, not an unknown person. */}
-                {row.actorName ?? "Tarefa automática"}
-              </span>
-              <span className="text-muted-foreground">{auditActionLabel(row.action)}</span>
-              <span className="ml-auto whitespace-nowrap text-xs text-muted-foreground">
-                {formatDateTime(row.createdAt)}
-              </span>
+        {rows.map((row) => {
+          const details = [
+            { title: "Antes", fields: auditDetails(row.before) },
+            { title: "Depois", fields: auditDetails(row.after) },
+          ].filter((part) => part.fields.length > 0);
+          return (
+            <div key={row.id} className="flex flex-col gap-1 px-4 py-3">
+              {/* One sentence: who, what, when. A null actor means a
+                  scheduled job, not an unknown person. */}
+              <p className="text-sm">
+                <span className="font-medium">{row.actorName ?? "Tarefa automática"}</span>{" "}
+                {auditActionLabel(row.action)},{" "}
+                <time dateTime={row.createdAt.toISOString()}>
+                  {formatDateTime(row.createdAt)}
+                </time>
+                .
+              </p>
+
+              {details.length > 0 ? (
+                <details className="text-xs text-muted-foreground">
+                  <summary className="flex min-h-11 cursor-pointer touch-manipulation items-center">
+                    Ver detalhes
+                  </summary>
+                  {details.map((part) => (
+                    <div key={part.title} className="mt-1">
+                      <p className="font-medium">{part.title}</p>
+                      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
+                        {part.fields.map((field, index) => (
+                          <div key={index} className="contents">
+                            <dt>{field.label}</dt>
+                            <dd className="break-words">{field.value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                  ))}
+                </details>
+              ) : null}
             </div>
-
-            <p className="text-xs text-muted-foreground">
-              {row.entityType}
-              {row.entityId ? ` · ${row.entityId}` : ""}
-              {row.ipAddress ? ` · ${row.ipAddress}` : ""}
-            </p>
-
-            {row.before || row.after ? (
-              /* A JSON dump is 1.4.10's excepted 2-D content: it scrolls in
-                 its own box, never the page — and is focusable so a keyboard
-                 can scroll it too. 12px is the floor, not 11 (spec §3 F2). */
-              <pre
-                tabIndex={0}
-                aria-label="Alteração registada, em JSON"
-                className="mt-1 overflow-x-auto rounded-lg bg-muted/50 px-3 py-2 text-xs leading-relaxed text-muted-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-              >
-                {JSON.stringify({ before: row.before, after: row.after }, null, 2)}
-              </pre>
-            ) : null}
-          </div>
-        ))}
+          );
+        })}
       </Card>
 
       <AdminPagination

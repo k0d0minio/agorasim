@@ -98,7 +98,7 @@ export default async function AdminDashboardPage() {
     },
     { label: "Publicados", value: String(publishedCount), hint: "Já publicado no site" },
     {
-      label: "Sugestões em aberto",
+      label: "Ideias em aberto",
       value: String(tally(features, OPEN_FEATURE)),
       hint: "Na lista de melhorias",
     },
@@ -151,7 +151,7 @@ export default async function AdminDashboardPage() {
             Áreas
           </h2>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {adminAreas(viewer.role).map(({ href, icon: Icon, label, cardTitle, description, dev }) => (
+            {adminAreas(viewer.role).map(({ href, icon: Icon, label, description, dev }) => (
               <Link
                 key={href}
                 href={href}
@@ -170,7 +170,7 @@ export default async function AdminDashboardPage() {
                       {dev && <InDevMarker className="mt-3" />}
                     </div>
                     <CardTitle className="mt-2 flex items-center gap-1">
-                      {cardTitle ?? label}
+                      {label}
                       <ArrowRight className="size-4 -translate-x-1 opacity-0 transition-all group-hover/section:translate-x-0 group-hover/section:opacity-100" />
                     </CardTitle>
                     <CardDescription>{description}</CardDescription>

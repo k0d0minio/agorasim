@@ -126,6 +126,8 @@ export default async function InvoicingPage({
 }
 
 function EntryList({ entries, showDay = false }: { entries: MarkedEntry[]; showDay?: boolean }) {
+  // The placeholders' year, from the server clock.
+  const year = new Date().getFullYear();
   return (
     <ul className="flex flex-col gap-3">
       {entries.map((entry) => {
@@ -164,6 +166,7 @@ function EntryList({ entries, showDay = false }: { entries: MarkedEntry[]; showD
               entryKey={entry.key}
               documentNumber={entry.documentNumber}
               isRefund={isRefund}
+              year={year}
             />
           </li>
         );

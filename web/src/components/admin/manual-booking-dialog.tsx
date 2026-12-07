@@ -473,7 +473,7 @@ function ManualBookingForm({
                plainly, with the screen that fixes it named — as in the move
                picker, which meets the same wall. */
             <p className="text-sm text-muted-foreground">
-              Não há nenhuma partida aberta nos próximos meses. Abra dias no calendário e
+              Não há nenhuma partida aberta nos próximos meses. Abra dias na Agenda e
               volte aqui.
             </p>
           ) : (

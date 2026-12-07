@@ -141,9 +141,6 @@ export function ExperienceImageField({
               <Trash2 className="size-4" />
               Remover
             </Button>
-            <span className="min-w-0 flex-1 truncate text-right font-mono text-xs text-muted-foreground">
-              {value}
-            </span>
           </div>
         </div>
       ) : (
