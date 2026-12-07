@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ChevronDown, TriangleAlert } from "lucide-react";
 import type { StatusUpdateState } from "@/app/admin/actions";
 import { cn } from "@/lib/utils";
-import { statusToneClass, type StatusTone } from "@/lib/admin-status";
+import { StatusTone } from "@/lib/admin-status";
 import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
@@ -88,7 +88,7 @@ export function StatusMenu<T extends string>({
             isPending && "opacity-70",
           )}
         >
-          <Badge className={statusToneClass[current.tone]}>{current.label}</Badge>
+          <Badge className={StatusTone[current.tone]}>{current.label}</Badge>
           <ChevronDown className="size-3.5 text-muted-foreground" aria-hidden />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">

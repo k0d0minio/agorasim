@@ -1,7 +1,7 @@
 import { requireOwner } from "@/lib/admin-auth";
 import { listAdminUsers } from "@/lib/admin-users";
 import { accountStatusMeta, adminRoleMeta, formatDate, formatDateTime } from "@/lib/admin-format";
-import { statusToneClass } from "@/lib/admin-status";
+import { StatusTone } from "@/lib/admin-status";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { InviteUserForm } from "@/components/admin/invite-user-form";
 import { UserRowActions } from "@/components/admin/user-row-actions";
@@ -28,11 +28,6 @@ export const dynamic = "force-dynamic";
  * minimum plus the sidebar simply does not exist below that, and the old
  * `overflow-x-auto` answer was a two-dimensional scroll on a 390px phone.
  */
-function AccountStatusBadge({ disabled }: { disabled: boolean }) {
-  const status = accountStatusMeta[disabled ? "disabled" : "active"];
-  return <Badge className={statusToneClass[status.tone]}>{status.label}</Badge>;
-}
-
 export default async function AdminUsersPage() {
   await requireOwner();
   const users = await listAdminUsers();
@@ -60,7 +55,15 @@ export default async function AdminUsersPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="min-w-0 flex-1 truncate font-medium">{user.name}</p>
                     <Badge variant={role.variant}>{role.label}</Badge>
-                    <AccountStatusBadge disabled={Boolean(user.disabledAt)} />
+                    {user.disabledAt ? (
+                      <Badge className={StatusTone[accountStatusMeta.disabled.tone]}>
+                        {accountStatusMeta.disabled.label}
+                      </Badge>
+                    ) : (
+                      <Badge className={StatusTone[accountStatusMeta.active.tone]}>
+                        {accountStatusMeta.active.label}
+                      </Badge>
+                    )}
                   </div>
                   <a
                     href={`mailto:${user.email}`}
@@ -125,7 +128,15 @@ export default async function AdminUsersPage() {
                           {formatDateTime(user.lastLoginAt)}
                         </TableCell>
                         <TableCell>
-                          <AccountStatusBadge disabled={Boolean(user.disabledAt)} />
+                          {user.disabledAt ? (
+                            <Badge className={StatusTone[accountStatusMeta.disabled.tone]}>
+                              {accountStatusMeta.disabled.label}
+                            </Badge>
+                          ) : (
+                            <Badge className={StatusTone[accountStatusMeta.active.tone]}>
+                              {accountStatusMeta.active.label}
+                            </Badge>
+                          )}
                         </TableCell>
                         <TableCell className="text-right">
                           <div className="flex justify-end">

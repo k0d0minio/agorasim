@@ -4,12 +4,12 @@ import { AdminShell } from "@/components/admin/admin-shell";
 import { requireAdmin } from "@/lib/admin-auth";
 import { AdminInDevBanner } from "@/components/admin/in-dev-banner";
 import { previewSocialPosts } from "@/lib/admin-preview";
-import { statusToneClass, type StatusTone } from "@/lib/admin-status";
+import { StatusTone } from "@/lib/admin-status";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
-const statusTone: Record<"Scheduled" | "Needs approval" | "Posted", StatusTone> = {
+const statusVariant: Record<"Scheduled" | "Needs approval" | "Posted", StatusTone> = {
   Scheduled: "info",
   "Needs approval": "warning",
   Posted: "success",
@@ -71,7 +71,7 @@ export default async function AdminSocialPage() {
                   )}
                   {post.platform}
                 </span>
-                <Badge className={statusToneClass[statusTone[post.status]]}>{post.status}</Badge>
+                <Badge className={StatusTone[statusVariant[post.status]]}>{post.status}</Badge>
               </div>
               <p className="text-sm leading-relaxed text-foreground/90">{post.caption}</p>
               <div className="flex items-center justify-between gap-2 border-t pt-3">

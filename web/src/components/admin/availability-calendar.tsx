@@ -18,7 +18,7 @@ import type { DaySlots, SlotAvailability } from "@/lib/availability";
 import type { BookingStatus, EnquiryKind } from "@/db/schema";
 import type { DayBlock } from "@/lib/form-schemas";
 import { bookingDisplayMeta, enquiryKindMeta } from "@/lib/admin-format";
-import { statusToneClass } from "@/lib/admin-status";
+import { StatusTone } from "@/lib/admin-status";
 import {
   CLASS_SEATS,
   carChoices,
@@ -424,7 +424,7 @@ function DayEvents({
             <span aria-hidden>·</span>
             <span className="text-sm text-muted-foreground">{event.hold ?? "Dia inteiro"}</span>
             {bookingCount > 0 && !event.hold ? (
-              <Badge className={statusToneClass.danger}>
+              <Badge className={StatusTone.danger}>
                 Conflito: {bookingCount} {bookingCount === 1 ? "reserva" : "reservas"} neste dia
               </Badge>
             ) : null}
@@ -613,7 +613,7 @@ function BookingRow({
       {booking.name ? (
         <span className="font-mono text-xs text-muted-foreground">{booking.ref}</span>
       ) : null}
-      <Badge className={statusToneClass[meta.tone]}>{meta.label}</Badge>
+      <Badge className={StatusTone[meta.tone]}>{meta.label}</Badge>
       <span className="text-sm text-muted-foreground">{experience}</span>
       <span aria-hidden>·</span>
       <span className="text-sm text-muted-foreground">{party}</span>

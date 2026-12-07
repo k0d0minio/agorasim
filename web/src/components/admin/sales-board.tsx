@@ -11,7 +11,7 @@ import {
   formatRelativeTime,
   requestStatusMeta,
 } from "@/lib/admin-format";
-import { statusToneClass } from "@/lib/admin-status";
+import { StatusTone } from "@/lib/admin-status";
 import { formatReminderTime } from "@/lib/payment-reminder";
 import { Badge } from "@/components/ui/badge";
 import { RecordIcons, ExperienceNames } from "@/components/admin/experience-icons";
@@ -180,17 +180,17 @@ export function SalesBoard({
                     (JAM-292). None of the last two holds a seat.
                   */}
                   {record.payment === "In checkout" ? (
-                    <Badge className={statusToneClass[bookingDisplayMeta.checkout.tone]}>
+                    <Badge className={StatusTone[bookingDisplayMeta.checkout.tone]}>
                       {bookingDisplayMeta.checkout.label}
                     </Badge>
                   ) : null}
                   {record.payment === "Awaiting payment" ? (
-                    <Badge className={statusToneClass[bookingStatusMeta.pending.tone]}>
+                    <Badge className={StatusTone[bookingStatusMeta.pending.tone]}>
                       {bookingStatusMeta.pending.label}
                     </Badge>
                   ) : null}
                   {record.payment === "Unpaid" ? (
-                    <Badge className={statusToneClass.warning}>Não paga</Badge>
+                    <Badge className={StatusTone.warning}>Não paga</Badge>
                   ) : null}
                   {record.partySize ? (
                     <span className="text-muted-foreground">

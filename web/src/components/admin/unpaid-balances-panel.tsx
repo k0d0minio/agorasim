@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { statusToneClass } from "@/lib/admin-status";
+import { StatusTone } from "@/lib/admin-status";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 /** One unpaid balance as the panel shows it — plain data, formatted on the server. */
@@ -90,7 +90,7 @@ function UnpaidBalanceList({ items }: { items: UnpaidBalanceItem[] }) {
             ) : (
               <span className="font-medium">{item.couple}</span>
             )}
-            <Badge className={statusToneClass.warning}>{item.whenLabel}</Badge>
+            <Badge className={StatusTone.warning}>{item.whenLabel}</Badge>
           </div>
           <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground">
             <span>{item.eventDateLabel}</span>

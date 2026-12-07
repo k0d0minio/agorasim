@@ -18,7 +18,7 @@ import {
   messageWindowStart,
   sentCountsByKind,
 } from "@/lib/admin-messages";
-import { statusToneClass } from "@/lib/admin-status";
+import { StatusTone } from "@/lib/admin-status";
 import { bookingRef } from "@/lib/bookings";
 import { recentMessages, type LoggedMessage } from "@/lib/message-log";
 import { enquiryRef } from "@/lib/sales";
@@ -168,7 +168,7 @@ function MessageRow({
         </p>
       </div>
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
-        <Badge className={statusToneClass[badge.tone]}>{badge.label}</Badge>
+        <Badge className={StatusTone[badge.tone]}>{badge.label}</Badge>
         <time dateTime={at.toISOString()} className="tabular-nums">
           {withDay ? `${lisbonDayLabel(at)} · ` : ""}
           {lisbonTime(at)}

@@ -6,7 +6,7 @@ import { db, blogPostDrafts } from "@/db";
 import { locales, t, type Locale } from "@/i18n/config";
 import { requireAdmin } from "@/lib/admin-auth";
 import { blogStatusMeta, formatDate } from "@/lib/admin-format";
-import { statusToneClass } from "@/lib/admin-status";
+import { StatusTone } from "@/lib/admin-status";
 import { readingMinutes } from "@/lib/blog-format";
 import { href } from "@/lib/routes";
 import { AdminShell } from "@/components/admin/admin-shell";
@@ -83,7 +83,7 @@ export default async function AdminBlogPostPage({
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge className={statusToneClass[status.tone]}>{status.label}</Badge>
+            <Badge className={StatusTone[status.tone]}>{status.label}</Badge>
             {row.tags.map((tag) => (
               <Badge key={tag} variant="outline">
                 {tag}
