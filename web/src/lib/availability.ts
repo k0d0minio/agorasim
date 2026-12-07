@@ -79,6 +79,7 @@ import {
   noVehicles,
   poolsCarry,
   remainingVehicles,
+  tourRunsDeparture,
   type OpenCar,
   type SeatingMode,
   type VehicleClass,
@@ -563,6 +564,10 @@ export function fitsParty(
   // `onSale` already carries the audience — a blocked or too-soon departure is
   // off sale to a guest and on sale to the team.
   if (!slot.onSale || slot.heldByEvent || slot.heldByTour) {
+    return { ok: false, reason: "unavailable" };
+  }
+  // A departure this tour does not run (`tourRunsDeparture` in `lib/fleet.ts`).
+  if (!tourRunsDeparture(experienceSlug, slot.slot)) {
     return { ok: false, reason: "unavailable" };
   }
   if (mode === "public" && !assignment.secondCar) {

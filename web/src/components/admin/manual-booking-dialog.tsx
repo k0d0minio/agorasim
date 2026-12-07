@@ -8,6 +8,7 @@ import {
   createManualBooking,
   type ManualBookingActionState,
 } from "@/app/admin/calendar/actions";
+import { tourRunsDeparture } from "@/lib/fleet";
 import type { ManualBookingPrefill } from "@/lib/manual-booking";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -345,10 +346,26 @@ function ManualBookingForm({
   const slotsForDay = useMemo(
     () =>
       departure.kind === "pick"
-        ? (departure.days.find((day) => day.date === date)?.slots ?? [])
+        ? (departure.days.find((day) => day.date === date)?.slots ?? []).filter((entry) =>
+            tourRunsDeparture(experience, entry.slot),
+          )
         : [],
-    [departure, date],
+    [departure, date, experience],
   );
+  // The departures the chosen tour runs (`tourRunsDeparture`): Óbidos leaves in
+  // the morning only. A departure the tour does not run is not offered, and a
+  // chosen one is let go when the tour changes.
+  const fixedSlots =
+    departure.kind === "fixed"
+      ? departure.openSlots.filter((choice) => tourRunsDeparture(experience, choice))
+      : [];
+  const offered: string[] =
+    departure.kind === "fixed" ? fixedSlots : slotsForDay.map((entry) => entry.slot);
+  const chosenSlot = offered.includes(slot)
+    ? slot
+    : departure.kind === "fixed"
+      ? (fixedSlots[0] ?? "")
+      : "";
 
   // Closing on success is derived, as everywhere in this admin: once `ok`
   // lands the booking exists and the sheet has nothing left to say — refresh
@@ -376,7 +393,7 @@ function ManualBookingForm({
   // true from the first render; on the board's it guards the two states the
   // action would otherwise have to refuse with an error nobody asked for — a
   // day picked with no departure yet, and a calendar with nothing open at all.
-  const armed = Boolean(date && slot);
+  const armed = Boolean(date && chosenSlot);
 
   if (state.ok && state.warning) {
     return (
@@ -437,10 +454,10 @@ function ManualBookingForm({
               <div role="group" aria-label="Partida" className="flex flex-col gap-1.5">
                 <span className="text-sm font-medium">Partida</span>
                 <div className="flex gap-2">
-                  {departure.openSlots.map((choice) => (
+                  {fixedSlots.map((choice) => (
                     <Choice
                       key={choice}
-                      active={slot === choice}
+                      active={chosenSlot === choice}
                       onClick={() => setSlot(choice)}
                     >
                       {choice === "morning" ? "Manhã · 10:00" : "Tarde · 14:00"}
@@ -449,7 +466,7 @@ function ManualBookingForm({
                 </div>
                 <FieldError message={errors.slot} />
               </div>
-              <input type="hidden" name="slot" value={slot} />
+              <input type="hidden" name="slot" value={chosenSlot} />
             </>
           ) : departure.days.length === 0 ? (
             /* Not an error: the calendar simply has nothing left to sell. Said
@@ -486,7 +503,7 @@ function ManualBookingForm({
                 <Select
                   id="manual-booking-slot"
                   name="slot"
-                  value={slot}
+                  value={chosenSlot}
                   disabled={!date}
                   onChange={(event) => setSlot(event.target.value)}
                 >

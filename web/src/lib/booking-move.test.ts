@@ -325,6 +325,20 @@ describe("viableMoveTargets", () => {
     expect(targets).toContainEqual({ date: "2026-08-20", slot: "morning" });
   });
 
+  it("offers an Óbidos booking the mornings only (JAM-702), and Rural Saloia both", () => {
+    const days = [day("2026-08-20"), day("2026-08-21")];
+
+    expect(
+      viableMoveTargets({ days, experienceSlug: TOURING_TOUR, partySize: 2, from }),
+    ).toEqual([
+      { date: "2026-08-20", slot: "morning" },
+      { date: "2026-08-21", slot: "morning" },
+    ]);
+    expect(
+      viableMoveTargets({ days, experienceSlug: CLASSIC_TOUR, partySize: 2, from }),
+    ).toContainEqual({ date: "2026-08-20", slot: "afternoon" });
+  });
+
   it("offers nothing to a party the site cannot sell to online", () => {
     const targets = viableMoveTargets({
       days: [day("2026-08-20"), day("2026-08-21")],
@@ -464,6 +478,33 @@ describe("moveBookingToDeparture", () => {
     });
 
     expect(outcome).toEqual({ status: "unavailable", reason: "no-vehicle" });
+    expect(calls.some((c) => c.method === "update")).toBe(false);
+  });
+
+  it("refuses to move an Óbidos booking to an afternoon, as the team, and moves nothing (JAM-702)", async () => {
+    // The real re-check, against an untouched (open) departure.
+    const actual = await vi.importActual<typeof import("@/lib/availability")>(
+      "@/lib/availability",
+    );
+    checkSlotAvailable.mockImplementationOnce(actual.checkSlotAvailable);
+    queueResult([bookingRow({ experienceSlug: TOURING_TOUR, vehicleClass: "touring" })]);
+
+    const outcome = await moveBookingToDeparture({
+      bookingId: BOOKING_ID,
+      date: "2026-08-15",
+      slot: "afternoon",
+      actorUserId: "op-1",
+      today: "2026-08-01",
+    });
+
+    expect(checkSlotAvailable).toHaveBeenCalledWith(
+      expect.objectContaining({
+        experienceSlug: TOURING_TOUR,
+        slot: "afternoon",
+        audience: "team",
+      }),
+    );
+    expect(outcome).toEqual({ status: "unavailable", reason: "unavailable" });
     expect(calls.some((c) => c.method === "update")).toBe(false);
   });
 
