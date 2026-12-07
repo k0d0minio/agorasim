@@ -240,6 +240,33 @@ describe("startCheckout — paying on the booking page", () => {
     );
   });
 
+  it("re-checks an Óbidos afternoon as a guest, the check that refuses it (JAM-702)", async () => {
+    payable();
+    startBookingCheckout.mockResolvedValue({ ok: true, clientSecret: "cs", bookingId: "b" });
+    const { startCheckout } = await load();
+    const { listExperiences } = await import("@/lib/experience-catalogue");
+    vi.mocked(listExperiences).mockResolvedValueOnce([
+      { slug: "obidos-medieval-villages", kind: "signature", pricing: { type: "tour" } },
+    ] as never);
+    const { checkSlotAvailable } = await import("@/lib/availability");
+    vi.mocked(checkSlotAvailable).mockClear();
+
+    const form = validForm();
+    form.set("experience", "obidos-medieval-villages");
+    form.set("slot", "afternoon");
+    await startCheckout({}, form);
+
+    const [{ assign }] = startBookingCheckout.mock.calls[0];
+    await assign();
+    expect(checkSlotAvailable).toHaveBeenCalledWith(
+      expect.objectContaining({
+        experienceSlug: "obidos-medieval-villages",
+        slot: "afternoon",
+        audience: "online",
+      }),
+    );
+  });
+
   it("tells the guest the car is gone when the check under the lock says so", async () => {
     payable();
     startBookingCheckout.mockResolvedValue({ ok: false, reason: "no-vehicle" });

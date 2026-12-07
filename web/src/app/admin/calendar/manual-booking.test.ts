@@ -510,6 +510,54 @@ describe("createManualBooking under the departure's lock", () => {
   });
 });
 
+describe("createManualBooking on a departure the tour does not run (JAM-702)", () => {
+  /** The real re-check, against an untouched (open) departure. */
+  async function realCheck(): Promise<void> {
+    const actual =
+      await vi.importActual<typeof import("@/lib/availability")>("@/lib/availability");
+    vi.mocked(checkSlotAvailable).mockImplementationOnce(actual.checkSlotAvailable);
+  }
+
+  it("refuses Óbidos on the afternoon as the team, and writes nothing", async () => {
+    await signIn();
+    await realCheck();
+    queueResult([]); // the catalogue — falls back to the shipped one
+
+    const state = await createManualBooking(
+      {},
+      sale({ date: "2027-01-15", experience: "obidos-medieval-villages", slot: "afternoon" }),
+    );
+
+    expect(checkSlotAvailable).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        experienceSlug: "obidos-medieval-villages",
+        slot: "afternoon",
+        audience: "team",
+      }),
+    );
+    expect(state.fieldErrors?.slot).toBe("Esta partida não está à venda.");
+    expect(insertedValues()).toEqual([]);
+    expect(updatedValues()).toEqual([]);
+  });
+
+  it("still books Rural Saloia on the afternoon", async () => {
+    await signIn();
+    await realCheck();
+    queueResult([]); // the catalogue — falls back to the shipped one
+    queueResult([]); // the departure's calendar row — none, so open
+    queueResult([{ id: LEAD_ID }]);
+    queueResult([{ id: BOOKING_ID }]);
+
+    const state = await createManualBooking({}, sale({ date: "2027-01-15", slot: "afternoon" }));
+
+    expect(state.ok).toBe(true);
+    expect(insertedValues().find((values) => values.paymentMethod === "cash")).toMatchObject({
+      experienceSlug: "rural-saloia",
+      slot: "afternoon",
+    });
+  });
+});
+
 describe("createManualBooking with a payment link", () => {
   it("writes a pending booking that holds no car, and sends the link", async () => {
     await signIn();

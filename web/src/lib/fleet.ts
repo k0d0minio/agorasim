@@ -193,6 +193,25 @@ export function routeKindOf(experienceSlug: string): RouteKind {
 }
 
 /**
+ * The departures a tour runs, by slug (JAM-702): Óbidos leaves in the morning
+ * only. A tour this map does not name runs both departures.
+ *
+ * One rule for the browser and the server, like {@link slotFitsParty}: the
+ * picker hides a departure this says no to, and the checkout refuses it.
+ * Óbidos afternoon bookings already made keep their labels in
+ * `content/logistics.ts`.
+ */
+export const TOUR_DEPARTURES: Readonly<Record<string, readonly string[]>> = {
+  "obidos-medieval-villages": ["morning"],
+};
+
+/** Whether this tour runs this departure ({@link TOUR_DEPARTURES}). */
+export function tourRunsDeparture(experienceSlug: string, slot: string): boolean {
+  const departures = TOUR_DEPARTURES[experienceSlug];
+  return departures ? departures.includes(slot) : true;
+}
+
+/**
  * The vehicle a booking needs, or exactly why it cannot have one.
  *
  * `secondCar` is set only for a party above {@link MAX_PARTY_ONE_DRIVER}: the
@@ -432,9 +451,13 @@ export function mostOpenSeats(cars: readonly OpenCar[]): Record<string, number> 
  * cars ({@link poolsCarry}): two of each for a party of 9 to 14. `mode`
  * defaults to `private`, the stricter answer, so a caller that does not say
  * never sells a seat in a stranger's car.
+ *
+ * Where `free.slot` names the departure, a tour that does not run it
+ * ({@link tourRunsDeparture}) never fits.
  */
 export function slotFitsParty(
   free: {
+    slot?: string;
     driversLeft: number;
     vehiclesLeft: VehicleCounts;
     openSeats?: Readonly<Record<string, number>>;
@@ -443,6 +466,7 @@ export function slotFitsParty(
   partySize: number,
   mode: SeatingMode = "private",
 ): boolean {
+  if (free.slot !== undefined && !tourRunsDeparture(experienceSlug, free.slot)) return false;
   const assignment = carToOpen(experienceSlug, partySize, mode, free.vehiclesLeft);
   if (!assignment.ok) return false;
   if (

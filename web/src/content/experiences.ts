@@ -256,8 +256,8 @@ export const experiences: Experience[] = [
           en: "What time does the Óbidos & Medieval Villages experience leave?",
         },
         answer: {
-          pt: "A partida da manhã é às 11h00, do ponto de encontro na Alameda Cardeal Cerejeira. Se reservar uma partida de tarde, a hora exata segue por email ou WhatsApp depois da reserva.",
-          en: "The morning departure leaves at 11:00, from the meeting point on Alameda Cardeal Cerejeira. If you book an afternoon departure, the exact time follows by email or WhatsApp after you book.",
+          pt: "A partida da manhã é às 11h00, do ponto de encontro na Alameda Cardeal Cerejeira.",
+          en: "The morning departure leaves at 11:00, from the meeting point on Alameda Cardeal Cerejeira.",
         },
       },
       {
