@@ -49,6 +49,7 @@ export const messageKindLabel: Record<MessageKind, string> = {
   "booking-payment-link": "Link de pagamento",
   "balance-request-manual": "Pedido do saldo (equipa)",
   "booking-payment-reminder": "Lembrete de pagamento",
+  "booking-late-payment": "Pagamento sem lugar",
 };
 
 /** One card in "As mensagens": when a kind goes out, and to whom. */
@@ -77,6 +78,10 @@ export const MESSAGE_CARDS: readonly MessageCard[] = [
   {
     kind: "booking-confirmation",
     when: "Assim que o pagamento é aceite — ao cliente e à equipa.",
+  },
+  {
+    kind: "booking-late-payment",
+    when: "Quando chega um pagamento para uma reserva que já não tem lugar (a reserva caducou, foi cancelada, ou o lugar foi vendido entretanto) — à equipa e ao cliente.",
   },
   {
     kind: "day-before-reminder",

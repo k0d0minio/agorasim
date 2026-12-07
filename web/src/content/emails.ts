@@ -556,6 +556,102 @@ export const bookingEmails = {
     footerNote: "Notificação automática do site — responda para escrever ao cliente.",
   },
 
+  /**
+   * To Diogo & Rita, when money arrives for a booking that no longer has a
+   * seat (JAM-697): paid after its hold lapsed and the seats were taken by
+   * another guest, or paid on a booking already expired or cancelled.
+   *
+   * The site takes no further step on its own: the booking stays unconfirmed,
+   * so nobody is double-booked, and nothing is refunded automatically. The team
+   * decides — a refund, or a move to another departure — and this mail is the
+   * whole of the job, so it carries the Stripe link to act from.
+   */
+  teamLatePayment: {
+    subject: "Pagamento sem lugar — {date} · {name} · {total}",
+    preheader: "{experience} · {ref} · a decidir: reembolso ou outra data",
+    banner: "Pagamento sem lugar",
+    /** Which of the two ways in, said first: it changes the phone call. */
+    reasons: {
+      "seats-gone":
+        "O cliente pagou depois de a reserva de 15 minutos ter caducado, e o lugar já foi ocupado por outra reserva. A reserva não foi confirmada.",
+      expired:
+        "O cliente pagou uma reserva que já tinha caducado. A reserva não foi confirmada e o lugar não está guardado.",
+      cancelled:
+        "O cliente pagou uma reserva que já estava cancelada. A reserva não foi confirmada e o lugar não está guardado.",
+    },
+    detailsHeading: "Reserva por confirmar",
+    labels: {
+      paid: "Pago",
+      stripe: "Pagamento no Stripe",
+    },
+    todo: {
+      title: "A decidir pela equipa",
+      body: "O dinheiro foi recebido e nada foi devolvido automaticamente. Contactem o cliente e escolham: reembolsar no Stripe, ou marcar outra partida. O cliente já recebeu um email a dizer que vão entrar em contacto.",
+    },
+    stripeCta: "Abrir o pagamento no Stripe",
+    stripeLine: "Pagamento no Stripe: {stripeUrl}",
+    noStripeLink: "— (sem referência de pagamento; procure a referência {ref} no Stripe)",
+    cta: "Ver no painel",
+    ctaLine: "Ver no painel: {adminUrl}",
+    footerNote: "Notificação automática do site — responda para escrever ao cliente.",
+  },
+
+  /**
+   * To the guest, in their own language, when their payment arrived but the
+   * booking could not be confirmed (JAM-697). Says what is true and no more:
+   * the payment was received, the tour is not confirmed yet, and the team will
+   * be in touch about another departure or a refund. No promise of either,
+   * because the team has not chosen.
+   */
+  latePayment: {
+    subject: {
+      pt: "Recebemos o seu pagamento — vamos contactá-lo",
+      en: "We received your payment — we will contact you",
+    } as Localized,
+    preheader: {
+      pt: "Referência {ref} · {experience}, {date}",
+      en: "Reference {ref} · {experience}, {date}",
+    } as Localized,
+    banner: {
+      pt: "Pagamento recebido",
+      en: "Payment received",
+    } as Localized,
+    greeting: {
+      pt: "Olá {name},",
+      en: "Hello {name},",
+    } as Localized,
+    lead: {
+      pt: "Recebemos o seu pagamento de {total}, mas chegou depois de a reserva ter expirado e ainda não conseguimos confirmar o passeio de {date}.",
+      en: "We received your payment of {total}, but it arrived after your booking had expired, so we could not yet confirm your tour on {date}.",
+    } as Localized,
+    detailsHeading: {
+      pt: "O seu pagamento",
+      en: "Your payment",
+    } as Localized,
+    labels: {
+      paid: { pt: "Pago", en: "Paid" } as Localized,
+    },
+    next: {
+      title: { pt: "O que acontece a seguir", en: "What happens next" } as Localized,
+      body: {
+        pt: "A nossa equipa vai contactá-lo em breve para encontrar outra data ou devolver o valor pago. Não precisa de fazer nada até lá.",
+        en: "Our team will contact you shortly to find another date or refund your payment. You do not need to do anything until then.",
+      } as Localized,
+    },
+    changeNote: {
+      pt: "Se preferir falar já connosco, responda a este email ou ligue-nos:",
+      en: "If you would rather talk to us now, reply to this email or call us:",
+    } as Localized,
+    signoff: {
+      pt: "Até breve,\nAgorasim",
+      en: "Speak soon,\nAgorasim",
+    } as Localized,
+    footerNote: {
+      pt: "Recebeu este email porque fez um pagamento em {site}.",
+      en: "You are receiving this email because you made a payment at {site}.",
+    } as Localized,
+  },
+
   /** To the guest, acknowledging their enquiry. Warm §2.6 voice, bilingual. */
   enquiryAck: {
     subject: {

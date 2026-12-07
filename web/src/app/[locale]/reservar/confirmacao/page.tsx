@@ -93,6 +93,20 @@ export default async function BookingConfirmationPage({
               <p className="mt-4 text-sm text-muted-foreground">{t(c.emailNote, l)}</p>
             </Panel>
           </>
+        ) : state.kind === "late-payment" ? (
+          <Panel
+            tone="wait"
+            icon={<Clock className="size-5" />}
+            title={t(c.latePaymentTitle, l)}
+            lead={t(c.latePaymentLead, l)}
+          >
+            <dl className="mt-6 space-y-2 border-t pt-4 text-sm">
+              <Row label={t(c.reference, l)} value={state.ref} />
+              <Row label={t(bookingContent.labels.experience, l)} value={state.experience} />
+              <Row label={t(bookingEmails.guest.labels.date, l)} value={state.date} />
+              <Row label={t(bookingEmails.latePayment.labels.paid, l)} value={state.total} />
+            </dl>
+          </Panel>
         ) : state.kind === "pending" ? (
           <Panel
             tone="wait"
@@ -134,6 +148,14 @@ type ResolvedBooking =
       partySize: number;
       total: string;
     }
+  | {
+      /** Paid, but the booking could not take it — the team decides (JAM-697). */
+      kind: "late-payment";
+      ref: string;
+      date: string;
+      experience: string;
+      total: string;
+    }
   | { kind: "pending" }
   | { kind: "unknown" };
 
@@ -173,13 +195,27 @@ async function resolve(sessionId: string, locale: Locale): Promise<ResolvedBooki
       pathLocale: locale,
     });
 
-    if (outcome.status !== "confirmed") return { kind: "pending" };
-
-    const booking = outcome.booking;
     const name = (slug: string) => {
       const entry = catalogue.find((candidate) => candidate.slug === slug);
       return entry ? t(entry.title, locale) : slug;
     };
+
+    // Flagged for the team: the same story the guest's email tells, not
+    // "confirming…" for a booking that will not confirm on its own.
+    if (outcome.status === "not-payable" && outcome.booking.latePaymentAt) {
+      const booking = outcome.booking;
+      return {
+        kind: "late-payment",
+        ref: bookingRef(booking.id),
+        date: formatDay(booking.date, locale),
+        experience: [booking.experienceSlug, ...booking.addOns].map(name).join(" · "),
+        total: formatPrice(booking.amountCents, locale, booking.currency),
+      };
+    }
+
+    if (outcome.status !== "confirmed") return { kind: "pending" };
+
+    const booking = outcome.booking;
 
     return {
       kind: "confirmed",
