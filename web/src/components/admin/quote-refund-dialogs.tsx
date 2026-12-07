@@ -154,7 +154,7 @@ export function RefundQuotePaymentDialog({
           setAttemptId(crypto.randomUUID());
           setOpen(true);
         }}
-        aria-label={`Reembolsar o ${payment.label.toLowerCase()} do orçamento`}
+        aria-label={`Reembolsar o ${payment.label} do orçamento`}
       >
         <Undo2 className="size-4" />
         Reembolsar
