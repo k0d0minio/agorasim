@@ -113,7 +113,7 @@ function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="dialog-footer"
       className={cn(
-        "flex flex-col-reverse gap-2 **:data-[slot=button]:w-full sm:flex-row sm:justify-end sm:**:data-[slot=button]:w-auto [&>form]:contents",
+        "sticky bottom-0 -mb-[max(env(safe-area-inset-bottom),1.25rem)] flex flex-col-reverse gap-2 bg-popover pb-[max(env(safe-area-inset-bottom),1.25rem)] **:data-[slot=button]:w-full sm:static sm:mb-0 sm:pb-0 sm:flex-row sm:justify-end sm:**:data-[slot=button]:w-auto [&>form]:contents",
         className
       )}
       {...props}

@@ -158,7 +158,7 @@ export async function blockDays(
     changed = await setDepartureStates({ dates, closed, open, drivers });
   } catch (err) {
     console.error("[admin] failed to write availability", err);
-    return { error: "Não foi possível guardar — o calendário não mudou." };
+    return { error: "Não foi possível guardar — a Agenda não mudou." };
   }
 
   await recordAuditOrWarn({
@@ -212,7 +212,7 @@ export async function saveDayNote(
     await setDayNote({ date, note });
   } catch (err) {
     console.error("[admin] failed to write a day's note", err);
-    return { error: "Não foi possível guardar — o calendário não mudou." };
+    return { error: "Não foi possível guardar — a Agenda não mudou." };
   }
 
   await recordAuditOrWarn({

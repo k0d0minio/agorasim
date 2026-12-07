@@ -442,7 +442,7 @@ export async function submitFeatureRequest(
     createdId = created?.id;
   } catch (err) {
     console.error("[admin] failed to store feature request", err);
-    return { error: "Não foi possível guardar a sugestão. Tente novamente." };
+    return { error: "Não foi possível guardar a ideia. Tente novamente." };
   }
 
   await recordAuditOrWarn({

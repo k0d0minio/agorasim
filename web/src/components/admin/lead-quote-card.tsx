@@ -19,6 +19,7 @@ import {
 import {
   ENQUIRY_KINDS,
   enquiryKindMeta,
+  formatDate,
   quotePaymentKindLabel,
   quotePaymentStatusMeta,
   quoteStatusMeta,
@@ -66,7 +67,6 @@ import { Select } from "@/components/ui/select";
  */
 export type QuoteCardItem = {
   id: string;
-  ref: string;
   status: QuoteStatus;
   /** A cancelled quote a later version replaced — "Substituído". */
   superseded: boolean;
@@ -178,7 +178,7 @@ export function LeadQuoteCard({
   // The last action's success message, kept here because the card outlives the
   // refresh that follows an action — the button that ran it may not (a sent
   // draft loses "Enviar", a discarded one loses every action).
-  const [notice, setNotice] = useState<{ ref: string; message: string } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   return (
     <Card>
@@ -192,7 +192,7 @@ export function LeadQuoteCard({
       <CardContent className="flex flex-col gap-5">
         {notice ? (
           <p className="rounded-lg bg-muted/60 px-3 py-2 text-sm" role="status">
-            <span className="font-mono">{notice.ref}</span> · {notice.message}
+            {notice}
           </p>
         ) : null}
 
@@ -228,7 +228,7 @@ export function LeadQuoteCard({
             key={quote.id}
             quote={quote}
             guestEmail={guestEmail}
-            onNotice={(message) => setNotice({ ref: quote.ref, message })}
+            onNotice={(message) => setNotice(message)}
           />
         ))}
       </CardContent>
@@ -262,7 +262,6 @@ function QuoteEntry({
   if (editing && quote.status === "draft") {
     return (
       <div className="flex flex-col gap-3 border-l-2 border-primary pl-3">
-        <p className="font-mono text-sm">{quote.ref}</p>
         <QuoteForm
           mode={{ kind: "edit", quoteId: quote.id }}
           initial={{
@@ -289,7 +288,6 @@ function QuoteEntry({
       }`}
     >
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-        <span className="font-mono">{quote.ref}</span>
         <Badge className={StatusTone[status.tone]}>{status.label}</Badge>
         {quote.balanceUnpaid ? (
           <Badge className={StatusTone.warning}>Saldo por pagar</Badge>
@@ -324,7 +322,10 @@ function QuoteEntry({
             <dd>
               {quote.sentAtLabel}
               {quote.termsVersion ? (
-                <span className="text-muted-foreground"> · termos de {quote.termsVersion}</span>
+                <span className="text-muted-foreground">
+                  {" "}
+                  · termos de venda de {formatDate(quote.termsVersion)}
+                </span>
               ) : null}
             </dd>
           </div>
@@ -380,7 +381,6 @@ function QuoteEntry({
                   }}
                   refundableCents={payment.refundableCents}
                   quote={{
-                    ref: quote.ref,
                     currency: quote.currency,
                     eventDateLabel: quote.eventDateLabel,
                     cancelled: quote.status === "cancelled",
@@ -409,7 +409,7 @@ function QuoteEntry({
                 onNotice={onNotice}
                 fields={{ quoteId: quote.id }}
                 trigger={{ label: "Enviar pedido do restante", icon: <Send className="size-4" />, variant: "outline" }}
-                title={`Enviar o pedido do restante do orçamento ${quote.ref}?`}
+                title="Enviar o pedido do restante do orçamento?"
                 description={`O cliente recebe agora, em ${guestEmail}, o pedido do restante com um link novo para pagar. Os links anteriores deixam de funcionar. O pedido automático 15 dias antes do evento continua a ser enviado.`}
                 confirm={{ label: "Enviar", pending: "A enviar…" }}
               />
@@ -438,7 +438,7 @@ function QuoteEntry({
           </p>
           <div>
             <CancelHeldQuoteDialog
-              quote={{ id: quote.id, ref: quote.ref, eventDateLabel: quote.eventDateLabel }}
+              quote={{ id: quote.id, eventDateLabel: quote.eventDateLabel }}
             />
           </div>
         </div>
@@ -451,7 +451,7 @@ function QuoteEntry({
       ) : null}
       {quote.status === "sent" && quote.emailState === "sending" ? (
         <p className="text-xs text-muted-foreground" role="status">
-          O email está a ser enviado — se não mudar, confirme em Notificações.
+          O email está a ser enviado — se não mudar, confirme em Mensagens automáticas.
         </p>
       ) : null}
 
@@ -474,7 +474,7 @@ function QuoteEntry({
             onNotice={onNotice}
             fields={{ quoteId: quote.id }}
             trigger={{ label: "Enviar orçamento", icon: <Send className="size-4" /> }}
-            title={`Enviar o orçamento ${quote.ref}?`}
+            title="Enviar este orçamento?"
             description={`O cliente recebe por email, em ${guestEmail}, o orçamento de ${money(quote.totalCents)} com o link para a página onde ${quote.hold ? "paga o passeio. A partida só fica reservada com o pagamento" : "paga o sinal"}. Depois de enviado já não pode ser editado — só substituído por uma nova versão.${
               quote.bookingClash
                 ? ` Atenção: já há ${clashWords(quote.bookingClash)}; o sinal pago fecha o dia a novos passeios, mas não cancela estas.`
@@ -487,7 +487,7 @@ function QuoteEntry({
             onNotice={onNotice}
             fields={{ quoteId: quote.id }}
             trigger={{ label: "Descartar rascunho", icon: <Trash2 className="size-4" />, variant: "ghost" }}
-            title={`Descartar o rascunho ${quote.ref}?`}
+            title="Descartar este rascunho?"
             description="O rascunho é posto de parte e o cliente não recebe nada."
             confirm={{ label: "Descartar", pending: "A descartar…", variant: "destructive" }}
           />
@@ -502,7 +502,7 @@ function QuoteEntry({
               onNotice={onNotice}
               fields={{ quoteId: quote.id }}
               trigger={{ label: "Nova versão", icon: <Copy className="size-4" />, variant: "outline" }}
-              title={`Nova versão do orçamento ${quote.ref}?`}
+              title="Fazer uma nova versão deste orçamento?"
               description="Cria um rascunho igual a este para alterar. O orçamento enviado continua válido até enviar a nova versão — nesse momento o link antigo deixa de funcionar."
               confirm={{ label: "Criar nova versão", pending: "A criar…" }}
             />
@@ -513,7 +513,7 @@ function QuoteEntry({
               onNotice={onNotice}
               fields={{ quoteId: quote.id, sentAt: quote.sentAt }}
               trigger={{ label: "Reenviar", icon: <RotateCw className="size-4" />, variant: "outline" }}
-              title={`Reenviar o orçamento ${quote.ref}?`}
+              title="Reenviar este orçamento?"
               description={`O cliente recebe outra vez o orçamento, em ${guestEmail}, com um link novo. O link anterior deixa de funcionar. Se o email do cliente estava errado, corrija-o primeiro nos dados do pedido.`}
               confirm={{ label: "Reenviar", pending: "A reenviar…" }}
             />
@@ -559,7 +559,7 @@ function TourCarControl({
               icon: <Undo2 className="size-4" />,
               variant: "outline",
             }}
-            title={`Reter a partida inteira no orçamento ${quote.ref}?`}
+            title="Reter a partida inteira neste orçamento?"
             description={`O orçamento volta a reter a partida inteira (${departure}, ${quote.eventDateLabel}): todos os condutores e carros que estão livres. A partida deixa de estar à venda. As reservas já feitas nessa partida mantêm-se.`}
             confirm={{ label: "Reter a partida", pending: "A guardar…" }}
           />
@@ -594,7 +594,7 @@ function TourCarControl({
           onNotice={onNotice}
           fields={{ quoteId: quote.id, vehicleClass }}
           trigger={{ label: "Escolher carro", icon: <Check className="size-4" />, variant: "outline" }}
-          title={`Escolher o carro do orçamento ${quote.ref}?`}
+          title="Escolher o carro deste orçamento?"
           description={`O grupo usa: ${VEHICLE_CLASS_LABELS[vehicleClass]}. O orçamento passa a reter um condutor e esse carro (${departure}, ${quote.eventDateLabel}), e o resto da partida volta a estar à venda.`}
           confirm={{ label: "Escolher", pending: "A guardar…" }}
         />

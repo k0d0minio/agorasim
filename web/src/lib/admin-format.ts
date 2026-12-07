@@ -288,18 +288,18 @@ export const auditActionLabels: Record<AuditAction, string> = {
   "tour_request.deleted": "eliminou um pedido",
   "tour_request.exported": "exportou os dados de um cliente",
   "tour_request.anonymised_by_retention": "anonimizou pedidos expirados",
-  "feature_request.created": "escreveu uma sugestão",
-  "feature_request.status_changed": "mudou o estado de uma sugestão",
+  "feature_request.created": "escreveu uma ideia",
+  "feature_request.status_changed": "mudou o estado de uma ideia",
   "experience.created": "adicionou uma experiência",
   "experience.updated": "editou uma experiência",
   "experience.image_uploaded": "enviou a fotografia de uma experiência",
   "experience.archived": "arquivou uma experiência",
   "experience.restored": "restaurou uma experiência",
-  "experience.reordered": "reordenou o catálogo",
+  "experience.reordered": "reordenou as experiências",
   "experience.deleted": "eliminou uma experiência",
   "availability.opened": "pôs dias à venda",
   "availability.closed": "bloqueou dias",
-  "availability.cleared": "limpou dias do calendário",
+  "availability.cleared": "limpou dias da Agenda",
   "availability.roster_changed": "mudou os condutores ou a nota de um dia",
   "booking.created": "registou uma reserva",
   "booking.confirmed": "uma reserva foi paga e confirmada",
@@ -343,6 +343,32 @@ export const enquiryKindMeta: Record<EnquiryKind, { label: string }> = {
 };
 
 export const ENQUIRY_KINDS = Object.keys(enquiryKindMeta) as EnquiryKind[];
+
+/**
+ * Which door of ours a lead came in by (`tour_requests.source`), as the
+ * customer page words it. An unknown value has no label and is not shown.
+ */
+const leadSourceLabels: Record<string, string> = {
+  website: "pelo site",
+  phone: "por telefone",
+  booking: "reserva online",
+};
+
+/** The label for a stored lead source, or `null` for a value with none. */
+export function leadSourceLabel(source: string): string | null {
+  return leadSourceLabels[source] ?? null;
+}
+
+/** The language a lead wrote in, as the customer page words it. */
+const leadLocaleLabels: Record<string, string> = {
+  pt: "em português",
+  en: "em inglês",
+};
+
+/** The label for a stored locale, or "—" for a value with none. */
+export function leadLocaleLabel(locale: string): string {
+  return leadLocaleLabels[locale] ?? "—";
+}
 
 /** Catalogue entry kinds, as the editor words them. */
 export const experienceKindMeta: Record<
@@ -413,6 +439,87 @@ export function auditActionLabel(action: string): string {
   return (
     auditActionLabels[action as AuditAction] ?? retiredAuditActionLabels[action] ?? action
   );
+}
+
+/**
+ * The recorded fields of an audit entry the log shows, each with its
+ * Portuguese label and how its value reads. A field not listed here (quoteRef,
+ * copiedFrom, replacedBy and any other) is left out: the log never shows a raw
+ * key or value.
+ */
+const auditFields: Record<
+  string,
+  { label: string; format: "cents" | "date" | "dateTime" | "yesNo" | "text" }
+> = {
+  amountCents: { label: "Valor", format: "cents" },
+  refundedAmountCents: { label: "Valor devolvido", format: "cents" },
+  refundRequestedCents: { label: "Valor a devolver", format: "cents" },
+  applicationFeeCents: { label: "Comissão", format: "cents" },
+  refundedFeeCents: { label: "Comissão devolvida", format: "cents" },
+  totalCents: { label: "Total", format: "cents" },
+  priceCents: { label: "Preço", format: "cents" },
+  date: { label: "Data", format: "date" },
+  termsVersion: { label: "Termos de venda", format: "date" },
+  at: { label: "Contacto", format: "dateTime" },
+  noShowAt: { label: "Falta marcada", format: "dateTime" },
+  createdAt: { label: "Recebido", format: "dateTime" },
+  refundFailed: { label: "Reembolso falhou", format: "yesNo" },
+  active: { label: "No site", format: "yesNo" },
+  published: { label: "Publicado", format: "yesNo" },
+  disabled: { label: "Conta desativada", format: "yesNo" },
+  paymentLink: { label: "Link de pagamento", format: "yesNo" },
+  consentWithdrawn: { label: "Autorização de marketing retirada", format: "yesNo" },
+  hasNote: { label: "Com nota", format: "yesNo" },
+  ref: { label: "Reserva", format: "text" },
+  bookingRef: { label: "Reserva", format: "text" },
+  documentNumber: { label: "Número do documento", format: "text" },
+  partySize: { label: "Pessoas", format: "text" },
+  days: { label: "Dias", format: "text" },
+  title: { label: "Título", format: "text" },
+  name: { label: "Nome", format: "text" },
+};
+
+/**
+ * The recorded fields of an audit entry, one Portuguese line each: cents as
+ * euros, dates in pt-PT, true and false as Sim and Não, a null or missing
+ * value as "—". A field recorded on both sides reads
+ * "{label}: era {antes}, passou a {depois}". Fields with no label are left out.
+ */
+export function auditDetails(
+  before: Record<string, unknown> | null,
+  after: Record<string, unknown> | null,
+): string[] {
+  const keys = new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})]);
+  return [...keys].flatMap((key) => {
+    const field = auditFields[key];
+    if (!field) return [];
+    if (before && after && key in before && key in after) {
+      return [
+        `${field.label}: era ${auditValue(field.format, before[key])}, passou a ${auditValue(field.format, after[key])}`,
+      ];
+    }
+    const value = after && key in after ? after[key] : before?.[key];
+    return [`${field.label}: ${auditValue(field.format, value)}`];
+  });
+}
+
+/** One recorded value in plain Portuguese; "—" for null, missing or a value of another shape. */
+function auditValue(
+  format: (typeof auditFields)[string]["format"],
+  value: unknown,
+): string {
+  switch (format) {
+    case "cents":
+      return typeof value === "number" ? formatAdminPrice(value) : "—";
+    case "date":
+      return typeof value === "string" ? formatDate(value) : "—";
+    case "dateTime":
+      return typeof value === "string" ? formatDateTime(value) : "—";
+    case "yesNo":
+      return typeof value === "boolean" ? (value ? "Sim" : "Não") : "—";
+    case "text":
+      return typeof value === "string" || typeof value === "number" ? String(value) : "—";
+  }
 }
 
 const dateFormatter = new Intl.DateTimeFormat("pt-PT", {

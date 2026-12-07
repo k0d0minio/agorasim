@@ -416,7 +416,7 @@ export async function moveBooking(
       return { error: "A reserva já está nessa partida." };
 
     case "invalid":
-      return { error: "Essa data ou partida não existe no calendário." };
+      return { error: "Essa data ou partida não existe na Agenda." };
 
     case "unavailable":
       // The re-check's own reason, worded for the person reading it. A party

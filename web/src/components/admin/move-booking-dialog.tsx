@@ -127,7 +127,7 @@ export function MoveBookingDialog({
               // party. Said plainly, with the screen that fixes it named.
               <p className="text-sm text-muted-foreground">
                 Não há nenhuma partida com lugar para este grupo nos próximos meses. Abra
-                dias no calendário e volte aqui.
+                dias na Agenda e volte aqui.
               </p>
             ) : (
               <>

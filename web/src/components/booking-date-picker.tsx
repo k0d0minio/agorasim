@@ -647,8 +647,8 @@ export function BookingDatePicker({
       {allowFlexible ? (
         <Button
           type="button"
-          variant="ghost"
-          className="self-start"
+          variant="link"
+          className="h-auto min-h-11 self-start whitespace-normal underline"
           onClick={() => {
             chooseDay(null);
             setFlexible(true);
@@ -657,7 +657,7 @@ export function BookingDatePicker({
           {t(c.flexible, l)}
         </Button>
       ) : contactHref ? (
-        <Button asChild variant="ghost" className="self-start">
+        <Button asChild variant="link" className="h-auto min-h-11 self-start whitespace-normal underline">
           <Link href={contactHref}>{t(c.flexible, l)}</Link>
         </Button>
       ) : null}

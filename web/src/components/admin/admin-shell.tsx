@@ -39,7 +39,9 @@ function SidebarLink({ item, pathname }: { item: AdminNavItem; pathname: string 
       )}
     >
       <Icon className="size-4 shrink-0" />
-      <span className="truncate">{label}</span>
+      {/* Wraps rather than truncates, as in the "Mais" sheet: a nav label is
+          never cut off. */}
+      <span className="leading-tight">{label}</span>
       {dev && <InDevMarker className="ml-auto" />}
     </Link>
   );
@@ -147,7 +149,7 @@ function MobileBottomNav({
             href={item.href}
             active={isAdminNavItemActive(item.href, pathname)}
             icon={item.icon}
-            label={item.shortLabel ?? item.label}
+            label={item.label}
           />
         ))}
 

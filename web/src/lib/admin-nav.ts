@@ -39,26 +39,15 @@ export type AdminNavGroup = (typeof ADMIN_NAV_GROUP_ORDER)[number];
 
 export type AdminNavItem = {
   href: string;
-  /** Sidebar and sheet entry, and the page's `<h1>`. */
-  label: string;
   /**
-   * Dashboard card heading, where a longer, more descriptive name reads better
-   * than the nav entry. Falls back to `label`.
-   */
-  cardTitle?: string;
-  /**
-   * Bottom-toolbar label, where horizontal space is tight. Falls back to `label`.
+   * The area's one name: the sidebar and sheet entry, the bottom toolbar, the
+   * page's `<h1>` and the dashboard card.
    *
    * The toolbar gives each of its five slots `(width - 32px) / 5`: 68.6px at
-   * 375px and **57.6px at the 320px reflow floor**. A label wider
-   * than that truncates, and N1 says these are always labelled. So a
-   * `shortLabel` here is a width decision, not a translation: the sidebar, the
-   * "Mais" sheet and the page `<h1>` all keep `label`. Measured in the rendered
-   * toolbar at 12px/500 Geist, not estimated — Portuguese runs ~20% longer than
-   * the English these slots were sized for, and the margin is small enough that
-   * guessing is guessing.
+   * 375px and **57.6px at the 320px reflow floor**. A `primary` area's label
+   * must fit that slot, measured in the rendered toolbar at 12px/500 Geist.
    */
-  shortLabel?: string;
+  label: string;
   icon: ComponentType<{ className?: string }>;
   group: AdminNavGroup;
   /** Sentence shown on the dashboard card. */
@@ -81,6 +70,12 @@ export type AdminNavItem = {
    * screen, not the page.
    */
   role?: AdminRole;
+  /**
+   * Kept out of every nav list (sidebar, "Mais" sheet, toolbar, dashboard cards)
+   * but still in `ADMIN_NAV`, so the route keeps its heading when opened by URL.
+   * Social is hidden until it comes back (JAM-509 to JAM-522).
+   */
+  hidden?: boolean;
 };
 
 /** The dashboard itself, which is a nav destination but not one of its own cards. */
@@ -99,8 +94,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
   {
     href: "/admin/sales",
     label: "Vendas",
-    cardTitle: "Pedidos e reservas",
-    shortLabel: "Vendas",
     icon: Inbox,
     group: "Vendas",
     description:
@@ -110,15 +103,11 @@ export const ADMIN_NAV: AdminNavItem[] = [
   },
   {
     href: "/admin/calendar",
-    label: "Calendário",
-    cardTitle: "Disponibilidade",
     /*
-     * "Calendário" measures 60.5px against a 57.6px slot at 320px — it was the
-     * English "Calendar" that fitted. "Agenda" (42.9px) is what a Portuguese
-     * speaker calls this screen anyway, and the area is still "Calendário"
-     * everywhere it has the room.
+     * "Calendário" measures 60.5px against a 57.6px slot at 320px. "Agenda"
+     * (42.9px) is what a Portuguese speaker calls this screen anyway.
      */
-    shortLabel: "Agenda",
+    label: "Agenda",
     icon: CalendarDays,
     group: "Vendas",
     description:
@@ -135,8 +124,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
   {
     href: "/admin/experiences",
     label: "Experiências",
-    cardTitle: "O catálogo",
-    shortLabel: "Catálogo",
     icon: CarFront,
     group: "Vendas",
     description:
@@ -169,6 +156,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
       "Um calendário de publicações gerado para o Instagram e o Facebook — aprove e sai sozinho.",
     dev: true,
     primary: false,
+    hidden: true,
   },
   {
     href: "/admin/notifications",
@@ -182,13 +170,11 @@ export const ADMIN_NAV: AdminNavItem[] = [
   },
   {
     href: "/admin/feature-requests",
-    label: "Sugestões",
     /*
-     * 59.7px against the same 57.6px slot. "Ideias" (33.3px) is the word this
-     * area's own description already leads with — not a second name for
-     * *sugestão*, just the shorter one the toolbar has room for.
+     * "Ideias" (33.3px) fits the same 57.6px slot, and is the word this area's
+     * own description already leads with.
      */
-    shortLabel: "Ideias",
+    label: "Ideias",
     icon: Lightbulb,
     group: "Sistema",
     description:
@@ -199,8 +185,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
   {
     href: "/admin/settings/account",
     label: "A minha conta",
-    cardTitle: "A minha conta",
-    shortLabel: "Conta",
     icon: UserCog,
     group: "Definições",
     description: "Mude a sua palavra-passe e saia de todos os dispositivos de uma vez.",
@@ -210,8 +194,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
   {
     href: "/admin/settings/users",
     label: "Equipa",
-    cardTitle: "Contas da equipa",
-    shortLabel: "Equipa",
     icon: ShieldCheck,
     group: "Definições",
     description:
@@ -223,8 +205,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
   {
     href: "/admin/settings/audit",
     label: "Registo de atividade",
-    cardTitle: "Registo de atividade",
-    shortLabel: "Registo",
     icon: ScrollText,
     group: "Definições",
     description: "Todas as alterações feitas no painel, quem as fez e quando.",
@@ -243,6 +223,7 @@ export const ADMIN_NAV: AdminNavItem[] = [
  */
 export function visibleAdminNav(role: AdminRole | null): AdminNavItem[] {
   return ADMIN_NAV.filter((item) => {
+    if (item.hidden) return false;
     if (!item.role) return true;
     return role === "owner" || role === item.role;
   });
@@ -266,7 +247,9 @@ export function adminNavGroups(
  *
  * Nothing role-gated is `primary`, so this needs no role argument.
  */
-export const ADMIN_PRIMARY_NAV: AdminNavItem[] = ADMIN_NAV.filter((item) => item.primary);
+export const ADMIN_PRIMARY_NAV: AdminNavItem[] = ADMIN_NAV.filter(
+  (item) => item.primary && !item.hidden,
+);
 
 /** Every operations area that earns a dashboard card — everything but the dashboard. */
 export function adminAreas(role: AdminRole | null): AdminNavItem[] {

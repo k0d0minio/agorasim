@@ -37,10 +37,13 @@ export function InvoiceMarkForm({
   entryKey,
   documentNumber,
   isRefund,
+  year,
 }: {
   entryKey: string;
   documentNumber: string | null;
   isRefund: boolean;
+  /** The current year, for the placeholder ("FR 2026/1"). */
+  year: number;
 }) {
   const router = useRouter();
   const [markState, markAction] = useActionState<InvoiceMarkState, FormData>(markInvoiced, {});
@@ -88,11 +91,15 @@ export function InvoiceMarkForm({
           required
           maxLength={60}
           autoComplete="off"
-          placeholder={isRefund ? "NC 2027/1" : "FR 2027/1"}
+          placeholder={isRefund ? `NC ${year}/1` : `FR ${year}/1`}
           className="min-h-11"
         />
       </div>
-      <Submit label="Fatura emitida" pending="A guardar…" variant="default" />
+      <Submit
+        label={isRefund ? "Nota de crédito emitida" : "Fatura emitida"}
+        pending="A guardar…"
+        variant="default"
+      />
       {error ? (
         <p role="alert" className="w-full text-xs font-medium text-destructive">
           {error}

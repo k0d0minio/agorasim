@@ -50,6 +50,10 @@ describe("messageKindLabel", () => {
     expect(words).not.toMatch(/SMS/i);
     expect(words).not.toMatch(/\b(reminder|booking|quote|thank)\b/i);
   });
+
+  it("names the hand-sent balance request as sent by hand, to match its card", () => {
+    expect(messageKindLabel["balance-request-manual"]).toBe("Pedido do saldo, enviado à mão");
+  });
 });
 
 describe("MESSAGE_CARDS", () => {

@@ -82,12 +82,13 @@ export function isServiceHours(value: string): value is ServiceHours {
 }
 
 /**
- * The stored key as a sentence, or the key itself if it is one this build no
- * longer offers — an old row must still read as something.
+ * The stored key as a sentence, or, for a key this build no longer offers,
+ * "—" in Portuguese and the key itself otherwise.
  */
 export function serviceHoursLabel(value: string, locale: Locale): string {
   const option = SERVICE_HOURS.find((entry) => entry.value === value);
-  return option ? option.label[locale] : value;
+  if (option) return option.label[locale];
+  return locale === "pt" ? "—" : value;
 }
 
 /**

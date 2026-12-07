@@ -8,7 +8,6 @@ import { requireAdmin } from "@/lib/admin-auth";
 import { blogStatusMeta, formatDate } from "@/lib/admin-format";
 import { StatusTone } from "@/lib/admin-status";
 import { readingMinutes } from "@/lib/blog-format";
-import { href } from "@/lib/routes";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { SectionHeading } from "@/components/admin/section-heading";
 import { PublishBlogPostButton } from "@/components/admin/blog-row-actions";
@@ -90,12 +89,12 @@ export default async function AdminBlogPostPage({
               </Badge>
             ))}
           </div>
-          <p className="mt-2 font-mono text-xs text-muted-foreground">
-            /{row.slug} · {readingMinutes(row.body.pt)} min de leitura
+          <p className="mt-2 text-xs text-muted-foreground">
+            {readingMinutes(row.body.pt)} min de leitura
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
             {published && row.publishedAt
-              ? `No site desde ${formatDate(row.publishedAt)} · ${href("pt", "blog", row.slug)}`
+              ? `No site desde ${formatDate(row.publishedAt)}`
               : status.hint}
           </p>
         </div>
