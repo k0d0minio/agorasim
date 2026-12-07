@@ -5,9 +5,7 @@ import {
   bookingCheckoutSchema,
   formValues,
   quoteDraftSchema,
-  blockDaysSchema,
-  DAY_BLOCK_EFFECTS,
-  DAY_BLOCKS,
+  availabilityPanelSchema,
   dayNoteSchema,
   quoteRequestSchema,
   refundQuotePaymentSchema,
@@ -135,113 +133,59 @@ describe("bookingCheckoutSchema", () => {
  * only meet the form at runtime. A stretch that silently parsed to nothing
  * would read on screen as "blocked the week" and change not one row.
  */
-describe("blockDaysSchema", () => {
+describe("availabilityPanelSchema", () => {
   it("takes a single day — `from` alone", () => {
-    const parsed = blockDaysSchema.safeParse({ from: "2026-08-15", block: "day" });
+    const parsed = availabilityPanelSchema.safeParse({ from: "2026-08-15", morning: "closed" });
     expect(parsed.success).toBe(true);
-    expect(parsed.data).toMatchObject({ from: "2026-08-15", block: "day" });
+    expect(parsed.data).toMatchObject({ from: "2026-08-15", morning: "closed" });
     expect(parsed.data?.to).toBeUndefined();
   });
 
   it("takes a stretch across months — two ends", () => {
-    const parsed = blockDaysSchema.safeParse({
+    const parsed = availabilityPanelSchema.safeParse({
       from: "2026-12-28",
       to: "2027-01-03",
-      block: "morning",
+      afternoon: "open",
     });
     expect(parsed.success).toBe(true);
     expect(parsed.data).toMatchObject({ from: "2026-12-28", to: "2027-01-03" });
   });
 
-  it("knows the seven buttons and nothing else", () => {
-    for (const block of [
-      "day",
-      "morning",
-      "afternoon",
-      "none",
-      "one-driver-day",
-      "one-driver-morning",
-      "one-driver-afternoon",
-    ]) {
-      expect(blockDaysSchema.safeParse({ from: "2026-08-15", block }).success).toBe(true);
-    }
-    expect(blockDaysSchema.safeParse({ from: "2026-08-15", block: "open" }).success).toBe(
-      false,
-    );
+  it("reads every control left out as untouched", () => {
+    const parsed = availabilityPanelSchema.parse({ from: "2026-08-15", morningDrivers: "1" });
+    expect(parsed.morningDrivers).toBe(1);
+    expect(parsed.morning).toBeUndefined();
+    expect(parsed.afternoon).toBeUndefined();
+    expect(parsed.afternoonDrivers).toBeUndefined();
+  });
+
+  it("reads a value the panel does not offer as untouched", () => {
+    const parsed = availabilityPanelSchema.parse({
+      from: "2026-08-15",
+      morning: "half",
+      afternoonDrivers: "0",
+      morningDrivers: String(DEFAULT_DRIVERS + 1),
+    });
+    expect(parsed.morning).toBeUndefined();
+    expect(parsed.afternoonDrivers).toBeUndefined();
+    expect(parsed.morningDrivers).toBeUndefined();
   });
 
   it("turns an end that is not a day into no end rather than refusing", () => {
-    const parsed = blockDaysSchema.safeParse({ from: "whenever", to: "2026-02-31", block: "day" });
+    const parsed = availabilityPanelSchema.safeParse({ from: "whenever", to: "2026-02-31" });
     expect(parsed.success).toBe(true);
     expect(parsed.data?.from).toBeUndefined();
     expect(parsed.data?.to).toBeUndefined();
   });
 
-  /**
-   * Blocking keeps a day's roster and note (spec criterion 5): the schema has
-   * no field for either, so a crafted form cannot smuggle one into a block.
-   */
-  it("carries no roster and no note, whatever the form posts", () => {
-    const parsed = blockDaysSchema.parse({
+  /** The panel never writes the note: the schema has no field for it. */
+  it("carries no note, whatever the form posts", () => {
+    const parsed = availabilityPanelSchema.parse({
       from: "2026-08-15",
-      block: "day",
-      drivers: "1",
+      morning: "closed",
       note: "Casamento",
     });
-    expect(parsed).not.toHaveProperty("drivers");
     expect(parsed).not.toHaveProperty("note");
-  });
-});
-
-/**
- * What each bar button writes — "Só um condutor" and the "Desbloquear" that
- * undoes it (`one-driver-off-per-departure`).
- */
-describe("DAY_BLOCK_EFFECTS", () => {
-  it("has one write for every button", () => {
-    expect(Object.keys(DAY_BLOCK_EFFECTS).sort()).toEqual([...DAY_BLOCKS].sort());
-  });
-
-  it("puts the morning on sale with one driver and leaves the afternoon alone", () => {
-    expect(DAY_BLOCK_EFFECTS["one-driver-morning"]).toEqual({
-      closed: [],
-      open: ["morning"],
-      drivers: 1,
-    });
-    expect(DAY_BLOCK_EFFECTS["one-driver-afternoon"]).toEqual({
-      closed: [],
-      open: ["afternoon"],
-      drivers: 1,
-    });
-  });
-
-  it("takes one driver off both departures for the whole day", () => {
-    expect(DAY_BLOCK_EFFECTS["one-driver-day"]).toEqual({
-      closed: [],
-      open: ["morning", "afternoon"],
-      drivers: 1,
-    });
-  });
-
-  it("never sets zero drivers — zero is a block", () => {
-    for (const effect of Object.values(DAY_BLOCK_EFFECTS)) {
-      if (effect.drivers !== undefined) expect(effect.drivers).toBeGreaterThanOrEqual(1);
-    }
-  });
-
-  it("puts both departures back on sale with two drivers on Desbloquear", () => {
-    expect(DAY_BLOCK_EFFECTS.none).toEqual({
-      closed: [],
-      open: ["morning", "afternoon"],
-      drivers: DEFAULT_DRIVERS,
-    });
-  });
-
-  /** A block keeps each departure's roster, as it always did (D-8). */
-  it("keeps the roster on a block", () => {
-    for (const block of ["day", "morning", "afternoon"] as const) {
-      expect(DAY_BLOCK_EFFECTS[block].drivers).toBeUndefined();
-    }
   });
 });
 

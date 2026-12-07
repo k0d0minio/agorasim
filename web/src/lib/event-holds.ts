@@ -181,6 +181,8 @@ export type TourQuoteHold = TourHold & {
   tourRequestId: string | null;
   date: DateKey;
   name: string | null;
+  /** The lead's party size — the Calendar's head count. Null when the lead has none. */
+  partySize: number | null;
 };
 
 /** The paid tour quotes between two day keys, in date order. */
@@ -199,6 +201,7 @@ export async function tourQuoteHoldsBetween(options: {
       holdVehicleClass: quotes.holdVehicleClass,
       name: tourRequests.name,
       anonymisedAt: tourRequests.anonymisedAt,
+      partySize: tourRequests.partySize,
     })
     .from(quotes)
     .leftJoin(tourRequests, eq(quotes.tourRequestId, tourRequests.id))
@@ -221,6 +224,7 @@ export async function tourQuoteHoldsBetween(options: {
         tourRequestId: row.tourRequestId,
         date: row.date,
         name: row.anonymisedAt ? null : row.name,
+        partySize: row.partySize,
       },
     ];
   });
