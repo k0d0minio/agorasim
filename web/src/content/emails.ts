@@ -573,7 +573,7 @@ export const bookingEmails = {
     /** Which of the two ways in, said first: it changes the phone call. */
     reasons: {
       "seats-gone":
-        "O cliente pagou depois de a reserva de 15 minutos ter caducado, e o lugar já foi ocupado por outra reserva. A reserva não foi confirmada.",
+        "O cliente pagou depois de a reserva de 5 minutos ter caducado, e o lugar já foi ocupado por outra reserva. A reserva não foi confirmada.",
       expired:
         "O cliente pagou uma reserva que já tinha caducado. A reserva não foi confirmada e o lugar não está guardado.",
       cancelled:

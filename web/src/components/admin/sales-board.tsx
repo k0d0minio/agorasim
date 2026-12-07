@@ -25,9 +25,10 @@ import { SalesStagePager } from "@/components/admin/sales-stage-pager";
  * card carries the money; `archived` was deliberately put away, and an action
  * that would quietly reopen it as a sale does not belong on the card. Both can
  * still be booked from the lead's own page, which is where a deliberate
- * exception goes.
+ * exception goes. `awaiting_payment` keeps it (JAM-693): a guest who left the
+ * payment form may still book on the phone, as they could from `Novo`.
  */
-const BOOKABLE_STAGES = new Set(["new", "contacted", "quoted"]);
+const BOOKABLE_STAGES = new Set(["new", "contacted", "quoted", "awaiting_payment"]);
 
 /**
  * The Sales board: every lead and booking as a card, in the column its stage

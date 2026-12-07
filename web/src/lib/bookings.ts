@@ -51,23 +51,25 @@ import { todayKey } from "@/lib/date-keys";
 /**
  * How long a car is held while the guest is on Stripe's payment page.
  *
- * Fifteen minutes (JAM-291, question 1 of the epic `seats-and-holds`): long
- * enough to find a card, short enough that an unpaid checkout does not keep
- * the last seat of a Saturday away from a guest who would pay. A held seat is
- * not a booked seat: the admin counts only paid bookings as booked and shows a
- * live hold apart, as "A aguardar pagamento".
+ * Five minutes (Jamie, 2026-12-07, JAM-693). It was fifteen (JAM-291), never
+ * agreed with the client, who asked three times that an unpaid booking hold no
+ * seat. Five keeps a guest who is typing a card from losing the car to a
+ * second guest, and no more. A held seat is not a booked seat: the admin
+ * counts only paid bookings as booked and shows a live hold apart, as
+ * "A aguardar pagamento".
  */
-export const BOOKING_HOLD_MINUTES = 15;
+export const BOOKING_HOLD_MINUTES = 5;
 
 /**
  * How long the Stripe Checkout Session of a hold stays open.
  *
  * Thirty minutes is the shortest expiry Stripe accepts, so the session outlives
- * the hold by fifteen minutes. Two things close that gap. A new checkout on the
+ * the hold by twenty-five minutes. Two things close that gap. A new checkout on the
  * departure expires the lapsed sessions there before it takes their seats
  * (`expireLapsedCheckoutsOn` in `lib/booking-checkout.ts`). And a payment that
  * lands after its hold lapsed is confirmed only when the seats are still free
- * (`confirmPaidBooking`).
+ * (`confirmPaidBooking`); when they are gone, the payment is flagged, the team
+ * and the guest are told, and nothing is confirmed (JAM-697).
  */
 export const CHECKOUT_SESSION_MINUTES = 30;
 
@@ -549,7 +551,9 @@ export async function slotOccupancyOn(
  * Runs from the scheduled retention job, which is weekly — which is fine,
  * precisely because it is cosmetics.
  */
-export async function expireLapsedHolds(now: Date = new Date()): Promise<number> {
+export async function expireLapsedHolds(
+  now: Date = new Date(),
+): Promise<{ expired: number; leadIds: string[] }> {
   const rows = await db
     .update(bookings)
     .set({ status: "expired", updatedAt: now })
@@ -562,7 +566,13 @@ export async function expireLapsedHolds(now: Date = new Date()): Promise<number>
         or(isNull(bookings.paymentLinkTokenHash), lt(bookings.date, todayKey(now))),
       ),
     )
-    .returning({ id: bookings.id });
+    .returning({ id: bookings.id, tourRequestId: bookings.tourRequestId });
 
-  return rows.length;
+  // The leads behind them, for the caller to move out of `Pendente`
+  // (`closeUnpaidLeads`, JAM-693). Not done here: this module is read by every
+  // page that counts seats, and the audit trail does not belong in that path.
+  return {
+    expired: rows.length,
+    leadIds: rows.flatMap((row) => (row.tourRequestId ? [row.tourRequestId] : [])),
+  };
 }

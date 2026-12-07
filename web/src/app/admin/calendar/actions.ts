@@ -27,7 +27,7 @@ import { BOOKING_CURRENCY } from "@/lib/money";
 import { isPaymentLinkConfigured, sendPaymentLink } from "@/lib/payment-link";
 import { priceBooking } from "@/lib/pricing";
 import { enquiryRef } from "@/lib/sales";
-import { db, bookings, tourRequests, type BookingLineItem } from "@/db";
+import { db, bookings, tourRequests, type BookingLineItem, type RequestStatus } from "@/db";
 import {
   blockDaysSchema,
   changeCarSchema,
@@ -394,6 +394,12 @@ async function readLead(id: string) {
   return lead ?? null;
 }
 
+/**
+ * The stages a payment link moves a lead out of, into `Pendente` (JAM-693).
+ * Forwards only: a lead already `Reservado` or `Arquivado` keeps its stage.
+ */
+const LINK_STAGE_FROM = new Set<RequestStatus>(["new", "contacted", "quoted"]);
+
 export async function createManualBooking(
   _prevState: ManualBookingActionState,
   formData: FormData,
@@ -544,6 +550,17 @@ export async function createManualBooking(
   const linkDigest = byLink ? (await issueCancellationToken()).digest : null;
   const cancellationTokenHash = byLink ? (await issueCancellationToken()).digest : null;
 
+  // Where the lead goes. Paid now: `Reservado`. By link: `Pendente`
+  // (JAM-693), and only forwards — a lead already booked or archived stays
+  // where it is.
+  const nextStage = !source
+    ? null
+    : !byLink
+      ? ("booked" as const)
+      : LINK_STAGE_FROM.has(source.status)
+        ? ("awaiting_payment" as const)
+        : null;
+
   const now = new Date();
   let bookingId: string;
   try {
@@ -602,9 +619,10 @@ export async function createManualBooking(
               addOns,
               partySize: quoted.seats,
               preferredDate: date,
-              // A link leaves the lead in its stage: it is booked when it is
-              // paid, and `confirmPaidBooking` moves it then.
-              ...(byLink ? {} : { status: "booked" as const }),
+              // A link moves the lead to "Pendente" (JAM-693): a booking that
+              // waits for its money. It is booked when it is paid, and
+              // `confirmPaidBooking` moves it then.
+              ...(nextStage ? { status: nextStage } : {}),
               updatedAt: now,
             })
             .where(eq(tourRequests.id, source.id))
@@ -713,14 +731,14 @@ export async function createManualBooking(
       so a move recorded only against the booking would leave a card that
       silently jumped from `Novo` to `Reservado` with nobody's name on it.
     */
-    if (source && !byLink) {
+    if (source && nextStage) {
       await recordAuditOrWarn({
         actorUserId: actor.id,
         action: "tour_request.status_changed",
         entityType: "tour_request",
         entityId: source.id,
         before: { status: source.status },
-        after: { status: "booked", bookingRef: bookingRef(bookingId) },
+        after: { status: nextStage, bookingRef: bookingRef(bookingId) },
       });
     }
   } catch (err) {

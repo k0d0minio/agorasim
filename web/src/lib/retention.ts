@@ -73,6 +73,7 @@ import { and, eq, inArray, isNotNull, isNull, lt, ne, notInArray, or, sql } from
 
 import { auditLog, db, messageLog, quotes, tourRequests, type QuoteLineItem } from "@/db";
 import { expireLapsedHolds } from "@/lib/bookings";
+import { closeUnpaidLeads } from "@/lib/unpaid-leads";
 
 /** Proposed, **not decided**. Override with `ENQUIRY_RETENTION_DAYS`. */
 export const DEFAULT_RETENTION_DAYS = 730;
@@ -302,7 +303,9 @@ export async function runRetention(now: Date = new Date()): Promise<RetentionRun
     cleared: providerMessageIdsCleared,
   } = await clearExpiredProviderMessageIds(now);
 
-  const holdsExpired = await expireLapsedHolds(now);
+  const { expired: holdsExpired, leadIds: unpaidLeadIds } = await expireLapsedHolds(now);
+  // Their leads leave `Pendente` (JAM-693), where nothing else behind them is live.
+  await closeUnpaidLeads(unpaidLeadIds, now);
 
   return {
     cutoff: cutoff.toISOString(),

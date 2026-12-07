@@ -201,6 +201,9 @@ describe("groupByStage", () => {
       recordFromRequest(tourRequest({ status: "new" })),
       recordFromRequest(tourRequest({ id: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee", status: "quoted" })),
       recordFromRequest(tourRequest({ id: "bbbbbbbb-cccc-dddd-eeee-ffffffffffff", status: "booked" })),
+      recordFromRequest(
+        tourRequest({ id: "cccccccc-dddd-eeee-ffff-000000000000", status: "awaiting_payment" }),
+      ),
     ];
 
     const byStatus = Object.fromEntries(
@@ -211,6 +214,8 @@ describe("groupByStage", () => {
     expect(byStatus.quoted).toBe(1);
     expect(byStatus.booked).toBe(1);
     expect(byStatus.contacted).toBe(0);
+    // An unpaid booking is not a new request (JAM-693).
+    expect(byStatus.awaiting_payment).toBe(1);
   });
 });
 

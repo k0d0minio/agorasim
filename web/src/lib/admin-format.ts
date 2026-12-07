@@ -80,6 +80,13 @@ export const requestStatusMeta: Record<
     hint: "À espera da resposta do cliente",
   },
   quoted: { label: "Orçamentado", variant: "secondary", hint: "Orçamento enviado" },
+  // JAM-693: a booking that is not paid is not a new request. Its own column,
+  // so "Novo" is only the people nobody has answered yet.
+  awaiting_payment: {
+    label: "Pendente",
+    variant: "secondary",
+    hint: "Reserva feita, à espera do pagamento",
+  },
   booked: { label: "Reservado", variant: "outline", hint: "Confirmado" },
   archived: {
     label: "Arquivado",
@@ -103,6 +110,7 @@ export const requestStatusParam: Record<RequestStatus, string> = {
   new: "novo",
   contacted: "contactado",
   quoted: "orcamentado",
+  awaiting_payment: "pendente",
   booked: "reservado",
   archived: "arquivado",
 };
