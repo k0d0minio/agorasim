@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { count } from "drizzle-orm";
+import { count, inArray } from "drizzle-orm";
 import {
   db,
   tourRequests,
@@ -26,12 +26,8 @@ import { splitInvoiceList } from "@/lib/invoicing";
 import { readInvoicing } from "@/lib/invoicing-read";
 import { recentMessages } from "@/lib/message-log";
 import { listUnpaidBalancesDue } from "@/lib/quotes";
-import {
-  TOUR_HOLD_SLOT_LABELS,
-  VEHICLE_CLASS_LABELS,
-  WHOLE_DEPARTURE_LABEL,
-} from "@/lib/tour-quote";
-import { departureLabels } from "@/content/logistics";
+import { heldDepartures, VEHICLE_CLASS_LABELS, WHOLE_DEPARTURE_LABEL } from "@/lib/tour-quote";
+import { departureLabel, departureLabels } from "@/content/logistics";
 import { t } from "@/i18n/config";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -43,8 +39,6 @@ export const dynamic = "force-dynamic";
 type Departure = {
   key: string;
   date: string;
-  /** Morning first: a whole-day hold leaves in the morning too. */
-  order: number;
   time: string;
   experience: string | null;
   partySize: number | null;
@@ -54,12 +48,13 @@ type Departure = {
 };
 
 /**
- * The departure's time as the tour states it (`content/logistics.ts`), or the
+ * The departure's time as the tour states it (`departureLabel`), or the
  * calendar's "Manhã · 10:00" / "Tarde · 14:00" for a tour with no label.
  */
 function departureTime(experienceSlug: string | null, slot: "morning" | "afternoon"): string {
-  const label = experienceSlug ? departureLabels[experienceSlug]?.[slot] : undefined;
-  if (label) return t(label, "pt");
+  if (experienceSlug && departureLabels[experienceSlug]) {
+    return t(departureLabel(experienceSlug, slot), "pt");
+  }
   return slot === "morning" ? "Manhã · 10:00" : "Tarde · 14:00";
 }
 
@@ -74,6 +69,20 @@ async function readDepartures(today: string, tomorrow: string, now: Date) {
       tourQuoteHoldsBetween({ from: today, to: tomorrow }),
       listCatalogue(),
     ]);
+    // A hold's tour and party are its lead's.
+    const leadIds = holds.flatMap((hold) => (hold.tourRequestId ? [hold.tourRequestId] : []));
+    const leads =
+      leadIds.length > 0
+        ? await db
+            .select({
+              id: tourRequests.id,
+              experienceSlug: tourRequests.experienceSlug,
+              partySize: tourRequests.partySize,
+            })
+            .from(tourRequests)
+            .where(inArray(tourRequests.id, leadIds))
+        : [];
+    const leadOf = new Map(leads.map((lead) => [lead.id, lead]));
     const index = catalogueIndex(catalogue);
     const experienceName = (slug: string) => {
       const entry = index.get(slug);
@@ -83,7 +92,6 @@ async function readDepartures(today: string, tomorrow: string, now: Date) {
       ...bookings.map((booking) => ({
         key: booking.id,
         date: booking.date,
-        order: booking.slot === "afternoon" ? 1 : 0,
         time: departureTime(booking.experienceSlug, booking.slot),
         experience: experienceName(booking.experienceSlug),
         partySize: booking.partySize,
@@ -92,33 +100,32 @@ async function readDepartures(today: string, tomorrow: string, now: Date) {
         paid: bookingDisplayMeta[booking.status === "pending" ? "checkout" : booking.status],
         href: booking.tourRequestId ? `/admin/sales/${booking.tourRequestId}` : null,
       })),
-      // A paid tour quote holds its departure or one car — paid in one go.
-      ...holds.map((hold) => ({
-        key: hold.quoteId,
-        date: hold.date,
-        order: hold.slot === "afternoon" ? 1 : 0,
-        time:
-          hold.slot === "full_day"
-            ? TOUR_HOLD_SLOT_LABELS.full_day
-            : departureTime(hold.experienceSlug, hold.slot),
-        experience: hold.experienceSlug ? experienceName(hold.experienceSlug) : null,
-        partySize: hold.partySize,
-        car: hold.vehicleClass ? VEHICLE_CLASS_LABELS[hold.vehicleClass] : WHOLE_DEPARTURE_LABEL,
-        paid: bookingDisplayMeta.confirmed,
-        href: hold.tourRequestId ? `/admin/sales/${hold.tourRequestId}` : null,
-      })),
+      // A paid tour quote, on each departure it holds (`heldDepartures`).
+      ...holds.flatMap((hold) => {
+        const lead = hold.tourRequestId ? leadOf.get(hold.tourRequestId) : undefined;
+        return heldDepartures(hold.slot).map((slot) => ({
+          key: `${hold.quoteId}-${slot}`,
+          date: hold.date,
+          time: departureTime(lead?.experienceSlug ?? null, slot),
+          experience: lead?.experienceSlug ? experienceName(lead.experienceSlug) : null,
+          partySize: lead?.partySize ?? null,
+          car: hold.vehicleClass ? VEHICLE_CLASS_LABELS[hold.vehicleClass] : WHOLE_DEPARTURE_LABEL,
+          paid: bookingDisplayMeta.confirmed,
+          href: hold.tourRequestId ? `/admin/sales/${hold.tourRequestId}` : null,
+        }));
+      }),
     ];
-    return departures.sort((a, b) => a.order - b.order);
+    return departures;
   } catch (err) {
-    console.error("[admin] today's departures could not be read", err);
+    console.error(err);
     return null;
   }
 }
 
-/** A count behind "Precisa de atenção", or `null` when its read failed (logged). */
-function countOrNull(read: Promise<number>, what: string): Promise<number | null> {
+/** A read behind "Precisa de atenção", or `null` when it failed (logged). */
+function orNull<T>(read: Promise<T>): Promise<T | null> {
   return read.catch((err): null => {
-    console.error(`[admin] ${what} could not be read`, err);
+    console.error(err);
     return null;
   });
 }
@@ -148,38 +155,37 @@ export default async function AdminDashboardPage() {
    * page it links to lists, and one that fails is left out (logged), as the
    * Sales board does for "Saldo por pagar".
    */
-  const [
-    [requests, features, geo, blog, social, email],
-    departures,
-    unpaidCount,
-    overdueCount,
-    failedCount,
-  ] = await Promise.all([
-    readCounts(),
+  const [counts, departures, unpaidCount, overdueCount, failedCount] = await Promise.all([
+    // Behind "Pedidos novos" as well as the counts line.
+    orNull(readCounts()),
     readDepartures(today, tomorrow, now),
-    // "Saldo por pagar": the rows it lists, and the past ones it says it left out.
-    countOrNull(
-      listUnpaidBalancesDue({ now }).then((unpaid) => unpaid.upcoming.length + unpaid.pastTotal),
-      "unpaid balances",
+    // "Saldo por pagar": the rows it lists.
+    orNull(
+      listUnpaidBalancesDue({ now }).then((unpaid) => unpaid.upcoming.length + unpaid.past.length),
     ),
-    // "Em atraso" on "Para faturar".
-    countOrNull(
+    // "Em atraso" on "Para faturar", read for today as that page reads it.
+    orNull(
       readInvoicing().then(
         ({ entries, marks }) => splitInvoiceList(entries, marks, { day: today, today }).overdue.length,
       ),
-      "overdue invoices",
     ),
     // The notifications page's own "Precisa de atenção": «Falhou» and «Por confirmar».
-    countOrNull(
-      recentMessages(messageWindowStart(now)).then((rows) => attentionRows(rows, now).length),
-      "failed messages",
-    ),
+    orNull(recentMessages(messageWindowStart(now)).then((rows) => attentionRows(rows, now).length)),
   ]);
 
-  const drafts = [geo, blog, social, email];
-  const draftsToReview = drafts.reduce((total, rows) => total + tally(rows, REVIEW), 0);
-  const publishedCount = drafts.reduce((total, rows) => total + tally(rows, PUBLISHED), 0);
-  const newCount = tally(requests, ["new"]);
+  const newCount = counts ? tally(counts[0], ["new"]) : null;
+  const summary = counts
+    ? (() => {
+        const [requests, features, geo, blog, social, email] = counts;
+        const drafts = [geo, blog, social, email];
+        return {
+          booked: tally(requests, ["booked"]),
+          draftsToReview: drafts.reduce((total, rows) => total + tally(rows, REVIEW), 0),
+          publishedCount: drafts.reduce((total, rows) => total + tally(rows, PUBLISHED), 0),
+          openFeatures: tally(features, OPEN_FEATURE),
+        };
+      })()
+    : null;
 
   /*
    * What needs doing, one row per kind, each linking to where it is done. A
@@ -259,29 +265,31 @@ export default async function AdminDashboardPage() {
           )}
         </section>
 
-        <section>
-          <h2 className="sr-only">Resumo</h2>
-          {/*
-            The two counts the team acts on first stay links: each opens the
-            Sales board on its own stage (`?fase=`), so it matches the column.
-          */}
-          <p className="text-sm text-muted-foreground">
-            <Link
-              href={`/admin/sales?fase=${requestStatusParam.new}`}
-              className="underline-offset-4 hover:underline"
-            >
-              {newCount} pedidos novos
-            </Link>
-            {" · "}
-            <Link
-              href={`/admin/sales?fase=${requestStatusParam.booked}`}
-              className="underline-offset-4 hover:underline"
-            >
-              {tally(requests, ["booked"])} reservados
-            </Link>
-            {` · ${draftsToReview} rascunhos por rever · ${publishedCount} publicados · ${tally(features, OPEN_FEATURE)} sugestões em aberto`}
-          </p>
-        </section>
+        {summary ? (
+          <section>
+            <h2 className="sr-only">Resumo</h2>
+            {/*
+              The two counts the team acts on first stay links: each opens the
+              Sales board on its own stage (`?fase=`), so it matches the column.
+            */}
+            <p className="text-sm text-muted-foreground">
+              <Link
+                href={`/admin/sales?fase=${requestStatusParam.new}`}
+                className="underline-offset-4 hover:underline"
+              >
+                {newCount} pedidos novos
+              </Link>
+              {" · "}
+              <Link
+                href={`/admin/sales?fase=${requestStatusParam.booked}`}
+                className="underline-offset-4 hover:underline"
+              >
+                {summary.booked} reservados
+              </Link>
+              {` · ${summary.draftsToReview} rascunhos por rever · ${summary.publishedCount} publicados · ${summary.openFeatures} sugestões em aberto`}
+            </p>
+          </section>
+        ) : null}
 
         <section className="flex flex-col gap-4">
           <h2 className="font-heading text-sm font-semibold text-muted-foreground uppercase tracking-wide">

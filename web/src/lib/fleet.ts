@@ -148,9 +148,8 @@ export const CLASS_WORDS: Record<VehicleClass, { one: string; many: string }> = 
 };
 
 /**
- * One booking's car, as the calendar's shared-car heading names it: the vans
- * wear their names; a small classic stays "clássico", because which of the
- * three goes out is Diogo's call.
+ * One booking's car, as the calendar's shared-car heading names it
+ * (`sharedCarHeading` in `components/admin/availability-calendar.tsx`).
  */
 export function carName(vehicleClass: VehicleClass): string {
   return vehicleClass === "classic-van"

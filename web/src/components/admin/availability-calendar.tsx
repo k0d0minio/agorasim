@@ -1595,7 +1595,8 @@ export function AvailabilityCalendar({
         </p>
       ) : null}
 
-      {stretch ? (
+      {/* The bar waits for the stretch's other end: "Vários dias…" alone shows none. */}
+      {stretch && selection?.end != null ? (
         <BlockBar
           key={`${stretch.from}/${stretch.to}`}
           stretch={stretch}
