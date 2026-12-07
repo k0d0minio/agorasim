@@ -114,18 +114,19 @@ export function ExperiencePrices({
 /**
  * The sentence above the tables, assembled from whichever figures the price
  * list actually has — so it states the real cheapest way in rather than a
- * promise about one.
+ * promise about one. The children's price is the open-group table's, as the
+ * per-person sentence is; the private table's only when there is no open group.
  */
-function leadFor(experience: Experience, locale: Locale): string {
+export function leadFor(experience: Experience, locale: Locale): string {
   const pricing = experience.pricing;
   if (!pricing || pricing.type !== "tour") return "";
 
   const perAdult: number[] = [];
   const perGroup: number[] = [];
-  const childRates: number[] = [];
+  const childMode = pricing.public ?? pricing.private;
+  const childRates: number[] = childMode ? [childMode.childCents] : [];
   for (const mode of [pricing.public, pricing.private]) {
     if (!mode) continue;
-    childRates.push(mode.childCents);
     for (const tier of mode.tiers) {
       if (typeof tier.perAdultCents === "number") perAdult.push(tier.perAdultCents);
       if (typeof tier.groupCents === "number") perGroup.push(tier.groupCents);
