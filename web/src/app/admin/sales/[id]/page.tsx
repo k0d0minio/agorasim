@@ -11,8 +11,11 @@ import {
   auditActionLabel,
   bookingDisplayMeta,
   bookingDisplayStatus,
+  formatDate,
   formatDateTime,
   formatRelativeTime,
+  leadLocaleLabel,
+  leadSourceLabel,
 } from "@/lib/admin-format";
 import { listAuditForEntity } from "@/lib/audit";
 import { mailtoHref, whatsAppHref, type ContactContext } from "@/lib/contact-templates";
@@ -41,7 +44,6 @@ import {
 import {
   bookingsForLead,
   bookingSummaries,
-  enquiryRef,
   leadDayLabel,
   recordFromRequest,
 } from "@/lib/sales";
@@ -53,7 +55,6 @@ import {
   dueInstalment,
   instalmentRefundableCents,
   listQuotesForLead,
-  quoteRef,
   wasSuperseded,
   type QuoteWithPayments,
 } from "@/lib/quotes";
@@ -143,18 +144,17 @@ export default async function AdminLeadPage({
   const today = todayKey();
 
   /** The lead's NIF, then each quote's NIF that says something else (JAM-527). */
-  const taxIds: { key: string; taxId: string; ref: string | null }[] = [];
-  if (lead.taxId) taxIds.push({ key: lead.id, taxId: lead.taxId, ref: null });
+  const taxIds: { key: string; taxId: string }[] = [];
+  if (lead.taxId) taxIds.push({ key: lead.id, taxId: lead.taxId });
   for (const quote of leadQuotes) {
     if (quote.taxId && !taxIds.some((entry) => entry.taxId === quote.taxId)) {
-      taxIds.push({ key: quote.id, taxId: quote.taxId, ref: quoteRef(quote.id) });
+      taxIds.push({ key: quote.id, taxId: quote.taxId });
     }
   }
 
   /** The Orçamento card's rows — plain data, the days already in words. */
   const quoteItems: QuoteCardItem[] = leadQuotes.map((quote) => ({
     id: quote.id,
-    ref: quoteRef(quote.id),
     status: quote.status,
     superseded: wasSuperseded(quote, leadQuotes),
     eventDate: quote.eventDate,
@@ -265,6 +265,10 @@ export default async function AdminLeadPage({
     experience: experienceName,
   };
 
+  const leadSource = leadSourceLabel(lead.source);
+  /** A booking's departure in words; "—" for a stored slot that is neither morning nor afternoon. */
+  const bookingDeparture = (experienceSlug: string, slot: string) =>
+    slot === "morning" || slot === "afternoon" ? t(departureLabel(experienceSlug, slot), "pt") : "—";
   const tel = toTelHref(lead.phone);
   const whatsAppNumber = toWhatsAppNumber(lead.phone);
 
@@ -277,7 +281,7 @@ export default async function AdminLeadPage({
   const isQuote = lead.kind !== "tour";
   const preferredCarId = lead.preferredCar;
   const preferredCarName = preferredCarId
-    ? (classicCars.find((car) => car.id === preferredCarId)?.name ?? preferredCarId)
+    ? (classicCars.find((car) => car.id === preferredCarId)?.name ?? null)
     : null;
   // The tours the manual sheet can sell — active signature routes, exactly as
   // the Calendar's mount picks them. A retired route takes no new money.
@@ -307,22 +311,24 @@ export default async function AdminLeadPage({
                   <CardTitle className="text-2xl">{lead.name}</CardTitle>
                 </div>
                 <CardDescription className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="font-mono">{enquiryRef(lead.id)}</span>
                   {record.bookingRef ? (
                     <>
-                      <span aria-hidden>·</span>
                       {/* What the guest quotes — see SalesRecord.bookingRef. */}
                       <span className="font-mono">{record.bookingRef}</span>
+                      <span aria-hidden>·</span>
                     </>
                   ) : null}
-                  <span aria-hidden>·</span>
                   <span>
                     Recebido <Received at={lead.createdAt} /> ({formatDateTime(lead.createdAt)})
                   </span>
                   <span aria-hidden>·</span>
-                  <span className="uppercase">{lead.locale}</span>
-                  <span aria-hidden>·</span>
-                  <span>via {lead.source}</span>
+                  <span>{leadLocaleLabel(lead.locale)}</span>
+                  {leadSource ? (
+                    <>
+                      <span aria-hidden>·</span>
+                      <span>{leadSource}</span>
+                    </>
+                  ) : null}
                 </CardDescription>
               </div>
               <RequestStatusSelect id={lead.id} status={lead.status} name={lead.name} />
@@ -405,7 +411,7 @@ export default async function AdminLeadPage({
               </div>
               {/* The tax number for the fatura (JAM-527): typed at the booking or
                   the enquiry, or on a quote's payment step. A quote's own number
-                  is shown with its reference when it differs from the lead's. */}
+                  is shown too when it differs from the lead's. */}
               <div>
                 <dt className="text-muted-foreground">NIF (fatura)</dt>
                 <dd className="break-all">
@@ -413,9 +419,6 @@ export default async function AdminLeadPage({
                     ? taxIds.map((entry) => (
                         <span key={entry.key} className="block">
                           {entry.taxId}
-                          {entry.ref ? (
-                            <span className="text-muted-foreground"> · orçamento {entry.ref}</span>
-                          ) : null}
                         </span>
                       ))
                     : "—"}
@@ -617,8 +620,8 @@ export default async function AdminLeadPage({
                     {booking.noShowAt ? <Badge variant="outline">Faltou</Badge> : null}
                     <span aria-hidden>·</span>
                     <span>
-                      {booking.date} ·{" "}
-                      {t(departureLabel(booking.experienceSlug, booking.slot), "pt")}
+                      {formatDate(booking.date)} ·{" "}
+                      {bookingDeparture(booking.experienceSlug, booking.slot)}
                     </span>
                     <span aria-hidden>·</span>
                     <span>
@@ -783,7 +786,7 @@ export default async function AdminLeadPage({
                         booking={{
                           id: booking.id,
                           ref: bookingRef(booking.id),
-                          current: `${formatDay(booking.date, "pt")} · ${t(departureLabel(booking.experienceSlug, booking.slot), "pt")}`,
+                          current: `${formatDay(booking.date, "pt")} · ${bookingDeparture(booking.experienceSlug, booking.slot)}`,
                         }}
                         guestName={lead.name}
                         options={moveOptions.get(booking.id) ?? []}

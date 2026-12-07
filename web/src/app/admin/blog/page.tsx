@@ -107,8 +107,8 @@ export default async function AdminBlogPage() {
                     <Badge variant={status.variant}>{status.label}</Badge>
                   </div>
                   <p className="text-sm text-muted-foreground">{t(row.excerpt, "pt")}</p>
-                  <p className="mt-1 font-mono text-xs text-muted-foreground">
-                    /{row.slug} · {minutes} min de leitura
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {minutes} min de leitura
                     {row.tags.length > 0 ? ` · ${row.tags.join(" · ")}` : ""}
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">

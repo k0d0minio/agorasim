@@ -195,7 +195,7 @@ function TourAttachments({
           ))}
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">Ainda não há passeios no catálogo.</p>
+        <p className="text-sm text-muted-foreground">Ainda não há passeios em Experiências.</p>
       )}
     </fieldset>
   );
@@ -447,11 +447,6 @@ export function ExperienceForm({
                 {pricingSummary ??
                   "Ainda sem tabela de preços — esta entrada não pode ser reservada e paga online; os clientes recebem o formulário de pedido."}
               </p>
-              <p className="text-xs text-muted-foreground">
-                A tabela de preços (partilhado/privado, crianças, mínimos) é gerida com o
-                Jamie para já — mudar um preço é só mandar mensagem. Um editor está
-                previsto.
-              </p>
             </div>
 
             <div className="flex flex-col gap-1.5">
@@ -577,7 +572,7 @@ export function ExperienceForm({
       <FormActionBar>
         <SubmitButton editing={editing} />
         <Button type="button" variant="outline" onClick={() => router.push("/admin/experiences")}>
-          Voltar ao catálogo
+          Voltar às experiências
         </Button>
       </FormActionBar>
     </form>

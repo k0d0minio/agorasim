@@ -47,7 +47,7 @@ export const messageKindLabel: Record<MessageKind, string> = {
   "balance-request": "Pedido do saldo",
   "balance-reminder": "Lembrete do saldo",
   "booking-payment-link": "Link de pagamento",
-  "balance-request-manual": "Pedido do saldo (equipa)",
+  "balance-request-manual": "Pedido do saldo, enviado à mão",
   "booking-payment-reminder": "Lembrete de pagamento",
   "booking-late-payment": "Pagamento sem lugar",
 };

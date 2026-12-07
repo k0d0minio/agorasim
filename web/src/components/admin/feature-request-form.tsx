@@ -17,7 +17,7 @@ function SubmitButton() {
   return (
     <Button type="submit" size="lg" disabled={pending}>
       <Plus />
-      {pending ? "A guardar…" : "Adicionar sugestão"}
+      {pending ? "A guardar…" : "Adicionar ideia"}
     </Button>
   );
 }
@@ -42,7 +42,7 @@ export function FeatureRequestForm() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Nova sugestão</CardTitle>
+        <CardTitle>Nova ideia</CardTitle>
         <CardDescription>
           Escreva uma ideia ou um pedido de melhoria. Só o título e a descrição são
           obrigatórios.
@@ -117,7 +117,7 @@ export function FeatureRequestForm() {
           ) : null}
           {state.ok ? (
             <p className="text-sm text-primary" role="status">
-              Sugestão adicionada.
+              Ideia adicionada.
             </p>
           ) : null}
 

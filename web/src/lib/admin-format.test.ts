@@ -8,6 +8,7 @@ import {
   FEATURE_REQUEST_PRIORITIES,
   FEATURE_REQUEST_STATUSES,
   REQUEST_STATUSES,
+  auditDetails,
   bookingDisplayMeta,
   bookingDisplayStatus,
   formatDate,
@@ -175,5 +176,29 @@ describe("paymentCommissionLabel (JAM-699)", () => {
 
   it("says nothing when no fee was taken", () => {
     expect(paymentCommissionLabel({ amountCents: 34000, feeCents: null, rateBps: 400 })).toBeNull();
+  });
+});
+
+describe("auditDetails", () => {
+  it("reads a field with one value as label and value", () => {
+    expect(auditDetails(null, { published: true })).toEqual(["Publicado: Sim"]);
+    expect(auditDetails({ name: "Ana" }, null)).toEqual(["Nome: Ana"]);
+  });
+
+  it("shows a dash for a value of the wrong type, as for a null", () => {
+    expect(auditDetails(null, { amountCents: "1250", active: null })).toEqual([
+      "Valor: —",
+      "No site: —",
+    ]);
+  });
+
+  it("reads a field with two values as before and after", () => {
+    expect(auditDetails({ published: false }, { published: true })).toEqual([
+      "Publicado: era Não, passou a Sim",
+    ]);
+  });
+
+  it("leaves out fields with no label", () => {
+    expect(auditDetails(null, { quoteRef: "QT-1", other: 1 })).toEqual([]);
   });
 });

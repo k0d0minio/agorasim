@@ -436,7 +436,7 @@ function ManualBookingForm({
           <DialogHeader>
             <DialogTitle>{lead ? `Registar reserva — ${lead.name}` : "Nova reserva"}</DialogTitle>
             <DialogDescription>
-              Venda combinada ao telefone ou em pessoa. O valor de base é o do catálogo;
+              Venda combinada ao telefone ou em pessoa. O valor de base é o da experiência;
               diga outro se o que combinou foi diferente.
               {lead ? " Os dados vêm do pedido — corrija-os aqui se entretanto mudaram." : ""}
               {lead
@@ -473,7 +473,7 @@ function ManualBookingForm({
                plainly, with the screen that fixes it named — as in the move
                picker, which meets the same wall. */
             <p className="text-sm text-muted-foreground">
-              Não há nenhuma partida aberta nos próximos meses. Abra dias no calendário e
+              Não há nenhuma partida aberta nos próximos meses. Abra dias na Agenda e
               volte aqui.
             </p>
           ) : (
@@ -682,11 +682,11 @@ function ManualBookingForm({
               id="manual-booking-amount"
               name="amount"
               inputMode="decimal"
-              placeholder="Preço do catálogo"
+              placeholder="Preço da experiência"
               enterKeyHint="done"
             />
             <p className="text-xs text-muted-foreground">
-              Em branco, o preço do catálogo. Ou o valor negociado — fica registado
+              Em branco, o preço da experiência. Ou o valor negociado — fica registado
               como combinado.
             </p>
             <FieldError message={errors.amount} />

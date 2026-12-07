@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useFormStatus } from "react-dom";
 import { TriangleAlert } from "lucide-react";
 import { cancelBooking, type CancelBookingState } from "@/app/admin/sales/actions";
-import { REFUND_CONFIRMATION } from "@/lib/admin-format";
+import { formatDate, REFUND_CONFIRMATION } from "@/lib/admin-format";
 import { formatAdminPrice, parseAmountInput, priceInputValue } from "@/lib/money";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -114,7 +114,7 @@ export function CancelBookingDialog({
             <DialogHeader>
               <DialogTitle>Cancelar a reserva {booking.ref}?</DialogTitle>
               <DialogDescription>
-                O passeio de {guestName} a {booking.date} deixa de existir e o carro fica
+                O passeio de {guestName} a {formatDate(booking.date)} deixa de existir e o carro fica
                 outra vez disponível para essa partida. O cliente recebe um email a dizer
                 que a reserva foi cancelada e quanto lhe é devolvido. Não há como voltar
                 atrás.
