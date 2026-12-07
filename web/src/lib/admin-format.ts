@@ -14,6 +14,8 @@ import type {
 } from "@/db/schema";
 import type { AuditAction } from "@/lib/audit";
 import type { badgeVariants } from "@/components/ui/badge";
+import { ratePercentLabel } from "@/lib/commission";
+import { formatAdminPrice } from "@/lib/money";
 
 /**
  * The password rule, as shown under a password field. Re-exported here so the
@@ -476,4 +478,23 @@ export function formatRelativeTime(
   }
   const years = Math.floor(diff / YEAR);
   return `há ${years} ${years === 1 ? "ano" : "anos"}`;
+}
+
+/**
+ * The commission taken on one payment, as the refund dialog names it
+ * (JAM-699): the fee Stripe actually took, in euros, with the percent only
+ * when the fee is exactly that percent of the payment. A tour fee held at the
+ * €10 minimum or the €50 maximum reads in euros alone. `null` when no fee was
+ * taken on the payment.
+ */
+export function paymentCommissionLabel(payment: {
+  amountCents: number;
+  feeCents: number | null;
+  rateBps: number;
+}): string | null {
+  const { amountCents, feeCents, rateBps } = payment;
+  if (feeCents === null) return null;
+  const money = formatAdminPrice(feeCents);
+  const atRate = Math.round((amountCents * rateBps) / 10_000);
+  return feeCents === atRate ? `${money} (${ratePercentLabel(rateBps)})` : money;
 }

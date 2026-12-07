@@ -11,6 +11,7 @@ import {
   bookingDisplayMeta,
   bookingDisplayStatus,
   formatDate,
+  paymentCommissionLabel,
   formatRelativeTime,
   requestStatusFromParam,
   requestStatusMeta,
@@ -144,5 +145,35 @@ describe("bookingDisplayStatus — a pending booking read against the clock (JAM
     expect(
       label({ status: "confirmed", holdExpiresAt: lapsed, paymentLinkTokenHash: null }),
     ).toBe("Paga");
+  });
+});
+
+describe("paymentCommissionLabel (JAM-699)", () => {
+  it("names the fee and its percent when the fee is exactly the rate", () => {
+    // A €340 tour quote: 4% is €13.60.
+    expect(paymentCommissionLabel({ amountCents: 34000, feeCents: 1360, rateBps: 400 })).toBe(
+      "13,60\u00a0€ (4%)",
+    );
+    // A €3,000 wedding deposit: 6% is €180.
+    expect(paymentCommissionLabel({ amountCents: 300000, feeCents: 18000, rateBps: 600 })).toBe(
+      "180\u00a0€ (6%)",
+    );
+  });
+
+  it("names only the euros when the €10 minimum set the fee", () => {
+    // A €150 tour quote: 4% would be €6, the minimum makes it €10.
+    expect(paymentCommissionLabel({ amountCents: 15000, feeCents: 1000, rateBps: 400 })).toBe(
+      "10\u00a0€",
+    );
+  });
+
+  it("names only the euros when the €50 maximum set the fee", () => {
+    expect(paymentCommissionLabel({ amountCents: 200000, feeCents: 5000, rateBps: 400 })).toBe(
+      "50\u00a0€",
+    );
+  });
+
+  it("says nothing when no fee was taken", () => {
+    expect(paymentCommissionLabel({ amountCents: 34000, feeCents: null, rateBps: 400 })).toBeNull();
   });
 });
