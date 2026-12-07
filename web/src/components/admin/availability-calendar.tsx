@@ -1,24 +1,52 @@
 "use client";
 
-import { useActionState, useCallback, useEffect, useId, useState } from "react";
+import {
+  useActionState,
+  useCallback,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useFormStatus } from "react-dom";
-import { ChevronLeft, ChevronRight, UserRoundPlus, X } from "lucide-react";
+import { UserRoundPlus, X } from "lucide-react";
 
 import {
-  blockDays,
   changeBookingCar,
-  countLiveBookings,
+  saveAvailability,
   saveDayNote,
   type AvailabilityActionState,
-  type BookingCounts,
 } from "@/app/admin/calendar/actions";
 import type { DaySlots, SlotAvailability } from "@/lib/availability";
 import type { BookingStatus, EnquiryKind } from "@/db/schema";
-import type { DayBlock } from "@/lib/form-schemas";
-import { bookingDisplayMeta, enquiryKindMeta } from "@/lib/admin-format";
+import {
+  bookingDisplayMeta,
+  enquiryKindMeta,
+  type BookingDisplayStatus,
+} from "@/lib/admin-format";
 import { StatusTone } from "@/lib/admin-status";
+import {
+  DEPARTURES,
+  DRIVERS_FIELD,
+  MIXED,
+  MIXED_LABEL,
+  panelValues,
+  tallyOccupants,
+  warnedDepartures,
+  type DayState,
+  type Departure,
+  type Occupant,
+  type PanelChanges,
+} from "@/lib/availability-panel";
+import {
+  afterTap,
+  selectedDays,
+  stretchOf,
+  type Selection,
+  type Stretch,
+} from "@/lib/calendar-selection";
+import { departureShortTime } from "@/content/logistics";
 import {
   CLASS_SEATS,
   carChoices,
@@ -30,7 +58,6 @@ import {
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -42,61 +69,39 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { SectionHeading } from "@/components/admin/section-heading";
+import {
   ManualBookingDialog,
   type ManualBookingTour,
 } from "@/components/admin/manual-booking-dialog";
 
 /**
- * The availability calendar — Diogo & Rita's morning screen.
+ * The availability calendar — Diogo & Rita's morning screen (JAM-715).
  *
- * Every departure is on sale unless the team blocks it (`open-by-default`),
- * so this screen has one job: say which days the team is off. It works the
- * way a host's calendar works on Airbnb (`admin-block-days`, D-5 and D-13):
+ * Every departure is on sale unless the team closes it (`open-by-default`).
  *
- * - **Tap a day** and its view opens: its bookings first, then the block
- *   buttons below for that day (JAM-706). "Vários dias…" there makes the day
- *   the first end of a stretch; **tap another** and every day between the two
- *   is selected, whichever order they were tapped in. Tapping the lone
- *   selected day clears it. A stretch may cross a month — tap, page with the
- *   arrows, tap — because the selection rides in the URL (`?from=&to=`), so
- *   it survives the navigation the pager is.
- * - **A bar** pinned above the bottom toolbar then offers four buttons —
- *   "Bloquear dia inteiro", "Só manhã", "Só tarde", "Desbloquear" — each of
- *   which *sets* every selected day to that state (D-17), behind one
- *   confirmation that warns when bookings sit on what is being blocked
- *   (D-8, D-16). A second row, "Só um condutor", puts the day, the morning
- *   or the afternoon on sale with one driver; "Desbloquear" puts both
- *   departures back on two. With one day selected it also offers "Ver dia"
- *   (D-14).
- * - **The day panel** lists the day's events and bookings, sells a seat on
- *   the phone ("Nova reserva", D-6), and keeps the team's note under
- *   "Mais opções" (D-7).
- *
- * There is no "open" tool any more — no month sweeps, no season window, no
- * range button, no "Limpar" (D-9): they existed because days had to be
- * opened.
- *
- * Built mobile-first because it is used standing next to a car, one-handed:
- *
- * - Every day cell is a ≥44px target (T1) laid out in a 7-column grid that
- *   still fits the 320px reflow floor.
- * - A day reads the way it does in Google Calendar or on Airbnb
- *   (`admin-calendar-plain-tiles`): a plain tile is free, a gray tile is
- *   blocked, a small slash in the corner means only one departure is
- *   blocked, and each live booking is a dot under the number — an event
- *   holding the day is a dark square among them. A small "1" in the other
- *   corner means a departure on sale has only one driver. No other driver
- *   counts on the tile; those are in "Ver dia" (see {@link tileState}).
- * - The bar is sticky and in flow, like {@link FormActionBar}, so the grid
- *   above it stays tappable for the second tap and iOS's keyboard never
- *   covers it.
- * - Dialogs are the shared responsive dialog — a bottom sheet on a phone, a
- *   centred dialog from `sm` up (S1).
- * - Month paging is `<Link>`s, not client state (V3): the back-swipe an
- *   installed PWA cannot disable stays meaningful, and a reload lands where
- *   the operator was.
- * - Nothing requires a drag or a long-press (T6). The only text on a tile
- *   besides its number is the "+n" past four dots, at the 12px floor (F2).
+ * - **One scroll.** The current month and the next twelve, one under another.
+ *   The weekday row and "Hoje", which scrolls back to this month, stay at the
+ *   top while the months scroll under them.
+ * - **A day reads in a word:** "Fechado", "Evento", "Cheio" or "N pax" — the
+ *   guests on paid bookings and paid tour quotes — with "½ fechado" when one
+ *   departure is closed and "1 condutor" when a departure on sale has one
+ *   driver. Today is marked; past days are muted and cannot be tapped.
+ * - **Tap a day** and its sheet opens; **tap another** and every day between
+ *   the two is selected, across months too; tap the selection to clear it
+ *   (`lib/calendar-selection.ts`). The selection rides in the URL
+ *   (`?from=&to=`).
+ * - **The sheet** lists the day — its departures and bookings, the shared
+ *   cars, the open checkouts, the payment links, the events, "Nova reserva"
+ *   and the note — and ends with the "Disponibilidade" panel, which serves one
+ *   day or a stretch (`lib/availability-panel.ts`).
+ * - From `sm` up the sheet is a panel beside the calendar; on a phone it is a
+ *   bottom sheet that leaves the calendar tappable for the second tap.
  */
 
 /**
@@ -108,16 +113,17 @@ import {
  */
 export type CalendarDay = DaySlots & { longLabel: string };
 
-/** One car, as the fleet line names it. */
-export type CalendarVehicle = { name: string; seats: number };
+/** One month of the scroll: its key, its name, and its Monday-first grid. */
+export type CalendarMonth = { month: string; label: string; grid: (string | null)[] };
 
 /**
- * One live booking, as the day sheet lists it.
+ * One booking, as the day sheet lists it.
  *
- * Built server-side (`bookingsBetween` in `lib/bookings.ts`), which is where
- * the reference and the guest's name come from: the booking row knows the lead
- * only by id, the lead holds the name, and both are cheaper to join once in
- * SQL than to explain to a client component.
+ * Built server-side (`bookingsBetween` and `paymentLinkBookingsBetween` in
+ * `lib/bookings.ts`), which is where the reference and the guest's name come
+ * from: the booking row knows the lead only by id, the lead holds the name,
+ * and both are cheaper to join once in SQL than to explain to a client
+ * component.
  */
 export type CalendarBooking = {
   /** The booking's id — what "Mudar de carro" posts. */
@@ -163,7 +169,25 @@ export type CalendarEvent = {
   hold?: string;
 };
 
-const SLOT_SHORT: Record<string, string> = { morning: "10h", afternoon: "14h" };
+/** Each departure's hour, as the calendar's own texts say it. */
+const SLOT_TIME: Record<string, string> = { morning: "10:00", afternoon: "14:00" };
+
+/** Each departure's heading in the day sheet. */
+const SLOT_LABEL: Record<string, string> = {
+  morning: "Manhã · 10:00",
+  afternoon: "Tarde · 14:00",
+};
+
+/**
+ * The hour one booking leaves at, in the "11:00" form: the tour's own clock
+ * time from `departureShortTime` — the Óbidos morning leaves at 11:00 — or the
+ * part of the day where the tour gives no hour.
+ */
+function bookingTime(booking: CalendarBooking): string {
+  const clock = departureShortTime(booking.experienceSlug, booking.slot).pt;
+  const match = /^(\d{1,2})h(\d{2})$/.exec(clock);
+  return match ? `${match[1].padStart(2, "0")}:${match[2]}` : clock;
+}
 
 /**
  * "2 clássicos, 1 T3" — the cars a departure still has free, in words.
@@ -201,12 +225,7 @@ function openSeatsLeft(slot: SlotAvailability): string | null {
 /**
  * "3 de nov. de 2026" — a date the operator can check against the one they meant.
  *
- * The rest of this screen takes its date labels from the server (`longLabel`),
- * because `lib/availability.ts` is `server-only` and because a date rendered
- * during hydration has to match what the server wrote. These strings are built
- * only inside a confirmation the operator has already opened, so there is no
- * server render for them to disagree with. Fixed to UTC for the same reason
- * the keys are: a day key is a day, not an instant, and a browser in Auckland
+ * Fixed to UTC: a day key is a day, not an instant, and a browser in Auckland
  * must not read `2026-11-03` back as the 4th.
  */
 const dayFormatter = new Intl.DateTimeFormat("pt-PT", {
@@ -220,75 +239,19 @@ function readableDay(date: string): string {
   return dayFormatter.format(new Date(`${date}T00:00:00Z`));
 }
 
-/** "23 dias" / "1 dia" — a confirmation counts what it is about to write. */
+/** "23 dias" / "1 dia". */
 function dayCount(n: number): string {
   return `${n} ${n === 1 ? "dia" : "dias"}`;
 }
 
-/** "ter., 3 de out." — one selected day, as the bar names it. */
-const shortDayFormatter = new Intl.DateTimeFormat("pt-PT", {
-  timeZone: "UTC",
-  weekday: "short",
-  day: "numeric",
-  month: "short",
-});
-
-function shortDay(date: string): string {
-  return shortDayFormatter.format(new Date(`${date}T00:00:00Z`));
-}
-
-/**
- * How many days a stretch covers, inclusive.
- *
- * A date-only string parses as UTC midnight, so the subtraction never meets a
- * daylight-saving hour.
- */
-function spanOfDays(from: string, to: string): number {
-  const start = Date.parse(from);
-  const end = Date.parse(to);
-  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return 0;
-  return Math.round((end - start) / 86_400_000) + 1;
-}
-
 /** "3 de out. de 2026" or "7 dias, de 3 de out. de 2026 a 9 de out. de 2026". */
-function stretchWords(stretch: Stretch): string {
+function stretchWords(stretch: Stretch, n: number): string {
   if (stretch.from === stretch.to) return readableDay(stretch.from);
-  const n = spanOfDays(stretch.from, stretch.to);
   return `${dayCount(n)}, de ${readableDay(stretch.from)} a ${readableDay(stretch.to)}`;
 }
 
-/** "1 reserva" / "3 reservas". */
-function bookingWords(n: number): string {
-  return `${n} ${n === 1 ? "reserva" : "reservas"}`;
-}
-
 /**
- * How a day reads at arm's length — three looks, no legend needed.
- *
- * - **blocked** — every departure still to come is blocked: the tile grays
- *   out, as a host's blocked night does on Airbnb.
- * - **partial** — one departure is blocked ("Só manhã" / "Só tarde"): the
- *   tile stays open, with a small slash in its corner; which one is in the
- *   spoken label and in "Ver dia".
- * - **open** — nothing blocked. With no bookings on it, this is the empty
- *   state: the number and nothing else.
- *
- * A full day and a day held by a wedding or event have no look of their own:
- * their dots say why (a dot per booking, a dark square for the event). Gray
- * only ever means "the team blocked this".
- */
-function tileState(day: CalendarDay): "blocked" | "partial" | "open" {
-  const upcoming = day.slots.filter((slot) => !slot.past);
-  const blocked = upcoming.filter((slot) => slot.blocked).length;
-  if (blocked === 0) return "open";
-  return blocked === upcoming.length ? "blocked" : "partial";
-}
-
-/** Dots drawn on a tile before the rest collapse into "+n". */
-const MAX_DOTS = 4;
-
-/**
- * A departure on sale with fewer drivers than the roster — "Só um condutor".
+ * A departure on sale with fewer drivers than the roster — "1 condutor".
  * A blocked or past departure is not: it sells nothing either way.
  */
 function shortHanded(slot: SlotAvailability): boolean {
@@ -299,98 +262,75 @@ function shortHanded(slot: SlotAvailability): boolean {
  * "1 de 2 condutores livres · 1 de folga" — a departure's drivers in words.
  *
  * Counted out of the roster, not out of the departure's own count: "1 de 1"
- * would hide that a driver is off. "· 1 de folga" then tells a one-driver
- * departure from a full one with a tour already out, which would otherwise
- * read the same.
+ * would hide that a driver is off.
  */
 function driverWords(slot: SlotAvailability): string {
   const off = Math.max(0, DRIVERS_PER_SLOT - slot.drivers);
   const offWords = off > 0 ? ` · ${off} de folga` : "";
-  // "Sem condutores livres" rather than the English's "both drivers out": the
-  // roster can be one, and a sentence that says "both" on a one-driver
-  // departure is telling the operator something that is not true.
   if (slot.driversLeft === 0) return `sem condutores livres${offWords}`;
   return `${slot.driversLeft} de ${DRIVERS_PER_SLOT} condutores livres${offWords}`;
 }
 
-/** One departure, spoken for a screen reader and for the day sheet's summary. */
+/** One departure, spoken for a screen reader and for the day sheet. */
 function slotSentence(slot: SlotAvailability): string {
-  const short = SLOT_SHORT[slot.slot] ?? slot.slot;
+  const short = SLOT_TIME[slot.slot] ?? slot.slot;
   if (slot.heldByEvent) return `${short} ocupada por um evento`;
   if (slot.heldByTour) return `${short} ocupada por um passeio privado`;
   if (slot.blocked) return `${short} bloqueada`;
   // An open car can still sell a seat with every driver out: say both facts.
-  const seats = slot.heldByEvent ? null : openSeatsLeft(slot);
+  const seats = openSeatsLeft(slot);
   const withSeats = (sentence: string) => (seats ? `${sentence}, ${seats}` : sentence);
   if (slot.driversLeft === 0) return withSeats(`${short} ${driverWords(slot)}`);
   if (!slot.hasRoom) return `${short} sem veículos livres`;
   return withSeats(`${short} ${driverWords(slot)}, ${carsLeft(slot)}`);
 }
 
-/** The whole cell: gray when blocked, plain otherwise (see {@link tileState}). */
-function cellAppearance(day: CalendarDay): {
-  className: string;
-  disabled: boolean;
-  label: string;
-} {
-  const dayNumber = Number(day.date.slice(8));
-  const past = day.slots.every((slot) => slot.past);
-  if (past) {
-    return {
-      className: "border-transparent text-muted-foreground/40",
-      disabled: true,
-      label: `${dayNumber} — já passou`,
-    };
-  }
-  return {
-    className:
-      tileState(day) === "blocked"
-        ? "border-transparent bg-muted text-muted-foreground hover:bg-muted/80"
-        : "border-border bg-card hover:bg-muted/50",
-    disabled: false,
-    label: `${dayNumber} — ${day.slots.map(slotSentence).join(", ")}`,
-  };
+/**
+ * The one word a future day shows — the first that applies: "Fechado" (both
+ * departures closed), "Evento" (a deposit-paid event holds the day), "Cheio"
+ * (no departure left on sale has room), or "N pax" — nothing when nobody is
+ * coming, so an empty day is just its number.
+ */
+function dayWord(day: CalendarDay, pax: number): string | null {
+  if (day.slots.every((slot) => slot.blocked)) return "Fechado";
+  if (day.slots.some((slot) => slot.heldByEvent)) return "Evento";
+  const onSale = day.slots.filter((slot) => !slot.past && !slot.blocked);
+  if (onSale.every((slot) => !slot.hasRoom)) return "Cheio";
+  return pax > 0 ? `${pax} pax` : null;
 }
 
-/**
- * A submit button that knows the form is in flight.
- *
- * `name`/`value` pass straight through, because several of these forms have
- * two submits — "Put on sale" and "Close" post the same fields and differ only
- * in the `status` they carry.
- */
+/** A departure as the panel reads it: open unless closed, and its roster. */
+function dayState(day: CalendarDay): DayState {
+  const state = (departure: Departure) => {
+    const slot = day.slots.find((entry) => entry.slot === departure);
+    return { open: !slot?.blocked, drivers: slot?.drivers ?? DRIVERS_PER_SLOT };
+  };
+  return { date: day.date, morning: state("morning"), afternoon: state("afternoon") };
+}
+
+/** A submit button that knows the form is in flight. */
 function SubmitButton({
   children,
   variant,
   pendingLabel,
-  name,
-  value,
   disabled,
 }: {
   children: React.ReactNode;
   variant?: React.ComponentProps<typeof Button>["variant"];
   pendingLabel: string;
-  name?: string;
-  value?: string;
   disabled?: boolean;
 }) {
   const { pending } = useFormStatus();
   return (
-    <Button
-      type="submit"
-      variant={variant}
-      name={name}
-      value={value}
-      disabled={pending || disabled}
-    >
+    <Button type="submit" variant={variant} disabled={pending || disabled}>
       {pending ? pendingLabel : children}
     </Button>
   );
 }
 
 /**
- * The wedding or event holding this day, above the tours: kind, who, where,
- * "Dia inteiro", and the quote's reference, linking through to the lead.
+ * The wedding or event holding this day, and the paid tour quotes: kind, who,
+ * where, what it holds, and the quote's reference, linking through to the lead.
  *
  * **The clash marker.** A deposit is paid through Stripe and cannot be
  * refused, so it can land on a day that already has tours sold. Those bookings
@@ -454,100 +394,91 @@ function DayEvents({
 }
 
 /**
- * Who is actually coming on a day: one row per live booking, in the same
- * trade the sales page uses — reference, payment state, tour, party — with the
- * row itself linking through to the lead it belongs to.
- *
- * Shown above the controls, not below: "who is on this day" is the first thing
- * an operator asks when they open it, and it is why the tile's green was struck
- * through.
+ * The day's departures, each with its paid bookings — car by car.
  *
  * **A shared car is one box.** Per-person parties that ride together are drawn
  * inside one frame headed with the car's class and its seats, so the driver's
  * list for the morning reads car by car. Each paid party in it can be moved to
  * another car of its tour, or to a car of its own ({@link ChangeCar}).
  */
-function DayBookings({
+function DayDepartures({
+  day,
   bookings,
-  slots,
   experienceNames,
 }: {
+  day: CalendarDay;
   bookings: CalendarBooking[];
-  /** The day's departures — the open cars and what is free on each. */
-  slots: SlotAvailability[];
   experienceNames: Record<string, string>;
 }) {
-  const groups = (
-    [
-      { slot: "morning", label: "Manhã · 10:00", rows: [] as CalendarBooking[] },
-      { slot: "afternoon", label: "Tarde · 14:00", rows: [] as CalendarBooking[] },
-    ] as const
-  )
-    .map((group) => {
-      const rows = bookings.filter((booking) => booking.slot === group.slot);
-      return {
-        ...group,
-        rows: rows.filter(isPaid),
-        checkouts: rows.filter((booking) => !isPaid(booking)),
-        departure: slots.find((slot) => slot.slot === group.slot),
-      };
-    })
-    .filter((group) => group.rows.length > 0 || group.checkouts.length > 0);
-
-  if (groups.length === 0) return null;
-
   return (
-    <div className="flex flex-col gap-3 border-t pt-3">
-      <p className="text-sm font-medium">Reservas neste dia</p>
-      {groups.map((group) => (
-        <div key={group.slot} className="flex flex-col gap-1.5">
-          <p className="text-xs font-medium text-muted-foreground">{group.label}</p>
-          {carsOf(group.rows).map((car) =>
-            car.sharedCarId ? (
-              <div
-                key={car.sharedCarId}
-                className="flex flex-col gap-1.5 rounded-lg border border-dashed p-2"
-              >
-                <p className="text-xs font-medium text-muted-foreground">
-                  {sharedCarHeading(car.rows)}
-                </p>
-                {car.rows.map((booking) => (
-                  <div key={booking.ref} className="flex flex-col gap-1">
-                    <BookingRow booking={booking} experienceNames={experienceNames} />
-                    {group.departure ? (
-                      <ChangeCar booking={booking} departure={group.departure} />
-                    ) : null}
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <BookingRow
-                key={car.rows[0].ref}
-                booking={car.rows[0]}
-                experienceNames={experienceNames}
-              />
-            ),
-          )}
-          {/*
-            Guests on the payment form now. Their seats are held for a few
-            minutes against other guests, but they are not booked seats: they
-            are listed apart, and no car above counts them (JAM-291).
-          */}
-          {group.checkouts.length > 0 ? (
-            <div className="flex flex-col gap-1.5 rounded-lg border border-dashed p-2">
-              <p className="text-xs font-medium text-muted-foreground">
-                A aguardar pagamento
-              </p>
-              {group.checkouts.map((booking) => (
+    <div className="flex flex-col gap-3">
+      {day.slots.map((departure) => {
+        const rows = bookings.filter(
+          (booking) => booking.slot === departure.slot && isPaid(booking),
+        );
+        return (
+          <div key={departure.slot} className="flex flex-col gap-1.5">
+            <p className="text-sm font-medium">{SLOT_LABEL[departure.slot] ?? departure.slot}</p>
+            <p className="text-xs text-muted-foreground">{slotSentence(departure)}</p>
+            {carsOf(rows).map((car) =>
+              car.sharedCarId ? (
+                <div
+                  key={car.sharedCarId}
+                  className="flex flex-col gap-1.5 rounded-lg border border-dashed p-2"
+                >
+                  <p className="text-xs font-medium text-muted-foreground">
+                    {sharedCarHeading(car.rows)}
+                  </p>
+                  {car.rows.map((booking) => (
+                    <div key={booking.ref} className="flex flex-col gap-1">
+                      <BookingRow booking={booking} experienceNames={experienceNames} />
+                      <ChangeCar booking={booking} departure={departure} />
+                    </div>
+                  ))}
+                </div>
+              ) : (
                 <BookingRow
-                  key={booking.ref}
-                  booking={booking}
+                  key={car.rows[0].ref}
+                  booking={car.rows[0]}
                   experienceNames={experienceNames}
                 />
-              ))}
-            </div>
-          ) : null}
-        </div>
+              ),
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * Bookings listed apart from the departures, under a heading: the guests on
+ * the payment form now ("A aguardar pagamento" — their seats are held for a
+ * few minutes, but they are not booked seats, JAM-291), and the payment links
+ * sent ("Link enviado — sem lugar guardado" — no seat held at all).
+ */
+function BookingList({
+  title,
+  bookings,
+  display,
+  experienceNames,
+}: {
+  title: string;
+  bookings: CalendarBooking[];
+  display: BookingDisplayStatus;
+  experienceNames: Record<string, string>;
+}) {
+  if (bookings.length === 0) return null;
+  return (
+    <div className="flex flex-col gap-1.5 border-t pt-3">
+      <p className="text-sm font-medium">{title}</p>
+      {bookings.map((booking) => (
+        <BookingRow
+          key={booking.ref}
+          booking={booking}
+          display={display}
+          experienceNames={experienceNames}
+        />
       ))}
     </div>
   );
@@ -572,41 +503,50 @@ function carsOf(
 }
 
 /**
- * Whether a live booking is a booked seat: paid. The rest of the day sheet's
- * rows are live holds — `bookingsBetween` sends only paid bookings and holds
- * that have not lapsed — so `pending` here is a guest on the payment form now.
+ * Whether a live booking is a booked seat: paid. The rest of the live rows are
+ * holds — `bookingsBetween` sends only paid bookings and holds that have not
+ * lapsed — so `pending` there is a guest on the payment form now.
  */
 function isPaid(booking: CalendarBooking): boolean {
   return booking.status === "confirmed";
 }
 
 /**
- * "Carro partilhado · VW T3 · 6 de 8 lugares" — the box's heading. Paid parties
- * only. The van is the open group's car (JAM-290) and wears its name; a small
- * classic stays "clássico", because which of the three goes out is Diogo's call.
+ * The car a booking takes, by name. The van is the open group's car (JAM-290)
+ * and wears its name; a small classic stays "clássico", because which of the
+ * three goes out is Diogo's call.
  */
-function sharedCarHeading(rows: CalendarBooking[]): string {
-  const vehicleClass = rows[0].vehicleClass;
-  const car =
-    vehicleClass === "classic-van"
-      ? "VW T3"
-      : vehicleClass === "modern-van"
-        ? "Carrinha moderna"
-        : CLASS_WORDS[vehicleClass].one;
-  const taken = rows.reduce((sum, booking) => sum + booking.partySize, 0);
-  return `Carro partilhado · ${car} · ${taken} de ${CLASS_SEATS[vehicleClass]} lugares`;
+function carName(vehicleClass: VehicleClass): string {
+  return vehicleClass === "classic-van"
+    ? "VW T3"
+    : vehicleClass === "modern-van"
+      ? "Carrinha moderna"
+      : CLASS_WORDS[vehicleClass].one;
 }
 
-/** One booking: the guest, the reference, the payment state, the tour, the party. */
+/** "Carro partilhado · VW T3 · 6 de 8 lugares" — the box's heading. Paid parties only. */
+function sharedCarHeading(rows: CalendarBooking[]): string {
+  const vehicleClass = rows[0].vehicleClass;
+  const taken = rows.reduce((sum, booking) => sum + booking.partySize, 0);
+  return `Carro partilhado · ${carName(vehicleClass)} · ${taken} de ${CLASS_SEATS[vehicleClass]} lugares`;
+}
+
+/**
+ * One booking: the guest, the reference, the payment state, the tour, its
+ * hour, the party and the car — linking through to the customer's sales page.
+ */
 function BookingRow({
   booking,
+  display,
   experienceNames,
 }: {
   booking: CalendarBooking;
+  /** How the state reads; by default a live `pending` row is a checkout open now. */
+  display?: BookingDisplayStatus;
   experienceNames: Record<string, string>;
 }) {
-  // Every row here is live, so a `pending` one is a checkout open now.
-  const meta = bookingDisplayMeta[booking.status === "pending" ? "checkout" : booking.status];
+  const meta =
+    bookingDisplayMeta[display ?? (booking.status === "pending" ? "checkout" : booking.status)];
   const experience = experienceNames[booking.experienceSlug] ?? booking.experienceSlug;
   const party = booking.partySize === 1 ? "1 pessoa" : `${booking.partySize} pessoas`;
   const row = (
@@ -618,7 +558,11 @@ function BookingRow({
       <Badge className={StatusTone[meta.tone]}>{meta.label}</Badge>
       <span className="text-sm text-muted-foreground">{experience}</span>
       <span aria-hidden>·</span>
+      <span className="text-sm text-muted-foreground">{bookingTime(booking)}</span>
+      <span aria-hidden>·</span>
       <span className="text-sm text-muted-foreground">{party}</span>
+      <span aria-hidden>·</span>
+      <span className="text-sm text-muted-foreground">{carName(booking.vehicleClass)}</span>
     </>
   );
   return booking.tourRequestId ? (
@@ -678,7 +622,7 @@ function ChangeCar({
       <select
         id={fieldId}
         name="target"
-        className="h-9 min-w-0 flex-1 rounded-md border bg-background px-2 text-sm"
+        className="h-11 min-w-0 flex-1 rounded-md border bg-background px-2 text-sm"
       >
         {join.map((car) => {
           const free = freeSeats(car);
@@ -704,970 +648,729 @@ function ChangeCar({
 }
 
 /**
- * One day's panel — "Ver dia" (D-6, D-7).
- *
- * Who is on the day comes first: its event, its bookings, and "Nova reserva"
- * for the phone call that sells a seat on it. Then the block buttons for this
- * day, each behind the same confirmation as the bar's, and "Vários dias…",
- * which makes this day the first end of a stretch: the next tap on the grid
- * picks the other end, and the bar takes it from there (JAM-706). The note
- * sits under "Mais opções", closed by default. Saving it never changes
- * whether the day is blocked or how many drivers it has.
+ * "Nova reserva" — one button per departure the team could still sell. A
+ * closed departure is offered (the phone booking may take it, D-4), behind a
+ * question; a spent or event-held one would only be refused by the action, so
+ * it is not offered at all. `bookable` is the team's here.
  */
-function DayPanel({
+function NewBooking({
   day,
-  bookings,
-  events,
-  experienceNames,
   tours,
-  counts,
-  onDone,
-  onBlocked,
-  onRange,
-  onOpenChange,
+  onPick,
 }: {
   day: CalendarDay;
-  /** The live bookings on this day. */
-  bookings: CalendarBooking[];
-  /** The deposit-paid events holding this day. */
-  events: CalendarEvent[];
-  /** Tour slug → name in Portuguese, for the booking rows. */
-  experienceNames: Record<string, string>;
-  /** Active signature tours, for the manual-booking sheet. */
   tours: ManualBookingTour[];
-  /** This day's live bookings per departure; see {@link bookingWarning}. */
-  counts: BookingCounts;
-  onDone: () => void;
-  /** A block button's write landed, with its read-back. */
-  onBlocked: (message: string) => void;
-  /** "Vários dias…": start a stretch at this day. */
-  onRange: () => void;
-  onOpenChange: (open: boolean) => void;
+  onPick: (slot: SlotAvailability) => void;
+}) {
+  const offered = day.slots.filter(
+    (slot) => !slot.past && slot.bookable && (slot.slot === "morning" || slot.slot === "afternoon"),
+  );
+  if (offered.length === 0 || tours.length === 0) return null;
+  return (
+    <div role="group" aria-label="Nova reserva" className="flex flex-col gap-2 border-t pt-3">
+      <p className="text-sm font-medium">Nova reserva</p>
+      <div className="flex flex-wrap gap-2">
+        {offered.map((slot) => (
+          <Button
+            key={slot.slot}
+            type="button"
+            variant="secondary"
+            className="gap-2"
+            onClick={() => onPick(slot)}
+          >
+            <UserRoundPlus className="size-4" />
+            {SLOT_LABEL[slot.slot]}
+          </Button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The team's note on the day, under "Mais opções". Saving it never changes
+ * whether the day is closed or how many drivers it has.
+ */
+function DayNote({
+  date,
+  note,
+  onNote,
+  onDone,
+}: {
+  date: string;
+  note: string;
+  onNote: (note: string) => void;
+  onDone: (message: string) => void;
 }) {
   const [save, saveAction] = useActionState<AvailabilityActionState, FormData>(
     saveDayNote,
     {},
   );
-  const [blockState, blockAction] = useActionState<AvailabilityActionState, FormData>(
-    blockDays,
-    {},
-  );
-  // Like the manual-booking sheet, the confirmation is a sibling modal: this
-  // dialog hides itself while it is up (S7), and comes back on "Cancelar".
-  const [confirming, setConfirming] = useState<Confirming>(null);
-  useEffect(() => {
-    if (blockState.ok) onBlocked(blockState.message ?? "");
-  }, [blockState, onBlocked]);
-  const editable = day.slots.filter((slot) => !slot.past);
-  const [note, setNote] = useState(editable.find((slot) => slot.note)?.note ?? "");
-  // Admin spec S7: one modal at a time. The manual-booking sheet needs to
-  // outlive this dialog's own DialogContent (so it isn't unmounted along
-  // with it), so it mounts as a sibling below and this dialog just hides
-  // itself — `open={!bookingOpen}` — while it's up, reappearing on cancel or
-  // once the booking lands.
-  const [bookingOpen, setBookingOpen] = useState(false);
-
   // On the state object, not on a `done` boolean: `useActionState` returns a
-  // fresh object per result, and a boolean that has already flipped to `true`
-  // never announces the next success. The panel is mounted fresh for every
-  // "Ver dia", so a success closes it for this opening only.
+  // fresh object per result.
   useEffect(() => {
-    if (save.ok) onDone();
+    if (save.ok) onDone(save.message ?? "");
   }, [save, onDone]);
 
-  const fieldId = `day-${day.date}`;
-  // The departures the team could still sell — the only ones "Nova reserva"
-  // offers. A blocked departure is offered: the phone booking may take it
-  // (D-4). A spent or event-held one would only be refused by the action, so
-  // it is not offered at all. `bookable` is the team's here — the page reads
-  // the month for the `team` audience.
-  const openSlots = editable
-    .filter((slot) => slot.bookable)
-    .map((slot) => slot.slot)
-    .filter(
-      (slot): slot is "morning" | "afternoon" =>
-        slot === "morning" || slot === "afternoon",
-    );
+  const fieldId = `day-${date}-note`;
   return (
-    <>
-      <Dialog open={!bookingOpen && confirming === null} onOpenChange={onOpenChange}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{day.longLabel}</DialogTitle>
-            <DialogDescription>{editable.map(slotSentence).join(" · ")}</DialogDescription>
-          </DialogHeader>
+    <details className="group border-t pt-3">
+      <summary className="flex min-h-11 cursor-pointer touch-manipulation items-center text-sm font-medium">
+        Mais opções
+      </summary>
 
-          <DayEvents events={events} bookingCount={bookings.length} />
+      <form action={saveAction} className="mt-2 flex flex-col gap-4">
+        <input type="hidden" name="date" value={date} />
+        <input type="hidden" name="note" value={note} />
 
-          <DayBookings
-            bookings={bookings}
-            slots={day.slots}
-            experienceNames={experienceNames}
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={fieldId}>Nota (só a equipa vê)</Label>
+          <Input
+            id={fieldId}
+            value={note}
+            onChange={(event) => onNote(event.target.value)}
+            placeholder="Casamento, revisão do carro…"
+            autoComplete="off"
+            enterKeyHint="done"
           />
+        </div>
 
-          {openSlots.length > 0 && tours.length > 0 ? (
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setBookingOpen(true)}
-              className="w-full gap-2 sm:w-auto"
-            >
-              <UserRoundPlus className="size-4" />
-              Nova reserva
-            </Button>
-          ) : null}
-
-          <div className="flex flex-col gap-2 border-t pt-3">
-            <BlockButtons onAsk={(block) => setConfirming({ block, after: blockState })} />
-            <Button type="button" variant="outline" className="min-h-11" onClick={onRange}>
-              Vários dias…
-            </Button>
-          </div>
-
-          <details className="group border-t pt-3">
-            <summary className="flex min-h-11 cursor-pointer touch-manipulation items-center text-sm font-medium">
-              Mais opções
-            </summary>
-
-            <form action={saveAction} className="mt-2 flex flex-col gap-4">
-              <input type="hidden" name="date" value={day.date} />
-              <input type="hidden" name="note" value={note} />
-
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor={`${fieldId}-note`}>Nota (só a equipa vê)</Label>
-                <Input
-                  id={`${fieldId}-note`}
-                  value={note}
-                  onChange={(event) => setNote(event.target.value)}
-                  placeholder="Casamento, revisão do carro…"
-                  autoComplete="off"
-                  enterKeyHint="done"
-                />
-              </div>
-
-              {save.error ? (
-                <p className="text-sm text-destructive" role="alert">
-                  {save.error}
-                </p>
-              ) : null}
-
-              <SubmitButton pendingLabel="A guardar…">Guardar</SubmitButton>
-            </form>
-          </details>
-
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              Fechar
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-      {openSlots.length > 0 && tours.length > 0 ? (
-        <ManualBookingDialog
-          // The panel already knows the day: only the departure is left to
-          // choose. The Sales board's mount is the other half of this union —
-          // see `ManualBookingDeparture`.
-          departure={{ kind: "fixed", date: day.date, openSlots }}
-          tours={tours}
-          onDone={onDone}
-          open={bookingOpen}
-          onOpenChange={setBookingOpen}
-          showTrigger={false}
-        />
-      ) : null}
-      {confirming ? (
-        <BlockConfirm
-          stretch={{ from: day.date, to: day.date }}
-          counts={counts}
-          confirming={confirming}
-          state={blockState}
-          formAction={blockAction}
-          onCancel={() => setConfirming(null)}
-        />
-      ) : null}
-    </>
-  );
-}
-
-/**
- * What is selected: the first tap, and the second when there has been one.
- * Sorted into a {@link Stretch} wherever it is used, so tap order never
- * matters.
- */
-export type Selection = { anchor: string; end: string | null };
-
-/** The selection as the two ends of the days it covers, inclusive. */
-type Stretch = { from: string; to: string };
-
-function stretchOf(selection: Selection): Stretch {
-  const [from, to] = [selection.anchor, selection.end ?? selection.anchor].sort();
-  return { from, to };
-}
-
-/**
- * The tap rule (D-13): first tap selects a day, a second tap on another day
- * selects the stretch between them, a third starts again, and a tap on the
- * lone selected day clears it.
- */
-function afterTap(current: Selection | null, date: string): Selection | null {
-  if (current === null || current.end !== null) return { anchor: date, end: null };
-  if (current.anchor === date) return null;
-  return { anchor: current.anchor, end: date };
-}
-
-/** The calendar's address for a month, carrying the selection across pages. */
-function calendarHref(month: string, selection: Selection | null): string {
-  const params = new URLSearchParams({ month });
-  if (selection) {
-    const { from, to } = stretchOf(selection);
-    params.set("from", from);
-    if (selection.end !== null) params.set("to", to);
-  }
-  return `/admin/calendar?${params.toString()}`;
-}
-
-/**
- * The departures each bar button stops selling, wholly or in part — the
- * warning counts the bookings on these only (D-8). A block stops a departure;
- * "Só um condutor" takes a driver off it.
- */
-const WARNED_ON: Record<DayBlock, ("morning" | "afternoon")[]> = {
-  day: ["morning", "afternoon"],
-  morning: ["morning"],
-  afternoon: ["afternoon"],
-  none: [],
-  "one-driver-day": ["morning", "afternoon"],
-  "one-driver-morning": ["morning"],
-  "one-driver-afternoon": ["afternoon"],
-};
-
-type BarAction = {
-  block: DayBlock;
-  label: string;
-  variant: React.ComponentProps<typeof Button>["variant"];
-};
-
-/** The first row's four buttons, in the order the bar shows them. */
-const BAR_ACTIONS: BarAction[] = [
-  { block: "day", label: "Bloquear dia inteiro", variant: "destructive" },
-  { block: "morning", label: "Só manhã", variant: "outline" },
-  { block: "afternoon", label: "Só tarde", variant: "outline" },
-  { block: "none", label: "Desbloquear", variant: "secondary" },
-];
-
-/** The second row: "Só um condutor" for the day, the morning or the afternoon. */
-const ONE_DRIVER_ACTIONS: BarAction[] = [
-  { block: "one-driver-day", label: "Dia", variant: "outline" },
-  { block: "one-driver-morning", label: "Manhã", variant: "outline" },
-  { block: "one-driver-afternoon", label: "Tarde", variant: "outline" },
-];
-
-/** The confirmation's title and sentence for one button over one stretch. */
-function confirmationWords(block: DayBlock, stretch: Stretch): {
-  title: string;
-  description: string;
-  confirmLabel: string;
-  pendingLabel: string;
-} {
-  const what = stretchWords(stretch);
-  const kept = "Os condutores e a nota de cada dia ficam como estão.";
-  const noteKept = "A nota de cada dia fica como está.";
-  switch (block) {
-    case "day":
-      return {
-        title: `Bloquear ${what}?`,
-        description: `As duas partidas, 10:00 e 14:00, deixam de estar à venda. ${kept}`,
-        confirmLabel: "Bloquear",
-        pendingLabel: "A bloquear…",
-      };
-    case "morning":
-      return {
-        title: `Bloquear só a manhã — ${what}?`,
-        description: `A partida das 10:00 deixa de estar à venda; a das 14:00 fica à venda. ${kept}`,
-        confirmLabel: "Bloquear manhã",
-        pendingLabel: "A bloquear…",
-      };
-    case "afternoon":
-      return {
-        title: `Bloquear só a tarde — ${what}?`,
-        description: `A partida das 14:00 deixa de estar à venda; a das 10:00 fica à venda. ${kept}`,
-        confirmLabel: "Bloquear tarde",
-        pendingLabel: "A bloquear…",
-      };
-    case "none":
-      return {
-        title: `Desbloquear ${what}?`,
-        description: `As duas partidas voltam a estar à venda, com dois condutores cada. ${noteKept}`,
-        confirmLabel: "Desbloquear",
-        pendingLabel: "A desbloquear…",
-      };
-    case "one-driver-day":
-      return {
-        title: `Só um condutor — ${what}?`,
-        description: `As partidas das 10:00 e das 14:00 ficam à venda só com um condutor. ${noteKept}`,
-        confirmLabel: "Só um condutor",
-        pendingLabel: "A guardar…",
-      };
-    case "one-driver-morning":
-      return {
-        title: `Só um condutor de manhã — ${what}?`,
-        description: `A partida das 10:00 fica à venda só com um condutor; a das 14:00 fica como está. ${noteKept}`,
-        confirmLabel: "Só um condutor",
-        pendingLabel: "A guardar…",
-      };
-    case "one-driver-afternoon":
-      return {
-        title: `Só um condutor à tarde — ${what}?`,
-        description: `A partida das 14:00 fica à venda só com um condutor; a das 10:00 fica como está. ${noteKept}`,
-        confirmLabel: "Só um condutor",
-        pendingLabel: "A guardar…",
-      };
-  }
-}
-
-/**
- * "1 reserva neste dia — continua marcada" — what a block or "Só um condutor"
- * leaves standing (D-8).
- *
- * `undefined` counts are still being read; `null` could not be read, and the
- * sentence says the bookings stay rather than claiming there are none.
- */
-function bookingWarning(
-  block: DayBlock,
-  counts: BookingCounts | null | undefined,
-  single: boolean,
-): string | null {
-  const blocked = WARNED_ON[block];
-  if (blocked.length === 0) return null;
-  if (counts === undefined) return "A verificar as reservas…";
-  if (counts === null) {
-    return "Não foi possível contar as reservas — as que existirem continuam marcadas.";
-  }
-  const n = blocked.reduce((sum, slot) => sum + counts[slot], 0);
-  if (n === 0) return null;
-  const where = single ? "neste dia" : "nestes dias";
-  return n === 1
-    ? `1 reserva ${where} — continua marcada.`
-    : `${n} reservas ${where} — continuam marcadas.`;
-}
-
-/**
- * A confirmation the operator has opened, and the action result it was opened
- * after — so "has the server answered since?" is an identity comparison:
- * `useActionState` hands back a fresh object for every result.
- */
-type Confirming = { block: DayBlock; after: AvailabilityActionState } | null;
-
-/** The buttons that take a departure off sale: their confirm is red. */
-const DESTRUCTIVE: ReadonlySet<DayBlock> = new Set<DayBlock>(["day", "morning", "afternoon"]);
-
-/**
- * The bar: what is selected, and the four things to do with it.
- *
- * Sticky and in flow just above the bottom toolbar on a phone, the shape of
- * {@link FormActionBar} and for the same reason (spec §5 V4): iOS's keyboard
- * only shrinks the visual viewport and covers a `fixed` bar outright. In flow,
- * it sits after the grid, so the last row of days is never under it and the
- * second tap of a stretch is always reachable. `z-20` slides it under the
- * header (z-30) and the toolbar (z-40).
- *
- * Every button asks once (D-16). A failed write keeps the confirmation open
- * and says why in it; a successful one hands its message to the calendar,
- * which clears the selection — and so unmounts this bar.
- */
-function BlockBar({
-  stretch,
-  day,
-  counts,
-  onViewDay,
-  onClear,
-  onDone,
-}: {
-  stretch: Stretch;
-  /** The one selected day, when it is on screen — its one-driver departures are named. */
-  day: CalendarDay | undefined;
-  /** Live bookings per departure across the stretch; see {@link bookingWarning}. */
-  counts: BookingCounts | null | undefined;
-  /** Present only when one day is selected and its panel can open. */
-  onViewDay: (() => void) | null;
-  onClear: () => void;
-  onDone: (message: string) => void;
-}) {
-  const [state, formAction] = useActionState<AvailabilityActionState, FormData>(
-    blockDays,
-    {},
-  );
-  const [confirming, setConfirming] = useState<Confirming>(null);
-
-  useEffect(() => {
-    if (state.ok) onDone(state.message ?? "");
-  }, [state, onDone]);
-
-  const single = stretch.from === stretch.to;
-  const total = counts ? counts.morning + counts.afternoon : 0;
-  const summary = single
-    ? shortDay(stretch.from)
-    : `${readableDay(stretch.from)} a ${readableDay(stretch.to)} · ${dayCount(spanOfDays(stretch.from, stretch.to))}`;
-
-  // "10h 1 de 2 condutores livres · 1 de folga" — the selected day's
-  // one-driver departures, in ink, since the tile only marks them.
-  const shortWords = day
-    ? day.slots
-        .filter(shortHanded)
-        .map((slot) => `${SLOT_SHORT[slot.slot] ?? slot.slot} ${driverWords(slot)}`)
-        .join(" · ")
-    : "";
-
-  return (
-    <div
-      role="region"
-      aria-label="Dias escolhidos"
-      className="sticky bottom-[calc(3.75rem+env(safe-area-inset-bottom))] z-20 flex flex-col gap-2 rounded-xl border bg-background/95 p-3 shadow-lg backdrop-blur supports-backdrop-filter:bg-background/85 md:bottom-4"
-    >
-      <div className="flex items-center gap-2">
-        <p className="min-w-0 flex-1 text-sm font-medium">
-          {summary}
-          {total > 0 ? (
-            <span className="font-normal text-muted-foreground"> · {bookingWords(total)}</span>
-          ) : null}
-        </p>
-        {onViewDay ? (
-          <Button type="button" variant="outline" className="min-h-11" onClick={onViewDay}>
-            Ver dia
-          </Button>
+        {save.error ? (
+          <p className="text-sm text-destructive" role="alert">
+            {save.error}
+          </p>
         ) : null}
-        <Button
+
+        <SubmitButton pendingLabel="A guardar…">Guardar</SubmitButton>
+      </form>
+    </details>
+  );
+}
+
+/** Two or more toggles, one pressed — or none, with "Misto", while the days differ. */
+function Choices<T extends string | number>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T | typeof MIXED | null;
+  options: { value: T; label: string }[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap items-center gap-2">
+      <span className="min-w-24 text-sm font-medium">{label}</span>
+      {options.map((option) => (
+        <button
+          key={option.value}
           type="button"
-          variant="ghost"
-          size="icon"
-          className="size-11"
-          aria-label="Limpar a seleção"
-          onClick={onClear}
+          aria-pressed={value === option.value}
+          onClick={() => onChange(option.value)}
+          className={cn(
+            "min-h-11 min-w-11 touch-manipulation rounded-lg border px-4 text-sm transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+            value === option.value
+              ? "border-primary bg-primary/10 font-semibold text-primary"
+              : "border-border text-muted-foreground",
+          )}
         >
-          <X className="size-5" />
-        </Button>
-      </div>
-
-      {shortWords ? <p className="text-xs text-muted-foreground">{shortWords}</p> : null}
-
-      <BlockButtons onAsk={(block) => setConfirming({ block, after: state })} />
-
-      {confirming ? (
-        <BlockConfirm
-          stretch={stretch}
-          counts={counts}
-          confirming={confirming}
-          state={state}
-          formAction={formAction}
-          onCancel={() => setConfirming(null)}
-        />
+          {option.label}
+        </button>
+      ))}
+      {value === MIXED ? (
+        <span className="text-sm text-muted-foreground">{MIXED_LABEL}</span>
       ) : null}
     </div>
   );
 }
 
+/** "Manhã" / "Tarde", as the panel names a departure. */
+const DEPARTURE_LABEL: Record<Departure, string> = { morning: "Manhã", afternoon: "Tarde" };
+
 /**
- * The block buttons — the four of the first row, then "Só um condutor" for the
- * day, the morning or the afternoon. Shown by the bar and by the day view.
+ * The "Disponibilidade" panel — one day or a stretch.
+ *
+ * Manhã and Tarde, each Aberta / Fechada, and Condutores 2 / 1 for each open
+ * departure. Where the selected days differ a control reads "Misto" until the
+ * owner sets it. "Guardar" posts only the controls the owner touched
+ * (`saveAvailability`), and before it writes a change that closes a departure
+ * or cuts it to one driver, the panel says how many bookings stay on it (D-8).
  */
-function BlockButtons({ onAsk }: { onAsk: (block: DayBlock) => void }) {
-  // The bar and the day view can be mounted together: each row gets its own id.
-  const labelId = useId();
+function AvailabilityPanel({
+  stretch,
+  days,
+  occupants,
+  changes,
+  onChange,
+  onSaved,
+}: {
+  stretch: Stretch;
+  days: CalendarDay[];
+  occupants: Occupant[];
+  changes: PanelChanges;
+  onChange: (changes: PanelChanges) => void;
+  onSaved: (message: string) => void;
+}) {
+  const [state, action] = useActionState<AvailabilityActionState, FormData>(
+    saveAvailability,
+    {},
+  );
+  useEffect(() => {
+    if (state.ok) onSaved(state.message ?? "");
+  }, [state, onSaved]);
+
+  const values = panelValues(days.map(dayState));
+  const touched = Object.values(changes).some((value) => value !== undefined);
+  const warned = warnedDepartures(changes);
+  const n = warned.length > 0 ? tallyOccupants(occupants, stretch, warned).bookings : 0;
+  const where = stretch.from === stretch.to ? "neste dia" : "nestes dias";
+  const warning =
+    n === 0
+      ? null
+      : n === 1
+        ? `1 reserva ${where} — continua marcada.`
+        : `${n} reservas ${where} — continuam marcadas.`;
+
+  return (
+    <form action={action} className="flex flex-col gap-3 border-t pt-3">
+      <SectionHeading>Disponibilidade</SectionHeading>
+      <input type="hidden" name="from" value={stretch.from} />
+      <input type="hidden" name="to" value={stretch.to} />
+      {DEPARTURES.map((departure) => {
+        const status = changes[departure] ?? values.status[departure];
+        const field = DRIVERS_FIELD[departure];
+        const drivers = changes[field] ?? values.drivers[departure];
+        return (
+          <div key={departure} className="flex flex-col gap-2">
+            {changes[departure] ? (
+              <input type="hidden" name={departure} value={changes[departure]} />
+            ) : null}
+            {changes[field] !== undefined ? (
+              <input type="hidden" name={field} value={changes[field]} />
+            ) : null}
+            <Choices<"open" | "closed">
+              label={DEPARTURE_LABEL[departure]}
+              value={status}
+              options={[
+                { value: "open", label: "Aberta" },
+                { value: "closed", label: "Fechada" },
+              ]}
+              onChange={(value) => {
+                const next: PanelChanges = { ...changes };
+                next[departure] = value;
+                onChange(next);
+              }}
+            />
+            {status !== "closed" ? (
+              <Choices<number>
+                label="Condutores"
+                value={drivers}
+                options={[
+                  { value: 2, label: "2" },
+                  { value: 1, label: "1" },
+                ]}
+                onChange={(value) => {
+                  const next: PanelChanges = { ...changes };
+                  next[field] = value;
+                  onChange(next);
+                }}
+              />
+            ) : null}
+          </div>
+        );
+      })}
+      {warning ? (
+        <p className="rounded-lg bg-muted px-3 py-2 text-sm font-medium" role="status">
+          {warning}
+        </p>
+      ) : null}
+      {state.error ? (
+        <p className="text-sm text-destructive" role="alert">
+          {state.error}
+        </p>
+      ) : null}
+      <SubmitButton pendingLabel="A guardar…" disabled={!touched}>
+        Guardar
+      </SubmitButton>
+    </form>
+  );
+}
+
+/** Whether the screen is `sm` or wider — where the sheet is a side panel. */
+const SM_QUERY = "(min-width: 40rem)";
+
+function subscribeToWidth(onChange: () => void): () => void {
+  const query = window.matchMedia(SM_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+function useWide(): boolean {
+  return useSyncExternalStore(
+    subscribeToWidth,
+    () => window.matchMedia(SM_QUERY).matches,
+    () => false,
+  );
+}
+
+/**
+ * The sheet for the selection: the day's sheet for one day, the panel alone
+ * for a stretch. A side panel from `sm` up; a bottom sheet on a phone, which
+ * is not modal, so the calendar above it takes the second tap.
+ *
+ * Admin spec S7, one modal at a time: "Nova reserva" and its question are
+ * modals of their own, so the bottom sheet hides while they are up and comes
+ * back on cancel. What the owner typed lives up here, so it survives that.
+ */
+function SelectionSheet({
+  wide,
+  stretch,
+  days,
+  bookings,
+  linkBookings,
+  events,
+  occupants,
+  experienceNames,
+  tours,
+  onClose,
+  onDone,
+}: {
+  wide: boolean;
+  stretch: Stretch;
+  /** The selected days, in order. */
+  days: CalendarDay[];
+  /** The live bookings of the one selected day. */
+  bookings: CalendarBooking[];
+  /** The payment-link bookings of the one selected day. */
+  linkBookings: CalendarBooking[];
+  /** The events and paid tour quotes of the one selected day. */
+  events: CalendarEvent[];
+  occupants: Occupant[];
+  experienceNames: Record<string, string>;
+  tours: ManualBookingTour[];
+  onClose: () => void;
+  /** A write landed, with its read-back. */
+  onDone: (message: string) => void;
+}) {
+  const day = stretch.from === stretch.to ? days[0] : undefined;
+  const [changes, setChanges] = useState<PanelChanges>({});
+  const [note, setNote] = useState(day?.slots.find((slot) => slot.note)?.note ?? "");
+  const [asking, setAsking] = useState<SlotAvailability | null>(null);
+  const [bookingSlot, setBookingSlot] = useState<"morning" | "afternoon" | null>(null);
+  const childOpen = asking !== null || bookingSlot !== null;
+  const booked = useCallback(() => onDone(""), [onDone]);
+
+  // The title only: each departure's drivers-and-cars line is under its own
+  // heading in the sheet, and said once.
+  const title = day ? day.longLabel : stretchWords(stretch, days.length);
+
+  const pick = (slot: SlotAvailability) => {
+    const departure = slot.slot === "afternoon" ? "afternoon" : "morning";
+    if (slot.blocked) setAsking(slot);
+    else setBookingSlot(departure);
+  };
+
+  const body = (
+    <>
+      {day ? (
+        <>
+          <DayDepartures day={day} bookings={bookings} experienceNames={experienceNames} />
+          <BookingList
+            title="A aguardar pagamento"
+            bookings={bookings.filter((booking) => !isPaid(booking))}
+            display="checkout"
+            experienceNames={experienceNames}
+          />
+          <BookingList
+            title="Link enviado — sem lugar guardado"
+            bookings={linkBookings}
+            display="pending"
+            experienceNames={experienceNames}
+          />
+          <DayEvents events={events} bookingCount={bookings.length} />
+          <NewBooking day={day} tours={tours} onPick={pick} />
+          <DayNote date={day.date} note={note} onNote={setNote} onDone={onDone} />
+        </>
+      ) : null}
+      <AvailabilityPanel
+        stretch={stretch}
+        days={days}
+        occupants={occupants}
+        changes={changes}
+        onChange={setChanges}
+        onSaved={onDone}
+      />
+    </>
+  );
+
   return (
     <>
-      <div className="grid grid-cols-2 gap-2">
-        {BAR_ACTIONS.map((action) => (
-          <Button
-            key={action.block}
-            type="button"
-            variant={action.variant}
-            className="h-auto min-h-11 whitespace-normal px-2 py-2 leading-tight"
-            onClick={() => onAsk(action.block)}
-          >
-            {action.label}
-          </Button>
-        ))}
-      </div>
-
-      {/* "Só um condutor": the label names the row, the three buttons say for
-          what. Three across still leaves each ≥44px tall and wide enough for
-          "Manhã" at the 320px floor. */}
-      <div role="group" aria-labelledby={labelId} className="flex flex-col gap-1.5">
-        <span id={labelId} className="text-xs font-medium text-muted-foreground">
-          Só um condutor
-        </span>
-        <div className="grid grid-cols-3 gap-2">
-          {ONE_DRIVER_ACTIONS.map((action) => (
+      {wide ? (
+        <aside
+          aria-label={title}
+          className="sticky top-[calc(4.5rem+env(safe-area-inset-top))] flex max-h-[calc(100dvh-6rem)] flex-col gap-4 overflow-y-auto rounded-xl border bg-card p-4"
+        >
+          <div className="flex items-start gap-2">
+            <SectionHeading className="min-w-0 flex-1">{title}</SectionHeading>
             <Button
-              key={action.block}
               type="button"
-              variant={action.variant}
-              aria-label={`Só um condutor: ${action.label.toLowerCase()}`}
-              className="h-auto min-h-11 whitespace-normal px-2 py-2 leading-tight"
-              onClick={() => onAsk(action.block)}
+              variant="ghost"
+              size="icon"
+              aria-label="Fechar"
+              onClick={onClose}
             >
-              {action.label}
+              <X className="size-5" />
             </Button>
-          ))}
-        </div>
-      </div>
+          </div>
+          {body}
+        </aside>
+      ) : (
+        <Sheet
+          open={!childOpen}
+          modal={false}
+          onOpenChange={(open) => {
+            if (!open) onClose();
+          }}
+        >
+          <SheetContent
+            side="bottom"
+            closeLabel="Fechar"
+            // Not modal: a tap on the calendar picks the stretch's other end
+            // rather than closing the sheet.
+            onInteractOutside={(event) => event.preventDefault()}
+            // No description: the sheet's first lines are the departures.
+            aria-describedby={undefined}
+            className="gap-4 rounded-t-2xl data-[side=bottom]:max-h-[60dvh] p-4 pb-[max(env(safe-area-inset-bottom),1rem)]"
+          >
+            <SheetHeader className="p-0 pr-10">
+              <SheetTitle>{title}</SheetTitle>
+            </SheetHeader>
+            {body}
+          </SheetContent>
+        </Sheet>
+      )}
+
+      {asking && day ? (
+        <Dialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setAsking(null);
+          }}
+        >
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Fechada ao público — reservar mesmo assim?</DialogTitle>
+              <DialogDescription>
+                {SLOT_LABEL[asking.slot]} · {day.longLabel}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              {/* Safe action nearest the thumb (T5): the footer paints in
+                  reverse on a phone. */}
+              <Button type="button" variant="outline" onClick={() => setAsking(null)}>
+                Cancelar
+              </Button>
+              <Button
+                type="button"
+                onClick={() => {
+                  setBookingSlot(asking.slot === "afternoon" ? "afternoon" : "morning");
+                  setAsking(null);
+                }}
+              >
+                Nova reserva
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      ) : null}
+
+      {bookingSlot && day ? (
+        <ManualBookingDialog
+          // The sheet already knows the day and the departure.
+          departure={{ kind: "fixed", date: day.date, openSlots: [bookingSlot] }}
+          tours={tours}
+          onDone={booked}
+          open
+          onOpenChange={(open) => {
+            if (!open) setBookingSlot(null);
+          }}
+          showTrigger={false}
+        />
+      ) : null}
     </>
   );
 }
 
-/**
- * The one confirmation every block button asks (D-16), with the warning about
- * the bookings it leaves standing (D-8). A failed write keeps it open and says
- * why in it.
- */
-function BlockConfirm({
-  stretch,
-  counts,
-  confirming,
-  state,
-  formAction,
-  onCancel,
-}: {
-  stretch: Stretch;
-  counts: BookingCounts | null | undefined;
-  confirming: NonNullable<Confirming>;
-  state: AvailabilityActionState;
-  formAction: (payload: FormData) => void;
-  onCancel: () => void;
-}) {
-  const asked = confirming.block;
-  const single = stretch.from === stretch.to;
-  const words = confirmationWords(asked, stretch);
-  const warning = bookingWarning(asked, counts, single);
-  const answeredError = confirming.after !== state ? state.error : undefined;
-  // The warning has to be on screen before anyone confirms a block, so the
-  // button waits for the count — but only for a block, and never on a count
-  // that failed (that sentence is its own warning).
-  const waitingForCount = WARNED_ON[asked].length > 0 && counts === undefined;
-
-  return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) onCancel();
-      }}
-    >
-      <DialogContent>
-        <form action={formAction} className="flex flex-col gap-4">
-          <input type="hidden" name="from" value={stretch.from} />
-          <input type="hidden" name="to" value={stretch.to} />
-          <input type="hidden" name="block" value={asked} />
-          <DialogHeader>
-            <DialogTitle>{words.title}</DialogTitle>
-            <DialogDescription>{words.description}</DialogDescription>
-          </DialogHeader>
-          {warning ? (
-            <p className="rounded-lg bg-muted px-3 py-2 text-sm font-medium" role="status">
-              {warning}
-            </p>
-          ) : null}
-          {answeredError ? (
-            <p className="text-sm text-destructive" role="alert">
-              {answeredError}
-            </p>
-          ) : null}
-          <DialogFooter>
-            {/* Safe action nearest the thumb (T5): the footer paints in
-                reverse on a phone, so Cancel is first in the DOM and last
-                on screen. */}
-            <Button type="button" variant="outline" onClick={onCancel}>
-              Cancelar
-            </Button>
-            <SubmitButton
-              variant={DESTRUCTIVE.has(asked) ? "destructive" : undefined}
-              pendingLabel={words.pendingLabel}
-              disabled={waitingForCount}
-            >
-              {words.confirmLabel}
-            </SubmitButton>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-/** Bookings per departure across a stretch, from the month the page sent. */
-function countFrom(
-  bookingsByDate: Record<string, CalendarBooking[]>,
-  stretch: Stretch,
-): BookingCounts {
-  const counts: BookingCounts = { morning: 0, afternoon: 0 };
-  for (const [date, list] of Object.entries(bookingsByDate)) {
-    if (date < stretch.from || date > stretch.to) continue;
-    for (const booking of list) counts[booking.slot] += 1;
-  }
-  return counts;
+/** The calendar's address, carrying the selection. */
+function calendarHref(selection: Selection | null): string {
+  if (!selection) return "/admin/calendar";
+  const { from, to } = stretchOf(selection);
+  const params = new URLSearchParams({ from });
+  if (selection.end !== null) params.set("to", to);
+  return `/admin/calendar?${params.toString()}`;
 }
 
 export function AvailabilityCalendar({
-  month,
-  monthLabel,
+  today,
+  months,
   weekdays,
-  grid,
   days,
-  previousMonth,
-  nextMonth,
-  fleet,
   bookingsByDate,
+  linkBookingsByDate,
   eventsByDate,
+  occupants,
   experienceNames,
   tours,
   initialSelection,
 }: {
-  /** The month on screen, `YYYY-MM` — the address the selection is kept at. */
-  month: string;
-  monthLabel: string;
+  /** The business's today, `YYYY-MM-DD`. */
+  today: string;
+  /** The current month and the next twelve, in order. */
+  months: CalendarMonth[];
   weekdays: readonly string[];
-  /** Month grid with leading `null`s for the blank cells before the 1st. */
-  grid: (string | null)[];
   days: CalendarDay[];
-  /** `null` at the ends of the window — the arrow renders disabled. */
-  previousMonth: string | null;
-  nextMonth: string | null;
-  /** The cars, for the fleet line. */
-  fleet: CalendarVehicle[];
-  /** Live bookings grouped by date — the count on the tile and the day panel. */
+  /** Live bookings grouped by date — the day sheet's rows. */
   bookingsByDate: Record<string, CalendarBooking[]>;
-  /** Deposit-paid events grouped by date — each holds its whole day. */
+  /** Payment-link bookings grouped by date — listed apart, never counted. */
+  linkBookingsByDate: Record<string, CalendarBooking[]>;
+  /** Deposit-paid events and paid tour quotes grouped by date. */
   eventsByDate: Record<string, CalendarEvent[]>;
-  /** Tour slug → name in Portuguese, for the day panel's rows. */
+  /** Paid bookings and paid tour quotes — "N pax" and the warning's count. */
+  occupants: Occupant[];
+  /** Tour slug → name in Portuguese, for the day sheet's rows. */
   experienceNames: Record<string, string>;
   /** Active signature tours, for the manual-booking sheet. */
   tours: ManualBookingTour[];
-  /** The selection the URL carried here — a first tap made on another month. */
+  /** The selection the URL carried here. */
   initialSelection: Selection | null;
 }) {
   const router = useRouter();
-  // One day in the address (`?from=` with no `to`) opens that day's view on
-  // load; a stretch keeps its bar. A day outside this month is the first end
-  // of a stretch carried across the pager, and stays one.
-  const initialDay =
-    initialSelection !== null &&
-    initialSelection.end === null &&
-    days.some((day) => day.date === initialSelection.anchor)
-      ? initialSelection.anchor
-      : null;
-  const [selection, setSelection] = useState<Selection | null>(
-    initialDay ? null : initialSelection,
-  );
-  // The day whose view is open, if any.
-  const [panelDate, setPanelDate] = useState<string | null>(initialDay);
-  // The last write's read-back, shown under the grid until the next tap.
+  const wide = useWide();
+  const [selection, setSelection] = useState<Selection | null>(initialSelection);
+  // The last write's read-back, shown at the top until the next tap.
   const [notice, setNotice] = useState<string | null>(null);
-  // Counts for a stretch reaching outside this month, read from the server.
-  const [remote, setRemote] = useState<{ key: string; counts: BookingCounts | null } | null>(
-    null,
-  );
 
   const byDate = new Map(days.map((day) => [day.date, day]));
   const stretch = selection ? stretchOf(selection) : null;
+  const chosen = selection
+    ? selectedDays(selection).flatMap((date) => byDate.get(date) ?? [])
+    : [];
   const single = stretch !== null && stretch.from === stretch.to;
-  const selectedDay = single && stretch ? byDate.get(stretch.from) : undefined;
-  const panelDay = panelDate ? byDate.get(panelDate) : undefined;
 
-  // A stretch inside the month on screen is counted from what the page sent;
-  // one that runs into another month asks the server, which has the rest.
-  const inMonth = stretch !== null && byDate.has(stretch.from) && byDate.has(stretch.to);
-  const stretchKey = stretch ? `${stretch.from}/${stretch.to}` : "";
-  useEffect(() => {
-    if (!stretchKey || inMonth) return;
-    const [from, to] = stretchKey.split("/");
-    let live = true;
-    countLiveBookings(from, to)
-      .then((counts) => {
-        if (live) setRemote({ key: stretchKey, counts });
-      })
-      .catch(() => {
-        if (live) setRemote({ key: stretchKey, counts: null });
-      });
-    return () => {
-      live = false;
-    };
-  }, [stretchKey, inMonth]);
+  const occupantsByDate = new Map<string, Occupant[]>();
+  for (const occupant of occupants) {
+    occupantsByDate.set(occupant.date, [...(occupantsByDate.get(occupant.date) ?? []), occupant]);
+  }
 
-  const counts: BookingCounts | null | undefined = !stretch
-    ? undefined
-    : inMonth
-      ? countFrom(bookingsByDate, stretch)
-      : remote?.key === stretchKey
-        ? remote.counts
-        : undefined;
-
-  // On sale this month: every departure still to come that nobody blocked —
-  // untouched ones included, since the calendar is open by default.
-  const openSlots = days.flatMap((day) =>
+  // On sale this month: every departure still to come that nobody blocked.
+  const thisMonth = days.filter((day) => day.date.startsWith(months[0]?.month ?? ""));
+  const openSlots = thisMonth.flatMap((day) =>
     day.slots.filter((slot) => !slot.past && !slot.blocked),
   );
   const toursLeft = openSlots.reduce((sum, slot) => sum + slot.driversLeft, 0);
 
   /**
-   * Keep the address in step with the selection, so the month arrows carry it
-   * and a reload comes back to it. `replaceState` rather than a navigation:
-   * Next.js syncs its router with it, and a tap must not refetch the month.
+   * Keep the address in step with the selection, so a reload comes back to
+   * it. `replaceState` rather than a navigation: Next.js syncs its router with
+   * it, and a tap must not refetch the calendar.
    */
   function select(next: Selection | null) {
     setSelection(next);
     setNotice(null);
-    window.history.replaceState(null, "", calendarHref(month, next));
+    window.history.replaceState(null, "", calendarHref(next));
   }
 
-  /**
-   * A tap opens the day's view (JAM-706). Only after "Vários dias…" has made
-   * a day the first end of a stretch does a tap pick the other end, by the
-   * tap rule (D-13); a tap with a whole stretch chosen drops it and opens the
-   * day.
-   */
-  function onDayTap(date: string) {
-    if (selection !== null && selection.end === null) {
-      select(afterTap(selection, date));
-      return;
-    }
-    setSelection(null);
-    setNotice(null);
-    window.history.replaceState(null, "", calendarHref(month, { anchor: date, end: null }));
-    setPanelDate(date);
-  }
-
-  /** Close the day's view: nothing stays selected, and the address is the month's. */
-  function closePanel() {
-    setPanelDate(null);
-    select(null);
-  }
-
-  // Stable, and it has to be: the bar and the panel call these from effects
-  // that list them as dependencies. A fresh function each render would re-fire
-  // those effects on the render `router.refresh()` itself causes, and the
-  // calendar would refresh in a loop.
-  const finishBlock = useCallback(
+  // Stable, and it has to be: the sheet calls it from effects that list it as
+  // a dependency. A fresh function each render would re-fire those effects on
+  // the render `router.refresh()` itself causes, and refresh in a loop.
+  const finish = useCallback(
     (message: string) => {
       setSelection(null);
       setNotice(message || null);
-      window.history.replaceState(null, "", calendarHref(month, null));
+      window.history.replaceState(null, "", calendarHref(null));
       router.refresh();
     },
-    [month, router],
-  );
-  const finishPanel = useCallback(() => {
-    setPanelDate(null);
-    setSelection(null);
-    window.history.replaceState(null, "", calendarHref(month, null));
-    router.refresh();
-  }, [month, router]);
-  const finishDayBlock = useCallback(
-    (message: string) => {
-      setPanelDate(null);
-      finishBlock(message);
-    },
-    [finishBlock],
+    [router],
   );
 
-  /** A date's live bookings — the tile's count and the day panel's rows. */
-  const bookingsOf = (date: string): CalendarBooking[] => bookingsByDate[date] ?? [];
-  /** A date's holding events — the day panel's first rows. */
-  const eventsOf = (date: string): CalendarEvent[] => eventsByDate[date] ?? [];
-
-  // A tile is inside the stretch when its key compares between the two ends.
-  const inStretch = (date: string): boolean =>
-    stretch !== null && date >= stretch.from && date <= stretch.to;
+  /** "Hoje": back to this month, at the top of the scroll. */
+  function scrollToToday() {
+    document
+      .getElementById(`month-${months[0]?.month}`)
+      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 
   return (
-    <div className="flex flex-col gap-4">
-      {/* `p-2` on a phone rather than `p-3`, and a half-step grid gap: seven
-          ≥44px-tall cells have to fit across the 320px reflow floor, and
-          the "+n" beside four booking dots is the widest thing one carries. */}
-      <Card className="gap-3 p-2 sm:p-4">
-        <div className="flex items-center justify-between gap-2">
-          <Button
-            asChild={previousMonth !== null}
-            variant="ghost"
-            size="icon"
-            disabled={previousMonth === null}
-            aria-label="Mês anterior"
+    <div className="flex flex-col gap-4 sm:grid sm:grid-cols-[minmax(0,1fr)_15rem] sm:items-start lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="flex min-w-0 flex-col">
+        {/* Under the app bar, over the months: "Hoje", the last write's
+            read-back, and the weekday row. */}
+        <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 flex flex-col gap-1 bg-background pt-1 pb-1">
+          <div className="flex items-center gap-2">
+            <p role="status" className="min-w-0 flex-1 text-sm text-muted-foreground">
+              {notice ?? ""}
+            </p>
+            <Button type="button" variant="outline" onClick={scrollToToday}>
+              Hoje
+            </Button>
+          </div>
+          <div
+            aria-hidden
+            className="grid grid-cols-7 gap-0.5 text-center text-xs font-medium text-muted-foreground"
           >
-            {previousMonth ? (
-              <Link href={calendarHref(previousMonth, selection)}>
-                <ChevronLeft className="size-5" />
-              </Link>
-            ) : (
-              <ChevronLeft className="size-5" />
-            )}
-          </Button>
-
-          <p className="font-heading text-base font-semibold">{monthLabel}</p>
-
-          <Button
-            asChild={nextMonth !== null}
-            variant="ghost"
-            size="icon"
-            disabled={nextMonth === null}
-            aria-label="Mês seguinte"
-          >
-            {nextMonth ? (
-              <Link href={calendarHref(nextMonth, selection)}>
-                <ChevronRight className="size-5" />
-              </Link>
-            ) : (
-              <ChevronRight className="size-5" />
-            )}
-          </Button>
+            {weekdays.map((initial, i) => (
+              <span key={i} className="py-1">
+                {initial}
+              </span>
+            ))}
+          </div>
         </div>
 
-        <div className="grid grid-cols-7 gap-0.5 text-center text-xs font-medium text-muted-foreground sm:gap-1">
-          {weekdays.map((initial, i) => (
-            <span key={i} className="py-1">
-              {initial}
-            </span>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-7 gap-0.5 sm:gap-1">
-          {grid.map((date, i) => {
-            if (date === null) return <span key={`blank-${i}`} />;
-            const day = byDate.get(date);
-            if (!day) return <span key={date} />;
-
-            const { className, disabled, label } = cellAppearance(day);
-            // A paid tour quote takes one car like a booking, so it is a dot
-            // like one; only a wedding or event, which takes the day, is a square.
-            const dateTourQuotes = eventsOf(date).filter((event) => event.hold).length;
-            // Only a paid booking is a dot: a guest on the payment form holds
-            // a seat for a few minutes and is not a booked seat (JAM-291).
-            const dateBookings =
-              bookingsOf(date).filter(isPaid).length + dateTourQuotes;
-            const dateEvents = eventsOf(date).length - dateTourQuotes;
-            const state = tileState(day);
-            const selected = inStretch(date);
-            return (
-              <button
-                key={date}
-                type="button"
-                disabled={disabled}
-                onClick={() => onDayTap(date)}
-                aria-label={`${label}${dateBookings > 0 ? `, ${bookingWords(dateBookings)}` : ""}${dateEvents > 0 ? ", evento com sinal pago" : ""}`}
-                aria-pressed={selected}
-                className={cn(
-                  // 44px floor from the primitive scale, and square so the grid
-                  // stays a grid at 320px. `overflow-hidden` is the guarantee
-                  // that a cell cannot push its neighbour sideways whatever the
-                  // caption ends up being.
-                  "relative flex min-h-12 touch-manipulation flex-col items-center justify-center gap-0.5 overflow-hidden rounded-lg border py-1 text-sm transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed",
-                  className,
-                  // The selected stretch — a solid ring across the tiles, which
-                  // is how a run of days is *seen* to be one stretch.
-                  selected && "bg-primary/10 ring-2 ring-primary/60",
-                  selection?.anchor === date && selection.end === null && "ring-foreground/70",
-                )}
-              >
-                {day.slots.some(shortHanded) ? (
-                  // A departure on sale with one driver: a small "1" in the
-                  // other corner. `aria-hidden`: the label says which.
-                  <span
-                    aria-hidden
-                    className="absolute top-0.5 left-1 text-xs leading-none font-semibold text-muted-foreground"
-                  >
-                    1
-                  </span>
-                ) : null}
-                {state === "partial" ? (
-                  // One departure blocked: a small slash in the corner, the
-                  // tile otherwise open. `aria-hidden`: the label says which.
-                  <span
-                    aria-hidden
-                    className="absolute top-1 right-1.5 h-2.5 w-0.5 rotate-45 rounded-full bg-muted-foreground/70"
+        {months.map((entry, index) => (
+          <section
+            key={entry.month}
+            id={`month-${entry.month}`}
+            aria-labelledby={`month-${entry.month}-title`}
+            className="flex scroll-mt-[calc(8rem+env(safe-area-inset-top))] flex-col gap-2 pt-4"
+          >
+            <SectionHeading id={`month-${entry.month}-title`}>{entry.label}</SectionHeading>
+            <div className="grid grid-cols-7 gap-0.5">
+              {entry.grid.map((date, i) => {
+                if (date === null) return <span key={`blank-${i}`} />;
+                const day = byDate.get(date);
+                if (!day) return <span key={date} />;
+                return (
+                  <DayCell
+                    key={date}
+                    day={day}
+                    today={date === today}
+                    pax={
+                      tallyOccupants(occupantsByDate.get(date) ?? [], { from: date, to: date })
+                        .pax
+                    }
+                    selected={stretch !== null && date >= stretch.from && date <= stretch.to}
+                    anchor={selection?.anchor === date && selection.end === null}
+                    onTap={() => select(afterTap(selection, date))}
                   />
-                ) : null}
-                <span className={cn(state === "blocked" && "line-through")}>
-                  {Number(date.slice(8))}
-                </span>
-                {/* A dot per live booking, a dark square per event holding
-                    the day — names and tours in "Ver dia". The row keeps its
-                    height when empty so every tile's number sits level, and
-                    an open day with nothing on it is just its number. */}
-                <span aria-hidden className="flex h-2 items-center gap-0.5">
-                  {dateEvents > 0 ? (
-                    <span className="size-1.5 rounded-[1px] bg-foreground" />
-                  ) : null}
-                  {Array.from({ length: Math.min(dateBookings, MAX_DOTS) }, (_, n) => (
-                    <span key={n} className="size-1.5 rounded-full bg-primary" />
-                  ))}
-                  {dateBookings > MAX_DOTS ? (
-                    <span className="text-xs leading-none text-muted-foreground">
-                      +{dateBookings - MAX_DOTS}
-                    </span>
-                  ) : null}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </Card>
+                );
+              })}
+            </div>
+            {index === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                {openSlots.length} {openSlots.length === 1 ? "partida" : "partidas"} à venda
+                este mês · ainda é possível vender {toursLeft}{" "}
+                {toursLeft === 1 ? "passeio" : "passeios"}
+              </p>
+            ) : null}
+          </section>
+        ))}
 
-      {/* A tap's only visible feedback is the ring on the tiles — nothing a
-          screen reader says out loud. This region is mounted whatever the
-          selection's state, because a live region inserted together with its
-          text is announced only patchily; the text has to arrive into a region
-          already there. `sr-only`: the bar carries the same words in ink. */}
-      <p role="status" className="sr-only">
-        {stretch ? `Escolhido: ${stretchWords(stretch)}. As ações estão em baixo.` : ""}
-      </p>
-
-      {notice ? (
-        <p className="text-sm text-muted-foreground" role="status">
-          {notice}
+        {/* A tap's visible feedback is the ring on the tiles — nothing a
+            screen reader says out loud. This region is mounted whatever the
+            selection's state, so the text arrives into a region already there. */}
+        <p role="status" className="sr-only">
+          {stretch ? `Escolhido: ${stretchWords(stretch, chosen.length)}.` : ""}
         </p>
-      ) : null}
 
-      {stretch ? (
-        <BlockBar
+        {/* Room to scroll the last weeks above the bottom sheet on a phone. */}
+        {stretch && !wide ? <div aria-hidden className="h-[60dvh]" /> : null}
+      </div>
+
+      {stretch && chosen.length > 0 ? (
+        <SelectionSheet
           key={`${stretch.from}/${stretch.to}`}
+          wide={wide}
           stretch={stretch}
-          day={selectedDay}
-          counts={counts}
-          onViewDay={selectedDay ? () => setPanelDate(selectedDay.date) : null}
-          onClear={() => select(null)}
-          onDone={finishBlock}
-        />
-      ) : null}
-
-      <p className="text-sm text-muted-foreground">
-        {openSlots.length} {openSlots.length === 1 ? "partida" : "partidas"} à venda
-        este mês · ainda é possível vender {toursLeft}{" "}
-        {toursLeft === 1 ? "passeio" : "passeios"}
-      </p>
-
-      <p className="text-xs text-muted-foreground">
-        Um dia em branco está livre. Cinzento: bloqueado. Um traço no canto: só
-        uma das partidas está bloqueada. Um «1» no canto: uma partida só tem um
-        condutor. Cada ponto é uma reserva; o quadrado escuro é um evento com
-        sinal pago. Toque num dia para ver os condutores livres. A frota: {fleet.map((vehicle) => `${vehicle.name} (${vehicle.seats})`).join(" · ")}.
-      </p>
-
-      {panelDay ? (
-        <DayPanel
-          key={panelDay.date}
-          day={panelDay}
-          bookings={bookingsOf(panelDay.date)}
-          events={eventsOf(panelDay.date)}
+          days={chosen}
+          bookings={single ? (bookingsByDate[stretch.from] ?? []) : []}
+          linkBookings={single ? (linkBookingsByDate[stretch.from] ?? []) : []}
+          events={single ? (eventsByDate[stretch.from] ?? []) : []}
+          occupants={occupants}
           experienceNames={experienceNames}
           tours={tours}
-          counts={countFrom(bookingsByDate, { from: panelDay.date, to: panelDay.date })}
-          onDone={finishPanel}
-          onBlocked={finishDayBlock}
-          onRange={() => {
-            setPanelDate(null);
-            select({ anchor: panelDay.date, end: null });
-          }}
-          onOpenChange={(open) => {
-            if (!open) closePanel();
-          }}
+          onClose={() => select(null)}
+          onDone={finish}
         />
       ) : null}
     </div>
+  );
+}
+
+/**
+ * One day of the grid: its number, and its word — "Fechado", "Evento",
+ * "Cheio" or "N pax" — with "½ fechado" and "1 condutor" under it. A ≥44px
+ * target; past days are muted and cannot be tapped.
+ */
+function DayCell({
+  day,
+  today,
+  pax,
+  selected,
+  anchor,
+  onTap,
+}: {
+  day: CalendarDay;
+  today: boolean;
+  pax: number;
+  selected: boolean;
+  anchor: boolean;
+  onTap: () => void;
+}) {
+  const dayNumber = Number(day.date.slice(8));
+  const past = day.slots.every((slot) => slot.past);
+  const closed = day.slots.filter((slot) => slot.blocked).length;
+  const fullyClosed = closed === day.slots.length;
+  const word = dayWord(day, pax);
+  const half = closed > 0 && !fullyClosed;
+  const oneDriver = day.slots.some(shortHanded);
+  const marks = [word, half ? "½ fechado" : null, oneDriver ? "1 condutor" : null].filter(
+    (mark): mark is string => mark !== null,
+  );
+
+  return (
+    <button
+      type="button"
+      disabled={past}
+      onClick={onTap}
+      aria-current={today ? "date" : undefined}
+      aria-pressed={past ? undefined : selected}
+      aria-label={
+        past
+          ? `${day.longLabel} — já passou`
+          : `${day.longLabel} — ${marks.length > 0 ? `${marks.join(", ")}. ` : ""}${day.slots.map(slotSentence).join(", ")}`
+      }
+      className={cn(
+        // 44px floor in both directions on a phone; beside the side panel the
+        // columns share what is left. `overflow-hidden` is the guarantee that
+        // a cell cannot push its neighbour sideways whatever its words.
+        "relative flex min-h-14 min-w-11 touch-manipulation sm:min-w-0 flex-col items-center justify-start gap-0.5 overflow-hidden rounded-lg border px-0.5 py-1 text-sm transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:cursor-not-allowed",
+        past
+          ? "border-transparent text-muted-foreground/40"
+          : fullyClosed
+            ? "border-transparent bg-muted text-muted-foreground hover:bg-muted/80"
+            : "border-border bg-card hover:bg-muted/50",
+        selected && "bg-primary/10 ring-2 ring-primary/60",
+        anchor && "ring-foreground/70",
+      )}
+    >
+      <span
+        className={cn(
+          "leading-tight",
+          today && "rounded-full bg-primary px-1.5 font-semibold text-primary-foreground",
+        )}
+      >
+        {dayNumber}
+      </span>
+      {past ? null : (
+        <span aria-hidden className="flex flex-col items-center text-[10px] leading-tight">
+          {word ? (
+            <span className={cn(word.endsWith(" pax") && "text-muted-foreground")}>{word}</span>
+          ) : null}
+          {half ? <span className="text-muted-foreground">½ fechado</span> : null}
+          {oneDriver ? <span className="text-muted-foreground">1 condutor</span> : null}
+        </span>
+      )}
+    </button>
   );
 }

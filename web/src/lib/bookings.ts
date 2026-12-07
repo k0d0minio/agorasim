@@ -20,7 +20,7 @@
  */
 import "server-only";
 
-import { and, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 
 import {
   bookings,
@@ -381,6 +381,53 @@ export async function bookingsBetween(options: {
     )
     // Oldest first inside a departure, so a shared car lists its parties in
     // the order they joined it.
+    .orderBy(bookings.date, bookings.slot, bookings.createdAt);
+
+  return rows.map((row) => ({
+    ...row,
+    ref: bookingRef(row.id),
+    slot: row.slot === "full_day" ? "morning" : row.slot,
+  }));
+}
+
+/**
+ * The payment-link bookings between two dates: `pending`, a link emailed
+ * (`payment_link_sent_at`), not paid. A separate read from
+ * {@link bookingsBetween}, which leaves them out through
+ * {@link holdsCapacitySql}: such a booking holds no seat (`hold_expires_at =
+ * now` in `createManualBooking`), so the Calendar's day sheet lists it apart,
+ * and nothing counts it.
+ */
+export async function paymentLinkBookingsBetween(options: {
+  from: DateKey;
+  to: DateKey;
+}): Promise<BookingForCalendar[]> {
+  const { from, to } = options;
+
+  const rows = await db
+    .select({
+      id: bookings.id,
+      tourRequestId: bookings.tourRequestId,
+      name: tourRequests.name,
+      date: bookings.date,
+      experienceSlug: bookings.experienceSlug,
+      slot: bookings.slot,
+      partySize: bookings.partySize,
+      status: bookings.status,
+      mode: bookings.mode,
+      vehicleClass: bookings.vehicleClass,
+      sharedCarId: bookings.sharedCarId,
+    })
+    .from(bookings)
+    .leftJoin(tourRequests, eq(bookings.tourRequestId, tourRequests.id))
+    .where(
+      and(
+        sql`${bookings.date} between ${from} and ${to}`,
+        inArray(bookings.slot, ["morning", "afternoon"]),
+        eq(bookings.status, "pending"),
+        isNotNull(bookings.paymentLinkSentAt),
+      ),
+    )
     .orderBy(bookings.date, bookings.slot, bookings.createdAt);
 
   return rows.map((row) => ({

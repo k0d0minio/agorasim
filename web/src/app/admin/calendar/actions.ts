@@ -7,17 +7,25 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/admin-auth";
 import {
   checkSlotAvailable,
+  DEFAULT_DRIVERS,
   expandDateRange,
-  isDateKey,
-  MAX_RANGE_DAYS,
+  listAvailabilityRows,
   setDayNote,
   setDepartureStates,
   todayKey,
   TOUR_SLOTS,
-  type DateKey,
   type SlotRefusal,
 } from "@/lib/availability";
-import { bookingRef, bookingsBetween, slotOccupancyOn } from "@/lib/bookings";
+import {
+  DEPARTURES,
+  DRIVERS_FIELD,
+  panelWrites,
+  type DayState,
+  type Departure,
+  type DepartureWrite,
+  type PanelChanges,
+} from "@/lib/availability-panel";
+import { bookingRef, slotOccupancyOn } from "@/lib/bookings";
 import { moveBookingToCar } from "@/lib/booking-move";
 import { withDepartureLock } from "@/lib/departure-lock";
 import { recordAuditOrWarn } from "@/lib/audit";
@@ -29,13 +37,11 @@ import { priceBooking } from "@/lib/pricing";
 import { enquiryRef } from "@/lib/sales";
 import { db, bookings, tourRequests, type BookingLineItem, type RequestStatus } from "@/db";
 import {
-  blockDaysSchema,
+  availabilityPanelSchema,
   changeCarSchema,
   createManualBookingSchema,
-  DAY_BLOCK_EFFECTS,
   dayNoteSchema,
   formValues,
-  type DayBlock,
   type ManualBookingField,
 } from "@/lib/form-schemas";
 
@@ -54,11 +60,11 @@ import {
  * still buy.
  *
  * **Every departure is open unless the team blocks it** (`open-by-default`),
- * so the calendar has two writes and no "open" tool at all: the bar's
- * block, unblock and "Só um condutor" over a day or a stretch
- * ({@link blockDays}), and the day panel's note ({@link saveDayNote}).
- * Neither touches what the other one owns — no button writes the note, and
- * saving the note keeps the day's status and roster.
+ * so the calendar has two writes: the "Disponibilidade" panel over a day or
+ * a stretch ({@link saveAvailability}), and the day sheet's note
+ * ({@link saveDayNote}). Neither touches what the other one owns — the panel
+ * never writes the note, and saving the note keeps the day's status and
+ * roster.
  *
  * **The calendar is not per tour.** A row is one departure of the whole
  * business — see `lib/availability.ts` — so these actions take no experience
@@ -81,107 +87,146 @@ function days(n: number): string {
   return `${n} ${n === 1 ? "dia" : "dias"}`;
 }
 
-/** The confirmation line, in the words of the button that was pressed. */
-function blockMessage(block: DayBlock, n: number): string {
-  switch (block) {
-    case "day":
-      return n === 1 ? "1 dia bloqueado." : `${n} dias bloqueados.`;
-    case "morning":
-      return `Manhã bloqueada em ${days(n)}; a tarde fica à venda.`;
-    case "afternoon":
-      return `Tarde bloqueada em ${days(n)}; a manhã fica à venda.`;
-    case "none":
-      return n === 1
-        ? "1 dia desbloqueado, com dois condutores."
-        : `${n} dias desbloqueados, com dois condutores.`;
-    case "one-driver-day":
-      return `Só um condutor em ${days(n)}, de manhã e de tarde.`;
-    case "one-driver-morning":
-      return `Só um condutor de manhã em ${days(n)}; a tarde fica como estava.`;
-    case "one-driver-afternoon":
-      return `Só um condutor à tarde em ${days(n)}; a manhã fica como estava.`;
-  }
-}
+/** "Manhã" / "tarde", as the confirmation names a departure. */
+const DEPARTURE_WORDS: Record<Departure, string> = { morning: "manhã", afternoon: "tarde" };
 
-/** The audit verb for a button: a block, an unblock, or a roster change. */
-function blockAction(
-  block: DayBlock,
-): "availability.closed" | "availability.opened" | "availability.roster_changed" {
-  const { closed, drivers } = DAY_BLOCK_EFFECTS[block];
-  if (closed.length > 0) return "availability.closed";
-  return drivers === 1 ? "availability.roster_changed" : "availability.opened";
+/** "1 condutor" / "2 condutores". */
+function drivers(n: number): string {
+  return `${n} ${n === 1 ? "condutor" : "condutores"}`;
 }
 
 /**
- * Block or unblock a day or a stretch — the calendar's bar.
+ * The confirmation line: what the owner changed, and over how many days —
+ * "Manhã fechada; tarde com 1 condutor em 3 dias."
+ */
+function panelMessage(changes: PanelChanges, n: number): string {
+  const parts = DEPARTURES.flatMap((departure) => {
+    const word = DEPARTURE_WORDS[departure];
+    const status = changes[departure];
+    const roster = changes[DRIVERS_FIELD[departure]];
+    if (status === "closed") return [`${word} fechada`];
+    if (status === "open") {
+      return [roster === undefined ? `${word} aberta` : `${word} aberta com ${drivers(roster)}`];
+    }
+    return roster === undefined ? [] : [`${word} com ${drivers(roster)}`];
+  });
+  const line = `${parts.join("; ")} em ${days(n)}.`;
+  return line.charAt(0).toUpperCase() + line.slice(1);
+}
+
+/** The audit verb for one departure's write: a block, an unblock, or a roster change. */
+function writeAction(
+  write: DepartureWrite,
+  changes: PanelChanges,
+): "availability.closed" | "availability.opened" | "availability.roster_changed" {
+  if (write.status === "closed") return "availability.closed";
+  if (write.drivers !== undefined && write.drivers < DEFAULT_DRIVERS) {
+    return "availability.roster_changed";
+  }
+  return changes[write.departure] === "open"
+    ? "availability.opened"
+    : "availability.roster_changed";
+}
+
+/**
+ * Save the "Disponibilidade" panel over a day or a stretch (JAM-715).
  *
  * The form posts the stretch's two ends (a single day posts `from` alone) and
- * which of the four buttons was pressed; the server expands the stretch,
- * capped at `MAX_RANGE_DAYS`, and drops any day already in the past, which
- * the grid never offers but a stale tab could still post.
+ * only the controls the owner touched; the server expands the stretch, capped
+ * at `MAX_RANGE_DAYS`, and drops any day already in the past, which the grid
+ * never offers but a stale tab could still post. It then reads each day's
+ * departures and lets `panelWrites` decide the writes, one `setDepartureStates`
+ * per touched departure: closing the morning leaves the afternoon's status and
+ * drivers as they were, untouched drivers are not reset, and a departure left
+ * on "Misto" keeps each day's own state. The note is never written.
  *
- * **Bookings stay** (D-8). Blocking a departure stops new sales and nothing
- * else: a guest who already paid for the 20th still has the 20th, and calling
- * them is a conversation, not a database change. The confirmation the
- * operator answered before this ran said so, with the count.
- *
- * The form never carries a roster or a note. The button alone decides the
- * roster (`DAY_BLOCK_EFFECTS`): "Só um condutor" sets one driver on the
- * departures it names and leaves the other as it was, a block keeps the
- * roster, and "Desbloquear" puts both departures back on two drivers. No
- * button writes the note, so a day's "Casamento" survives all of them.
- *
- * **Bookings stay on a one-driver departure too** (D-8). Two tours already
- * out on a morning cut to one driver keep their drivers; the departure only
- * stops selling. `describeSlot` never reports fewer than zero drivers left.
+ * **Bookings stay** (D-8). Closing a departure or cutting it to one driver
+ * stops new sales and nothing else: a guest who already paid for the 20th
+ * still has the 20th. The panel said how many before "Guardar".
  */
-export async function blockDays(
+export async function saveAvailability(
   _prevState: AvailabilityActionState,
   formData: FormData,
 ): Promise<AvailabilityActionState> {
   const actor = await requireAdmin();
 
-  const parsed = blockDaysSchema.safeParse(formValues(formData));
+  const parsed = availabilityPanelSchema.safeParse(formValues(formData));
   if (!parsed.success || !parsed.data.from) {
     return { error: "Não foi possível perceber que dias mudar." };
   }
 
-  const { from, block } = parsed.data;
-  const to = parsed.data.to ?? from;
+  const { from, to: end, ...changes } = parsed.data;
+  const to = end ?? from;
   const today = todayKey();
   const dates = expandDateRange(from, to).filter((date) => date >= today);
   if (dates.length === 0) return { error: "Não foi selecionado nenhum dia." };
 
-  const { closed, open, drivers } = DAY_BLOCK_EFFECTS[block];
-  let changed: { closed: number; opened: number };
+  let writes: DepartureWrite[];
   try {
-    changed = await setDepartureStates({ dates, closed, open, drivers });
+    const rows = await listAvailabilityRows(dates[0], dates[dates.length - 1]);
+    const days: DayState[] = dates.map((date) => {
+      const state = (departure: Departure) => {
+        const row = rows.find((entry) => entry.date === date && entry.slot === departure);
+        return { open: row?.status !== "closed", drivers: row?.drivers ?? DEFAULT_DRIVERS };
+      };
+      return { date, morning: state("morning"), afternoon: state("afternoon") };
+    });
+    writes = panelWrites(days, changes);
   } catch (err) {
-    console.error("[admin] failed to write availability", err);
+    console.error("[admin] failed to read availability", err);
     return { error: "Não foi possível guardar — a Agenda não mudou." };
   }
+  if (writes.length === 0) return { error: "Não foi possível perceber que dias mudar." };
 
-  await recordAuditOrWarn({
-    actorUserId: actor.id,
-    action: blockAction(block),
-    entityType: "availability",
-    // A day, not a row id: a stretch touches many rows, and "which days" is
-    // the question anyone reading this log back is actually asking.
-    entityId: dates.length === 1 ? dates[0] : null,
-    after: {
-      range: { from: dates[0], to: dates[dates.length - 1] },
-      days: dates.length,
-      blocked: closed,
-      unblocked: open,
-      // Absent when the button kept each departure's roster.
-      ...(drivers === undefined ? {} : { drivers }),
-      changed,
-    },
-  });
+  // One write per touched departure. A failure part-way stops there; the
+  // writes that landed are still audited, and the message says not all of it
+  // was saved rather than that nothing changed.
+  const landed: { write: DepartureWrite; changed: { closed: number; opened: number } }[] = [];
+  let failed = false;
+  for (const write of writes) {
+    try {
+      const changed = await setDepartureStates({
+        dates: write.dates,
+        closed: write.status === "closed" ? [write.departure] : [],
+        open: write.status === "open" ? [write.departure] : [],
+        drivers: write.drivers,
+      });
+      landed.push({ write, changed });
+    } catch (err) {
+      console.error("[admin] failed to write availability", err);
+      failed = true;
+      break;
+    }
+  }
 
-  revalidatePublicSite();
+  for (const { write, changed } of landed) {
+    await recordAuditOrWarn({
+      actorUserId: actor.id,
+      action: writeAction(write, changes),
+      entityType: "availability",
+      // A day, not a row id: a stretch touches many rows, and "which days" is
+      // the question anyone reading this log back is actually asking.
+      entityId: write.dates.length === 1 ? write.dates[0] : null,
+      after: {
+        range: { from: write.dates[0], to: write.dates[write.dates.length - 1] },
+        days: write.dates.length,
+        slot: write.departure,
+        status: write.status,
+        // Absent when each day kept its own roster.
+        ...(write.drivers === undefined ? {} : { drivers: write.drivers }),
+        changed,
+      },
+    });
+  }
 
-  return { ok: true, message: blockMessage(block, dates.length) };
+  if (landed.length > 0) revalidatePublicSite();
+  if (failed) {
+    return landed.length === 0
+      ? { error: "Não foi possível guardar — a Agenda não mudou." }
+      : { error: "Não foi possível guardar tudo — tente novamente." };
+  }
+
+  return { ok: true, message: panelMessage(changes, dates.length) };
 }
 
 /**
@@ -265,41 +310,6 @@ export async function changeBookingCar(
   }
 }
 
-/** Live bookings per departure, for the bar and the block confirmation. */
-export type BookingCounts = { morning: number; afternoon: number };
-
-/**
- * How many live bookings sit on each departure of a stretch.
- *
- * The bar's summary and the block confirmation's warning (D-8) read it. The
- * page already sends the bookings of the month on screen, so the calendar
- * calls this only for a stretch that runs into another month — where the
- * client has nothing to count. Capped like the write, so a crafted range costs
- * one bounded query.
- */
-export async function countLiveBookings(
-  from: DateKey,
-  to: DateKey,
-): Promise<BookingCounts | null> {
-  await requireAdmin();
-  if (!isDateKey(from) || !isDateKey(to) || to < from) return null;
-
-  const span = expandDateRange(from, to);
-  if (span.length === 0) return null;
-  const last = span.length === MAX_RANGE_DAYS ? span[span.length - 1] : to;
-
-  try {
-    const rows = await bookingsBetween({ from, to: last });
-    return {
-      morning: rows.filter((row) => row.slot === "morning").length,
-      afternoon: rows.filter((row) => row.slot === "afternoon").length,
-    };
-  } catch (err) {
-    console.error("[admin] couldn't count the bookings in a stretch", err);
-    return null;
-  }
-}
-
 export type ManualBookingActionState = {
   ok?: boolean;
   error?: string;
@@ -324,7 +334,7 @@ function manualRefusalState(reason: SlotRefusal["reason"]): ManualBookingActionS
         fieldErrors: { party: "Esta partida já não tem lugar para este grupo." },
       };
     case "bad-party":
-      return { fieldErrors: { party: "Diga quantos adultos vêm (1 a 8)." } };
+      return { fieldErrors: { party: "Diga quantos adultos vêm (1 a 14)." } };
     case "unreadable":
       return {
         error: "Não foi possível confirmar a disponibilidade — tente novamente.",
@@ -502,7 +512,7 @@ export async function createManualBooking(
           fieldErrors: { party: `Esta experiência precisa de ao menos ${quoted.min} adultos.` },
         };
       case "bad-party":
-        return { fieldErrors: { party: "Diga quantos adultos vêm (1 a 8)." } };
+        return { fieldErrors: { party: "Diga quantos adultos vêm (1 a 14)." } };
       case "addons-not-allowed":
         return { fieldErrors: { addOns: "Os extras só se juntam a um passeio privado." } };
       case "addon-min-adults":

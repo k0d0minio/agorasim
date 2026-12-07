@@ -507,70 +507,37 @@ const optionalDateKey = z
   .catch("")
   .transform((value) => (isDateKey(value) ? value : undefined));
 
-/**
- * What the calendar's bar does to every selected day — the seven buttons.
- *
- * Each one *sets* the day rather than adding to it: "Só manhã" leaves 10:00
- * blocked and 14:00 on sale whatever the day was before (D-17 in the run
- * `admin-block-days`), so the same tap means the same thing on every day of a
- * stretch. The three `one-driver-*` buttons are "Só um condutor": the named
- * departures go on sale with one driver, and the other departure stays as it
- * was.
- */
-export const DAY_BLOCKS = [
-  "day",
-  "morning",
-  "afternoon",
-  "none",
-  "one-driver-day",
-  "one-driver-morning",
-  "one-driver-afternoon",
-] as const;
-export type DayBlock = (typeof DAY_BLOCKS)[number];
+/** A departure's status as the "Disponibilidade" panel posts it; absent is untouched. */
+const panelStatus = z.enum(["open", "closed"]).optional().catch(undefined);
 
-/** What one bar button writes to every selected day. */
-export type DayBlockEffect = {
-  /** The departures it blocks. */
-  closed: ("morning" | "afternoon")[];
-  /** The departures it puts on sale. */
-  open: ("morning" | "afternoon")[];
-  /**
-   * The roster the `open` departures get. Absent keeps each departure's own
-   * roster, which is what a block or a "Só manhã" does.
-   */
-  drivers?: number;
-};
+/** A departure's drivers as the panel posts them, 1 to the full roster; absent is untouched. */
+const panelDrivers = z.coerce
+  .number()
+  .int()
+  .min(1)
+  .max(DEFAULT_DRIVERS)
+  .optional()
+  .catch(undefined);
 
 /**
- * Each button's write, in one table: `blockDays` runs it and the tests pin it.
+ * The "Disponibilidade" panel, over a day or a stretch: its two ends, and the
+ * controls the owner touched (JAM-715).
  *
- * "Desbloquear" puts both departures back on the full roster as well as on
- * sale: it is the one button that undoes every other (Jamie, 2026-10-28, on
- * `one-driver-off-per-departure`). A note is never touched.
+ * A stretch is posted as its two ends rather than as a list of days, and the
+ * server expands it with a cap. A single day posts `from` alone. Every control
+ * is optional and absent means untouched, so "Guardar" writes only what was
+ * changed: closing the morning leaves the afternoon as it was, and a control
+ * left on "Misto" keeps each day's own state (`panelWrites` in
+ * `lib/availability-panel.ts`). A value the panel does not offer is read as
+ * untouched. The form never carries a note.
  */
-export const DAY_BLOCK_EFFECTS: Record<DayBlock, DayBlockEffect> = {
-  day: { closed: ["morning", "afternoon"], open: [] },
-  morning: { closed: ["morning"], open: ["afternoon"] },
-  afternoon: { closed: ["afternoon"], open: ["morning"] },
-  none: { closed: [], open: ["morning", "afternoon"], drivers: DEFAULT_DRIVERS },
-  "one-driver-day": { closed: [], open: ["morning", "afternoon"], drivers: 1 },
-  "one-driver-morning": { closed: [], open: ["morning"], drivers: 1 },
-  "one-driver-afternoon": { closed: [], open: ["afternoon"], drivers: 1 },
-};
-
-/**
- * Block or unblock a stretch of days: its two ends, and which button.
- *
- * A stretch is posted as its two ends rather than as a list of days — a
- * holiday across three months is one gesture, and the server expands it with
- * a cap. A single day posts `from` alone. The form never carries a roster or a
- * note: the button alone decides the roster ({@link DAY_BLOCK_EFFECTS}), and
- * no button writes a note.
- */
-export const blockDaysSchema = z.object({
+export const availabilityPanelSchema = z.object({
   from: optionalDateKey,
   to: optionalDateKey,
-  block: z.enum(DAY_BLOCKS),
+  morning: panelStatus,
+  afternoon: panelStatus,
+  morningDrivers: panelDrivers,
+  afternoonDrivers: panelDrivers,
 });
 
 /**
@@ -1035,7 +1002,7 @@ export const createManualBookingSchema = z.object({
   /** Shared departure or the whole slot — repriced server-side either way. */
   mode: z.enum(["public", "private"]).catch("public"),
   addOns: repeated.transform((slugs) => slugs.filter((slug) => SLUG_RE.test(slug))),
-  adults: partyCount(1, MAX_PARTY_ONLINE, "Diga quantos adultos vêm (1 a 8)."),
+  adults: partyCount(1, MAX_PARTY_ONLINE, "Diga quantos adultos vêm (1 a 14)."),
   children: partyCount(0, MAX_PARTY_ONLINE).catch(0),
   infants: partyCount(0, MAX_PARTY_ONLINE).catch(0),
   /** Who reserves — the name the Sales board will show. */
