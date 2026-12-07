@@ -266,6 +266,9 @@ export default async function AdminLeadPage({
   };
 
   const leadSource = leadSourceLabel(lead.source);
+  /** A booking's departure in words; "—" for a stored slot that is neither morning nor afternoon. */
+  const bookingDeparture = (experienceSlug: string, slot: string) =>
+    slot === "morning" || slot === "afternoon" ? t(departureLabel(experienceSlug, slot), "pt") : "—";
   const tel = toTelHref(lead.phone);
   const whatsAppNumber = toWhatsAppNumber(lead.phone);
 
@@ -618,7 +621,7 @@ export default async function AdminLeadPage({
                     <span aria-hidden>·</span>
                     <span>
                       {formatDate(booking.date)} ·{" "}
-                      {t(departureLabel(booking.experienceSlug, booking.slot), "pt")}
+                      {bookingDeparture(booking.experienceSlug, booking.slot)}
                     </span>
                     <span aria-hidden>·</span>
                     <span>
@@ -783,7 +786,7 @@ export default async function AdminLeadPage({
                         booking={{
                           id: booking.id,
                           ref: bookingRef(booking.id),
-                          current: `${formatDay(booking.date, "pt")} · ${t(departureLabel(booking.experienceSlug, booking.slot), "pt")}`,
+                          current: `${formatDay(booking.date, "pt")} · ${bookingDeparture(booking.experienceSlug, booking.slot)}`,
                         }}
                         guestName={lead.name}
                         options={moveOptions.get(booking.id) ?? []}

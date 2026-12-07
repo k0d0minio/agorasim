@@ -195,7 +195,7 @@ function TourAttachments({
           ))}
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">Ainda não há passeios no catálogo.</p>
+        <p className="text-sm text-muted-foreground">Ainda não há passeios em Experiências.</p>
       )}
     </fieldset>
   );

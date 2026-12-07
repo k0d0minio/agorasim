@@ -65,7 +65,7 @@ export default async function AdminAuditPage({
 
       <Card className="divide-y p-0">
         {rows.map((row) => {
-          const details = [...auditDetails(row.before), ...auditDetails(row.after)];
+          const details = auditDetails(row.before, row.after);
           return (
             <div key={row.id} className="flex flex-col gap-1 px-4 py-3">
               {/* One sentence: who, what, when. A null actor means a
@@ -84,14 +84,13 @@ export default async function AdminAuditPage({
                   <summary className="flex min-h-11 cursor-pointer touch-manipulation items-center">
                     Ver detalhes
                   </summary>
-                  <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5">
-                    {details.map((field, index) => (
-                      <div key={index} className="contents">
-                        <dt>{field.label}</dt>
-                        <dd className="break-words">{field.value}</dd>
-                      </div>
+                  <ul className="mt-1 flex flex-col gap-0.5">
+                    {details.map((line, index) => (
+                      <li key={index} className="break-words">
+                        {line}
+                      </li>
                     ))}
-                  </dl>
+                  </ul>
                 </details>
               ) : null}
             </div>

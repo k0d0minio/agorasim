@@ -72,7 +72,7 @@ export default async function AdminExperiencesPage() {
 
       {!seeded ? (
         <div className="mb-4 rounded-xl border border-accent-foreground/20 bg-accent/50 p-4 text-sm">
-          <p className="font-semibold text-accent-foreground">A mostrar o catálogo de origem</p>
+          <p className="font-semibold text-accent-foreground">A mostrar a experiência de origem</p>
           <p className="text-accent-foreground/80">
             A base de dados ainda não tem experiências, por isso o site está a mostrar o
             texto que veio com o código. As experiências ainda não foram criadas nesta instalação —

@@ -168,7 +168,7 @@ export function RefundQuotePaymentDialog({
             <input type="hidden" name="attemptId" value={attemptId} />
             <DialogHeader>
               <DialogTitle>
-                Reembolsar o {payment.label.toLowerCase()} do orçamento?
+                Reembolsar o {payment.label.toLowerCase()} deste orçamento?
               </DialogTitle>
               <DialogDescription>
                 O valor volta ao cartão ou método com que o cliente pagou
@@ -294,7 +294,7 @@ export function CancelHeldQuoteDialog({
           <form action={formAction} className="flex flex-col gap-4">
             <input type="hidden" name="quoteId" value={quote.id} />
             <DialogHeader>
-              <DialogTitle>Cancelar o evento do orçamento?</DialogTitle>
+              <DialogTitle>Cancelar o evento deste orçamento?</DialogTitle>
               <DialogDescription>
                 O evento de {quote.eventDateLabel} deixa de estar marcado e o saldo já não é
                 pedido. O link do cliente deixa de funcionar. Não é devolvido nenhum valor; o

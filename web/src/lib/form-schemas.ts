@@ -236,7 +236,7 @@ export const updateFeatureRequestStatusSchema = z.object({
 });
 
 export const featureRequestSchema = z.object({
-  title: text.min(1, "Dê um título curto à sugestão."),
+  title: text.min(1, "Dê um título curto à ideia."),
   description: text.min(1, "Descreva o que gostaria de ver."),
   category: optionalText,
   // Free-form field with a sane default — an unknown value is not worth an error.
