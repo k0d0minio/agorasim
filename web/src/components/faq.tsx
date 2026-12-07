@@ -15,12 +15,13 @@ export function FaqList({
 }: {
   faqs: Faq[];
   locale: Locale;
-  heading: string;
+  /** Left out where the page heads the list itself (the home FAQ, one list per tour). */
+  heading?: string;
 }) {
   if (faqs.length === 0) return null;
   return (
     <div>
-      <h2 className="text-2xl font-semibold sm:text-3xl">{heading}</h2>
+      {heading && <h2 className="text-2xl font-semibold sm:text-3xl">{heading}</h2>}
       <Accordion type="single" collapsible className="mt-6 w-full">
         {faqs.map((faq, i) => (
           <AccordionItem key={i} value={`faq-${i}`}>
