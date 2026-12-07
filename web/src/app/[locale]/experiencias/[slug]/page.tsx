@@ -19,7 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { FaqList } from "@/components/faq";
 import { ExperiencePrices } from "@/components/experience-pricing";
 import { Testimonials } from "@/components/testimonials";
-import { GoogleReviews } from "@/components/google-reviews";
+import { GoogleRatingLink, GoogleReviews } from "@/components/google-reviews";
 import { BookingButton } from "@/components/booking-button";
 import { JsonLd } from "@/components/json-ld";
 import { experienceJsonLd, faqJsonLd, breadcrumbJsonLd } from "@/lib/jsonld";
@@ -133,6 +133,9 @@ export default async function ExperienceDetailPage({
                 label={dict.cta.bookExperience}
                 tour={exp.kind === "signature" ? exp.slug : undefined}
               />
+              {google.rating !== null && (
+                <GoogleRatingLink locale={l} summary={google} className="mt-2" />
+              )}
             </div>
           </div>
           <Media src={exp.image} label={t(exp.imageAlt, l)} priority className="aspect-4/3 w-full" />

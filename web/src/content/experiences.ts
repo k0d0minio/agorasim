@@ -85,14 +85,14 @@ export const experiences: Experience[] = [
     duration: { pt: "Aprox. 4h30", en: "Approx. 4.5h" },
     highlights: {
       pt: [
-        "Passeio em carro clássico (2CV, R4, Fiat 600 ou T3)",
+        "Passeio em carro clássico (Citroën 2CV, Renault 4L, Fiat 600 ou Volkswagen T3)",
         "Monumentos naturais entre Sintra e Mafra",
         "Palácio Nacional de Mafra",
         "Vila da Ericeira e costa atlântica",
         "Vinhas, aldeias e doçaria regional",
       ],
       en: [
-        "Ride in a classic car (2CV, R4, Fiat 600 or T3)",
+        "Ride in a classic car (Citroën 2CV, Renault 4L, Fiat 600 or Volkswagen T3)",
         "Natural monuments between Sintra and Mafra",
         "National Palace of Mafra",
         "Ericeira village and the Atlantic coast",

@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Mail, Phone } from "lucide-react";
 import { isLocale, t, type Locale } from "@/i18n/config";
-import { getDictionary } from "@/i18n/dictionaries";
 import { contact } from "@/content/pages";
+import { tourRequestContent } from "@/content/tour-request";
 import { site } from "@/content/site";
 import { Section } from "@/components/section";
 import { BookingButton } from "@/components/booking-button";
@@ -30,7 +30,6 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   const l: Locale = locale;
-  const dict = getDictionary(l);
 
   return (
     <>
@@ -87,7 +86,11 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
             <p className="font-heading text-lg font-medium">{t(contact.request.title, l)}</p>
             <p className="mt-1 text-sm text-muted-foreground">{t(contact.request.body, l)}</p>
           </div>
-          <BookingButton locale={l} label={dict.cta.bookExperience} className="sm:shrink-0" />
+          <BookingButton
+            locale={l}
+            label={t(tourRequestContent.title, l)}
+            className="sm:shrink-0"
+          />
         </div>
       </Section>
     </>
