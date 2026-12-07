@@ -17,7 +17,7 @@ import {
 import type { DaySlots, SlotAvailability } from "@/lib/availability";
 import type { BookingStatus, EnquiryKind } from "@/db/schema";
 import type { DayBlock } from "@/lib/form-schemas";
-import { bookingDisplayMeta, enquiryKindMeta } from "@/lib/admin-format";
+import { bookingDisplayMeta, enquiryKindMeta, SLOT_SHORT } from "@/lib/admin-format";
 import {
   CLASS_SEATS,
   CLASS_WORDS,
@@ -163,8 +163,6 @@ export type CalendarEvent = {
    */
   hold?: string;
 };
-
-const SLOT_SHORT: Record<string, string> = { morning: "10h", afternoon: "14h" };
 
 /** "2 clássicos, 1 T3" — the cars a departure still has free, in words ({@link CLASS_WORDS}). */
 function carsLeft(slot: SlotAvailability): string {
@@ -1062,6 +1060,7 @@ function BlockBar({
   day,
   counts,
   onViewDay,
+  waiting,
   onClear,
   onDone,
 }: {
@@ -1072,6 +1071,8 @@ function BlockBar({
   counts: BookingCounts | null | undefined;
   /** Present only when one day is selected and its panel can open. */
   onViewDay: (() => void) | null;
+  /** One end chosen, the stretch's other end not yet tapped. */
+  waiting: boolean;
   onClear: () => void;
   onDone: (message: string) => void;
 }) {
@@ -1131,6 +1132,8 @@ function BlockBar({
       </div>
 
       {shortWords ? <p className="text-xs text-muted-foreground">{shortWords}</p> : null}
+
+      {waiting ? <p className="text-sm">Toque no último dia do período.</p> : null}
 
       <BlockButtons onAsk={(block) => setConfirming({ block, after: state })} />
 
@@ -1410,8 +1413,16 @@ export function AvailabilityCalendar({
       select(afterTap(selection, date));
       return;
     }
-    select(null);
+    setSelection(null);
+    setNotice(null);
+    window.history.replaceState(null, "", calendarHref(month, { anchor: date, end: null }));
     setPanelDate(date);
+  }
+
+  /** Close the day's view: nothing stays selected, and the address is the month's. */
+  function closePanel() {
+    setPanelDate(null);
+    select(null);
   }
 
   // Stable, and it has to be: the bar and the panel call these from effects
@@ -1429,8 +1440,10 @@ export function AvailabilityCalendar({
   );
   const finishPanel = useCallback(() => {
     setPanelDate(null);
+    setSelection(null);
+    window.history.replaceState(null, "", calendarHref(month, null));
     router.refresh();
-  }, [router]);
+  }, [month, router]);
   const finishDayBlock = useCallback(
     (message: string) => {
       setPanelDate(null);
@@ -1595,14 +1608,14 @@ export function AvailabilityCalendar({
         </p>
       ) : null}
 
-      {/* The bar waits for the stretch's other end: "Vários dias…" alone shows none. */}
-      {stretch && selection?.end != null ? (
+      {stretch ? (
         <BlockBar
           key={`${stretch.from}/${stretch.to}`}
           stretch={stretch}
           day={selectedDay}
           counts={counts}
           onViewDay={selectedDay ? () => setPanelDate(selectedDay.date) : null}
+          waiting={selection?.end === null}
           onClear={() => select(null)}
           onDone={finishBlock}
         />
@@ -1618,7 +1631,7 @@ export function AvailabilityCalendar({
         Um dia em branco está livre. Cinzento: bloqueado. Um traço no canto: só
         uma das partidas está bloqueada. Um «1» no canto: uma partida só tem um
         condutor. Cada ponto é uma reserva; o quadrado escuro é um evento com
-        sinal pago. Toque em «Ver dia» para ver os condutores livres. A frota: {fleet.map((vehicle) => `${vehicle.name} (${vehicle.seats})`).join(" · ")}.
+        sinal pago. Toque num dia para ver os condutores livres. A frota: {fleet.map((vehicle) => `${vehicle.name} (${vehicle.seats})`).join(" · ")}.
       </p>
 
       {panelDay ? (
@@ -1637,7 +1650,7 @@ export function AvailabilityCalendar({
             select({ anchor: panelDay.date, end: null });
           }}
           onOpenChange={(open) => {
-            if (!open) setPanelDate(null);
+            if (!open) closePanel();
           }}
         />
       ) : null}

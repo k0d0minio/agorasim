@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { count, inArray } from "drizzle-orm";
+import { count } from "drizzle-orm";
 import {
   db,
   tourRequests,
@@ -14,20 +14,20 @@ import type { ContentStatus, FeatureRequestStatus } from "@/db/schema";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { InDevLegend, InDevMarker } from "@/components/admin/in-dev-marker";
 import { requireAdmin } from "@/lib/admin-auth";
-import { bookingDisplayMeta, requestStatusParam } from "@/lib/admin-format";
+import { bookingDisplayMeta, requestStatusParam, SLOT_SHORT } from "@/lib/admin-format";
 import { attentionRows, messageWindowStart } from "@/lib/admin-messages";
 import { adminAreas } from "@/lib/admin-nav";
 import { bookingsBetween } from "@/lib/bookings";
-import { addDays, formatDay, todayKey } from "@/lib/date-keys";
+import { addDays, todayKey } from "@/lib/date-keys";
 import { tourQuoteHoldsBetween } from "@/lib/event-holds";
 import { catalogueIndex, listCatalogue } from "@/lib/experience-catalogue";
 import { carName } from "@/lib/fleet";
 import { splitInvoiceList } from "@/lib/invoicing";
 import { readInvoicing } from "@/lib/invoicing-read";
 import { recentMessages } from "@/lib/message-log";
+import { readQuoteLead } from "@/lib/quote-checkout";
 import { listUnpaidBalancesDue } from "@/lib/quotes";
 import { heldDepartures, VEHICLE_CLASS_LABELS, WHOLE_DEPARTURE_LABEL } from "@/lib/tour-quote";
-import { departureLabel, departureLabels } from "@/content/logistics";
 import { t } from "@/i18n/config";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -39,7 +39,7 @@ export const dynamic = "force-dynamic";
 type Departure = {
   key: string;
   date: string;
-  time: string;
+  slot: "morning" | "afternoon";
   experience: string | null;
   partySize: number | null;
   car: string;
@@ -47,79 +47,59 @@ type Departure = {
   href: string | null;
 };
 
-/**
- * The departure's time as the tour states it (`departureLabel`), or the
- * calendar's "Manhã · 10:00" / "Tarde · 14:00" for a tour with no label.
- */
-function departureTime(experienceSlug: string | null, slot: "morning" | "afternoon"): string {
-  if (experienceSlug && departureLabels[experienceSlug]) {
-    return t(departureLabel(experienceSlug, slot), "pt");
-  }
-  return slot === "morning" ? "Manhã · 10:00" : "Tarde · 14:00";
-}
+const SLOT_ORDER = { morning: 0, afternoon: 1 };
 
 /**
- * Today's and tomorrow's departures, from the calendar day view's own sources.
- * `null` when a read failed: the block is left out and the home still loads.
+ * Today's and tomorrow's departures, from the calendar day sheet's own reads:
+ * the live bookings, then the paid tour quotes (weddings and events are not
+ * tours). Sorted by departure, each keeping `bookingsBetween`'s order.
  */
 async function readDepartures(today: string, tomorrow: string, now: Date) {
-  try {
-    const [bookings, holds, catalogue] = await Promise.all([
-      bookingsBetween({ from: today, to: tomorrow, now }),
-      tourQuoteHoldsBetween({ from: today, to: tomorrow }),
-      listCatalogue(),
-    ]);
-    // A hold's tour and party are its lead's.
-    const leadIds = holds.flatMap((hold) => (hold.tourRequestId ? [hold.tourRequestId] : []));
-    const leads =
-      leadIds.length > 0
-        ? await db
-            .select({
-              id: tourRequests.id,
-              experienceSlug: tourRequests.experienceSlug,
-              partySize: tourRequests.partySize,
-            })
-            .from(tourRequests)
-            .where(inArray(tourRequests.id, leadIds))
-        : [];
-    const leadOf = new Map(leads.map((lead) => [lead.id, lead]));
-    const index = catalogueIndex(catalogue);
-    const experienceName = (slug: string) => {
-      const entry = index.get(slug);
-      return entry ? t(entry.title, "pt") : slug;
-    };
-    const departures: Departure[] = [
-      ...bookings.map((booking) => ({
-        key: booking.id,
-        date: booking.date,
-        time: departureTime(booking.experienceSlug, booking.slot),
-        experience: experienceName(booking.experienceSlug),
-        partySize: booking.partySize,
-        car: carName(booking.vehicleClass),
-        // Every row here is live, so a `pending` one is a checkout open now.
-        paid: bookingDisplayMeta[booking.status === "pending" ? "checkout" : booking.status],
-        href: booking.tourRequestId ? `/admin/sales/${booking.tourRequestId}` : null,
-      })),
-      // A paid tour quote, on each departure it holds (`heldDepartures`).
-      ...holds.flatMap((hold) => {
-        const lead = hold.tourRequestId ? leadOf.get(hold.tourRequestId) : undefined;
-        return heldDepartures(hold.slot).map((slot) => ({
-          key: `${hold.quoteId}-${slot}`,
-          date: hold.date,
-          time: departureTime(lead?.experienceSlug ?? null, slot),
-          experience: lead?.experienceSlug ? experienceName(lead.experienceSlug) : null,
-          partySize: lead?.partySize ?? null,
-          car: hold.vehicleClass ? VEHICLE_CLASS_LABELS[hold.vehicleClass] : WHOLE_DEPARTURE_LABEL,
-          paid: bookingDisplayMeta.confirmed,
-          href: hold.tourRequestId ? `/admin/sales/${hold.tourRequestId}` : null,
-        }));
-      }),
-    ];
-    return departures;
-  } catch (err) {
-    console.error(err);
-    return null;
-  }
+  const [bookings, holds, catalogue] = await Promise.all([
+    bookingsBetween({ from: today, to: tomorrow, now }),
+    tourQuoteHoldsBetween({ from: today, to: tomorrow }),
+    listCatalogue(),
+  ]);
+  // A hold's tour and party are its lead's.
+  const leads = await Promise.all(
+    holds.map((hold) => (hold.tourRequestId ? readQuoteLead(hold.tourRequestId) : null)),
+  );
+  const index = catalogueIndex(catalogue);
+  const experienceName = (slug: string) => {
+    const entry = index.get(slug);
+    return entry ? t(entry.title, "pt") : slug;
+  };
+  const departures: Departure[] = [
+    ...bookings.map((booking) => ({
+      key: booking.id,
+      date: booking.date,
+      slot: booking.slot,
+      experience: experienceName(booking.experienceSlug),
+      partySize: booking.partySize,
+      // As the day sheet names the car (`sharedCarHeading`).
+      car: booking.sharedCarId
+        ? `${carName(booking.vehicleClass)} · partilhado`
+        : carName(booking.vehicleClass),
+      // Every row here is live, so a `pending` one is a checkout open now.
+      paid: bookingDisplayMeta[booking.status === "pending" ? "checkout" : booking.status],
+      href: booking.tourRequestId ? `/admin/sales/${booking.tourRequestId}` : null,
+    })),
+    // A paid tour quote, on each departure it holds (`heldDepartures`).
+    ...holds.flatMap((hold, i) => {
+      const lead = leads[i];
+      return heldDepartures(hold.slot).map((slot) => ({
+        key: `${hold.quoteId}-${slot}`,
+        date: hold.date,
+        slot,
+        experience: lead?.experienceSlug ? experienceName(lead.experienceSlug) : null,
+        partySize: lead?.partySize ?? null,
+        car: hold.vehicleClass ? VEHICLE_CLASS_LABELS[hold.vehicleClass] : WHOLE_DEPARTURE_LABEL,
+        paid: { label: "Sinal pago", variant: bookingDisplayMeta.confirmed.variant },
+        href: hold.tourRequestId ? `/admin/sales/${hold.tourRequestId}` : null,
+      }));
+    }),
+  ];
+  return departures.sort((a, b) => SLOT_ORDER[a.slot] - SLOT_ORDER[b.slot]);
 }
 
 /** A read behind "Precisa de atenção", or `null` when it failed (logged). */
@@ -155,13 +135,13 @@ export default async function AdminDashboardPage() {
    * page it links to lists, and one that fails is left out (logged), as the
    * Sales board does for "Saldo por pagar".
    */
-  const [counts, departures, unpaidCount, overdueCount, failedCount] = await Promise.all([
+  const [counts, departures, unpaidCount, overdueCount, messageCount] = await Promise.all([
     // Behind "Pedidos novos" as well as the counts line.
     orNull(readCounts()),
     readDepartures(today, tomorrow, now),
-    // "Saldo por pagar": the rows it lists.
+    // "Saldo por pagar" on the Sales board.
     orNull(
-      listUnpaidBalancesDue({ now }).then((unpaid) => unpaid.upcoming.length + unpaid.past.length),
+      listUnpaidBalancesDue({ now }).then((unpaid) => unpaid.upcoming.length + unpaid.pastTotal),
     ),
     // "Em atraso" on "Para faturar", read for today as that page reads it.
     orNull(
@@ -191,50 +171,51 @@ export default async function AdminDashboardPage() {
    * What needs doing, one row per kind, each linking to where it is done. A
    * kind with nothing to show is left out; a kind whose read failed too.
    */
-  const attentionCounts = [
+  const attention = [
     { label: "Pedidos novos", count: newCount, href: `/admin/sales?fase=${requestStatusParam.new}` },
-    { label: "Saldo por pagar", count: unpaidCount, href: "/admin/sales" },
+    { label: "Saldos por pagar", count: unpaidCount, href: "/admin/sales" },
     { label: "Faturas em atraso", count: overdueCount, href: "/admin/sales/faturar" },
-    { label: "Mensagens que falharam", count: failedCount, href: "/admin/notifications" },
-  ];
-  const attention = attentionCounts.filter((item) => item.count !== null && item.count > 0);
-  const nothingPending = attentionCounts.every((item) => item.count === 0);
+    { label: "Mensagens por verificar", count: messageCount, href: "/admin/notifications" },
+  ].filter((item) => item.count !== null && item.count > 0);
 
-  const days = [today, tomorrow].map((date) => ({
-    date,
-    label: formatDay(date, "pt"),
-    rows: departures?.filter((departure) => departure.date === date) ?? [],
+  const days = [
+    { date: today, label: "Hoje" },
+    { date: tomorrow, label: "Amanhã" },
+  ].map((day) => ({
+    ...day,
+    rows: departures.filter((departure) => departure.date === day.date),
   }));
 
   return (
     <AdminShell>
       <div className="flex flex-col gap-8">
-        {departures ? (
-          <section aria-labelledby="hoje" className="flex flex-col gap-3">
-            <h2
-              id="hoje"
-              className="font-heading text-sm font-semibold text-muted-foreground uppercase tracking-wide"
-            >
-              Hoje
-            </h2>
-            {days.map((day) => (
-              <div key={day.date} className="flex flex-col gap-1.5">
-                <h3 className="text-sm font-medium first-letter:uppercase">{day.label}</h3>
-                {day.rows.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">Sem partidas.</p>
-                ) : (
-                  <ul className="flex flex-col gap-1.5">
-                    {day.rows.map((departure) => (
-                      <li key={departure.key}>
-                        <DepartureRow departure={departure} />
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            ))}
-          </section>
-        ) : null}
+        <section aria-label="Hoje" className="flex flex-col gap-4">
+          {days.map((day) => (
+            <div key={day.date} className="flex flex-col gap-1.5">
+              <h2 className="font-heading text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+                {day.label}
+              </h2>
+              {day.rows.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Sem partidas.</p>
+              ) : (
+                <ul className="flex flex-col gap-1.5">
+                  {day.rows.map((departure) => (
+                    <li key={departure.key}>
+                      <DepartureRow departure={departure} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))}
+          <Link
+            href={`/admin/calendar?from=${today}`}
+            className="flex min-h-11 items-center gap-1 self-start text-sm font-medium underline-offset-4 hover:underline"
+          >
+            Ver calendário
+            <ArrowRight className="size-3.5" aria-hidden />
+          </Link>
+        </section>
 
         <section aria-labelledby="atencao" className="flex flex-col gap-3">
           <h2
@@ -243,8 +224,8 @@ export default async function AdminDashboardPage() {
           >
             Precisa de atenção
           </h2>
-          {nothingPending ? (
-            <p className="text-sm text-muted-foreground">Nada pendente.</p>
+          {attention.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nada por tratar.</p>
           ) : (
             <ul className="flex flex-col gap-1.5">
               {attention.map((item) => (
@@ -277,16 +258,16 @@ export default async function AdminDashboardPage() {
                 href={`/admin/sales?fase=${requestStatusParam.new}`}
                 className="underline-offset-4 hover:underline"
               >
-                {newCount} pedidos novos
+                Pedidos novos {newCount}
               </Link>
               {" · "}
               <Link
                 href={`/admin/sales?fase=${requestStatusParam.booked}`}
                 className="underline-offset-4 hover:underline"
               >
-                {summary.booked} reservados
+                Reservas confirmadas {summary.booked}
               </Link>
-              {` · ${summary.draftsToReview} rascunhos por rever · ${summary.publishedCount} publicados · ${summary.openFeatures} sugestões em aberto`}
+              {` · Rascunhos por rever ${summary.draftsToReview} · Publicados ${summary.publishedCount} · Sugestões em aberto ${summary.openFeatures}`}
             </p>
           </section>
         ) : null}
@@ -341,7 +322,7 @@ function DepartureRow({ departure }: { departure: Departure }) {
         : `${departure.partySize} pessoas`;
   const row = (
     <>
-      <span className="text-sm font-medium">{departure.time}</span>
+      <span className="text-sm font-medium">{SLOT_SHORT[departure.slot]}</span>
       {departure.experience ? (
         <span className="text-sm text-muted-foreground">{departure.experience}</span>
       ) : null}
