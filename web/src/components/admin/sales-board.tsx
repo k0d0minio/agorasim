@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Clock, MapPin } from "lucide-react";
 import type { RequestStatus } from "@/db/schema";
 import type { AuditLogRow } from "@/lib/audit";
+import { bookingModePt } from "@/content/emails";
 import type { CatalogueEntry } from "@/lib/experience-catalogue";
 import { manualBookingPrefill } from "@/lib/manual-booking";
 import { groupByStage, type SalesRecord } from "@/lib/sales";
@@ -143,6 +144,10 @@ export function SalesBoard({
                 */}
                 {record.bookingRef ? (
                   <p className="font-mono text-xs text-muted-foreground">{record.bookingRef}</p>
+                ) : null}
+
+                {record.bookingMode ? (
+                  <p className="text-xs text-muted-foreground">{bookingModePt(record.bookingMode)}</p>
                 ) : null}
 
                 <RecordIcons record={record} catalogue={catalogue} className="mt-1" />
