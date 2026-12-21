@@ -60,7 +60,7 @@ export const seller = {
  * page prints (`terms.test.ts`): change the terms, change both, or the test
  * says the version and the page have come apart.
  */
-export const TERMS_VERSION = "2026-12-07";
+export const TERMS_VERSION = "2026-12-21";
 
 /**
  * One section of the terms. `id` names the few sections something other than
@@ -96,7 +96,7 @@ export const termsContent = {
   } as Localized,
 
   lastUpdatedLabel: { pt: "Última atualização", en: "Last updated" } as Localized,
-  lastUpdated: { pt: "7 de dezembro de 2026", en: "7 December 2026" } as Localized,
+  lastUpdated: { pt: "21 de dezembro de 2026", en: "21 December 2026" } as Localized,
 
   /**
    * The seller block, rendered as a definition list under its own heading so
@@ -142,8 +142,9 @@ export const termsContent = {
       {
         heading: "Preços e pagamento",
         body: [
-          "Todos os preços são apresentados em euros e incluem IVA à taxa legal em vigor. O preço que paga é o que aparece no resumo da reserva antes de confirmar — não há custos adicionais depois.",
+          "Todos os preços são apresentados em euros e não incluem IVA: a Agorasim está isenta de IVA ao abrigo do artigo 53.º do CIVA. O preço que paga é o que aparece no resumo da reserva antes de confirmar — não há custos adicionais depois.",
           "O pagamento é feito na totalidade no momento da reserva, através da Stripe. Não guardamos os dados do seu cartão.",
+          "Se precisar de fatura, peça-a por email para info@agorasim.pt, indicando a sua reserva e, se quiser, o número de contribuinte (NIF) a incluir. A fatura indica «IVA — regime de isenção».",
         ],
       },
       {
@@ -230,8 +231,9 @@ export const termsContent = {
       {
         heading: "Prices and payment",
         body: [
-          "All prices are shown in euros and include VAT at the legal rate in force. The price you pay is the one shown in the booking summary before you confirm — there are no additional charges afterwards.",
+          "All prices are shown in euros and carry no VAT: Agorasim is exempt from VAT under article 53 of the Portuguese VAT Code (CIVA). The price you pay is the one shown in the booking summary before you confirm — there are no additional charges afterwards.",
           "Payment is made in full at the time of booking, through Stripe. We never see or store your card details.",
+          "If you need an invoice (fatura), ask for it by email at info@agorasim.pt, giving your booking and, if you want it on the invoice, your tax number (NIF). The invoice states that it is exempt from VAT (\"IVA — regime de isenção\").",
         ],
       },
       {
@@ -358,10 +360,8 @@ const DEPOSIT_BOTH_RATES: Record<Locale, RegExp> = {
  * `docs/data-protection.md`.
  */
 export const legalOpenItems: readonly string[] = [
-  "TODO(legal): confirmar o regime de IVA aplicável (taxa e eventual isenção) e o emissor da fatura. Se a Agorasim estiver obrigada a emitir fatura com o número de contribuinte do cliente, acrescentar aqui como e quando é pedido.",
   "TODO(legal): confirmar o prazo de 30 dias com o cliente (decisão: docs/decisions.md § Decisions, valor por defeito) e verificar o enquadramento do sinal no regime legal português.",
   "TODO(legal): confirmar a cobertura do seguro de acidentes pessoais e de responsabilidade civil (obrigatório para agentes de animação turística) e indicar aqui a seguradora e a apólice.",
-  "TODO(legal): confirm the VAT regime that applies (rate and any exemption) and who issues the invoice. If Agorasim must issue an invoice carrying the guest's tax number, add here how and when it is requested.",
   "TODO(legal): confirm the 30-day window with the client (decision: docs/decisions.md § Decisions, the default) and check how the deposit sits under the Portuguese sinal regime.",
   "TODO(legal): confirm the personal-accident and civil-liability insurance cover (mandatory for tourism-activity operators) and name the insurer and policy here.",
 ];
