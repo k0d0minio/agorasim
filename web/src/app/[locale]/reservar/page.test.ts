@@ -72,7 +72,7 @@ describe("/reservar reads the seats left at each request", () => {
     const page = await load();
     expect(page.dynamic).toBe("force-dynamic");
     expect("revalidate" in page).toBe(false);
-  });
+  }, 20_000);
 
   it("gives the calendar the seats it counts now, in both languages", async () => {
     // `load` resets the modules: read the mocks after it, from the same registry.

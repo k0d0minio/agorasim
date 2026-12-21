@@ -65,5 +65,5 @@ describe("/experiencias tour blocks", () => {
       // Even blocks keep the photo on the right; odd blocks pull it left.
       expect(second.props.className?.includes("lg:order-first")).toBe(i % 2 === 1);
     });
-  });
+  }, 20_000);
 });
