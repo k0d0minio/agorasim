@@ -6,9 +6,9 @@ photos without a lookup table.
 
 | Folder | Maps to | Count |
 |---|---|---|
-| `fleet/` | the cars themselves — hero, about, generic brand imagery | 12 |
-| `rural-saloia/` | experience slug `rural-saloia` | 8 |
-| `obidos-medieval-villages/` | experience slug `obidos-medieval-villages` | 13 |
+| `fleet/` | the cars themselves — hero, about, generic brand imagery | 13 |
+| `rural-saloia/` | experience slug `rural-saloia` | 9 |
+| `obidos-medieval-villages/` | experience slug `obidos-medieval-villages` | 14 |
 | `tasco-galapito/` | experience slug `tasco-galapito` | 24 |
 | `manzwine/` | experience slug `manzwine` | 3 |
 | `ramilo-wines/` | experience slug `ramilo-wines` | 4 |
@@ -35,6 +35,7 @@ filename. Vehicle shots lead with the car (`citroen-2cv-…`, `renault-4-…`, `
 | `vw-t3-van-and-2cv-vineyard-road.jpg` | elevated shot, van + 2CV on a lane beside a vineyard — **strongest hero candidate** | 1170×1550 |
 | `vw-t3-van-dog-at-window.jpg` | Jack Russell at the van window, sunset | 4000×6000 |
 | `vw-t3-van-doors-open.jpg` | van with hatch and side door open | 1200×800 |
+| `vw-t3-van-field-sunset-hero.webp` | five guests and a dog around the green and white VW T3 in a field at sunset — the homepage hero poster | 2400×1600 (332 KB) |
 | `vw-t3-van-front.jpg` | green/cream VW T3, front three-quarter | 2139×2852 |
 
 ## rural-saloia/
@@ -43,10 +44,11 @@ filename. Vehicle shots lead with the car (`citroen-2cv-…`, `renault-4-…`, `
 | `chourico-assado.jpg` | chouriço flaming in a terracotta dish | 1200×1600 |
 | `guests-at-vw-van-dusk.jpg` | five guests on and around the van in a meadow at dusk | 6000×4000 |
 | `guests-under-olive-tree.jpg` | guests walking under an olive tree, golden hour | 1200×1800 |
-| `guests-under-olive-tree-hero.webp` | tighter crop of the same frame — **was `/images/hero.webp`**; the homepage video poster, the `/sobre` image and a blog image | 1192×1596 |
+| `guests-under-olive-tree-hero.webp` | tighter crop of the same frame — **was `/images/hero.webp`**; the `/sobre` image and a blog image | 1192×1596 |
 | `picnic-at-stone-table.jpg` | guests at the stone table by the blue-and-white house — **was `/images/picnic-2.jpeg`** | 1200×1600 |
 | `picnic-hamper-and-table.jpg` | hamper, bottles, cheese board, croquettes on the red check cloth — **was `/images/picnic.jpeg`** | 1200×1600 |
 | `picnic-spread-being-laid.jpg` | hosts laying out cheese, chouriço, grapes on the red check cloth | 1200×1600 |
+| `picnic-stone-table-village.webp` | four people at a stone table laying out a hamper, juice and cheese in a whitewashed village — the Rural Saloia experience image | 1200×1600 (249 KB) |
 | `vineyard-autumn-valley.jpg` | autumn vineyard on a slope, village in the valley | 1200×800 |
 
 ## obidos-medieval-villages/
@@ -62,6 +64,7 @@ filename. Vehicle shots lead with the car (`citroen-2cv-…`, `renault-4-…`, `
 | `obidos-rooftops.jpg` | rooftops and walls from above | 2142×2856 |
 | `obidos-street-flowers.jpg` | narrow street, flower-decked doorway, castle beyond | 2142×2856 |
 | `obidos-street-from-walls.jpg` | main street seen from the walls, overcast | 982×1310 |
+| `rita-cobbled-lane-walking.webp` | a woman from behind walking down a cobbled lane in Óbidos, the valley beyond — the Óbidos experience image; not upscaled | 427×640 (41 KB) |
 | `roast-pork-sandwich.png` | roast pork sandwich on a terracotta plate | 853×1280 |
 | `town-gate-arch-2cv.jpg` | town gate arch with the 2CV beyond, golden light | 2142×2856 |
 | `village-lane-couple-fiat-600.jpg` | couple walking a cobbled lane, Fiat 600 parked behind | 1168×1752 |
