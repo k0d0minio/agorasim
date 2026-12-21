@@ -1798,3 +1798,14 @@ describe("guestBalanceEmail", () => {
     expect(mail.text).not.toMatch(/\{\w+\}/);
   });
 });
+
+describe("bookingModePt", () => {
+  it("gives the admin the guest's confirmation words for both modes", async () => {
+    const { bookingModePt } = await import("@/content/emails");
+    const { bookingEmails } = await import("@/content/emails");
+    expect(bookingModePt("public")).toBe("grupo aberto");
+    expect(bookingModePt("private")).toBe("grupo privado");
+    expect(bookingModePt("public")).toBe(bookingEmails.guest.modeWords.public.pt);
+    expect(bookingModePt("private")).toBe(bookingEmails.guest.modeWords.private.pt);
+  });
+});

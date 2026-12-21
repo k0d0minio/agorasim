@@ -128,6 +128,8 @@ export type SalesRecord = {
   payment: PaymentState | null;
   /** The `bookings` row the card shows, which "Lembrar" acts on. Null with no booking. */
   bookingId: string | null;
+  /** How the booking was sold, `public` (open group) or `private`; null with no booking. */
+  bookingMode: "public" | "private" | null;
   /**
    * Whether the card offers "Lembrar" (JAM-292): the booking is an unpaid
    * site checkout that can be reminded (`lib/payment-reminder.ts`), and the
@@ -179,6 +181,8 @@ export type BookingSummary = {
   sharedCar?: SharedCarSummary | null;
   /** The `bookings` row itself. */
   bookingId?: string;
+  /** `public` (open group) or `private`. */
+  mode?: "public" | "private";
   /** Whether the booking can be reminded of its payment, the lead's email aside. */
   canRemind?: boolean;
   /** When "Lembrar" last sent its email for this booking. */
@@ -221,6 +225,7 @@ export function recordFromRequest(
     value: booking?.value ?? null,
     payment: booking?.payment ?? null,
     bookingId: booking?.bookingId ?? null,
+    bookingMode: booking?.mode ?? null,
     // The reminder is an email to this person: no address, no button. An
     // anonymised lead has neither a name nor an address left.
     canRemind: Boolean(booking?.canRemind && row.email && !row.anonymisedAt),
@@ -410,6 +415,7 @@ export async function bookingSummaries(
       sharedCar:
         row.sharedCarId && payment !== "Unpaid" ? (cars.get(row.sharedCarId) ?? null) : null,
       bookingId: row.id,
+      mode: row.mode,
       canRemind: remindable,
       lastReminderAt,
     });

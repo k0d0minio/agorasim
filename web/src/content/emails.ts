@@ -23,6 +23,11 @@ import type { Localized } from "@/i18n/config";
  * occasionally opened in a client that shows text only; the version of it that
  * survives all four is text.
  */
+/** The Portuguese words for how a booking was sold: the admin reads them from the guest's `modeWords`. */
+export function bookingModePt(mode: "public" | "private"): string {
+  return bookingEmails.guest.modeWords[mode].pt;
+}
+
 export const bookingEmails = {
   /** To the guest, in their own language. */
   guest: {

@@ -1,5 +1,6 @@
 "use client";
 
+import { bookingModePt } from "@/content/emails";
 import {
   useActionState,
   useCallback,
@@ -557,6 +558,7 @@ function BookingRow({
       ) : null}
       <Badge className={StatusTone[meta.tone]}>{meta.label}</Badge>
       <span className="text-sm text-muted-foreground">{experience}</span>
+      <span className="text-sm text-muted-foreground">{bookingModePt(booking.mode)}</span>
       <span aria-hidden>·</span>
       <span className="text-sm text-muted-foreground">{bookingTime(booking)}</span>
       <span aria-hidden>·</span>

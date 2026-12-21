@@ -5,6 +5,7 @@ import { db, tourRequests } from "@/db";
 import { departureLabel } from "@/content/logistics";
 import { classicCars } from "@/content/site";
 import { ceremonyTimeLabel, serviceHoursLabel } from "@/content/quote-request";
+import { bookingModePt } from "@/content/emails";
 import { t } from "@/i18n/config";
 import { requireAdmin } from "@/lib/admin-auth";
 import {
@@ -628,6 +629,8 @@ export default async function AdminLeadPage({
                       {formatDate(booking.date)} ·{" "}
                       {bookingDeparture(booking.experienceSlug, booking.slot)}
                     </span>
+                    <span aria-hidden>·</span>
+                    <span>{bookingModePt(booking.mode)}</span>
                     <span aria-hidden>·</span>
                     <span>
                       {booking.partySize} {booking.partySize === 1 ? "pessoa" : "pessoas"}
