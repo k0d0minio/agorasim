@@ -85,6 +85,7 @@ import {
   type PaymentSettlement,
   type QuoteWithPayments,
 } from "@/lib/quotes";
+import { defaultDepositPercent } from "@/lib/quote-math";
 import {
   isQuoteTokenConfigured,
   looksLikeQuoteToken,
@@ -770,7 +771,7 @@ async function sendQuoteReceipts(
 export function receiptFacts(
   quote: QuoteWithPayments,
   paid: QuotePayment,
-  lead: Pick<TourRequest, "id" | "name" | "email" | "phone">,
+  lead: Pick<TourRequest, "id" | "name" | "email" | "phone"> & Partial<Pick<TourRequest, "kind">>,
 ): QuoteReceiptEmailFacts {
   const locale = quote.locale;
   const money = (cents: number) => formatPrice(cents, locale, quote.currency);
@@ -807,6 +808,7 @@ export function receiptFacts(
     fee: paid.applicationFeeCents !== null ? money(paid.applicationFeeCents) : null,
     adminUrl: `${siteUrl()}/admin/sales/${lead.id}`,
     tour: isTourQuote(quote),
+    depositPercent: lead.kind ? defaultDepositPercent(lead.kind) : quote.depositPercent,
   };
 }
 

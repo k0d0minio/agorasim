@@ -1859,6 +1859,8 @@ export type QuoteReceiptEmailFacts = {
    * wedding or event.
    */
   tour?: boolean;
+  /** The rate the terms state: the enquiry's kind, or the quote's own when it has none. */
+  depositPercent?: number;
 };
 
 /**
@@ -1895,7 +1897,7 @@ export function guestQuoteReceiptEmail(facts: QuoteReceiptEmailFacts): EmailMess
   // event, the tour's cancellation and weather sections for a tour.
   const sections = tour
     ? [termsSection("cancellation", l), termsSection("weather", l)]
-    : [termsSection("events", l)];
+    : [termsSection("events", l, facts.depositPercent)];
   const termsHeading = fillTemplate(t(tour ? c.tour.termsHeading : c.termsHeading, l), {
     version: t(termsContent.lastUpdated, l),
   });

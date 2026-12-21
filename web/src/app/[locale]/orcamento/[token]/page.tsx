@@ -16,6 +16,7 @@ import {
   resolveQuoteToken,
   type QuoteReturn,
 } from "@/lib/quote-checkout";
+import { defaultDepositPercent } from "@/lib/quote-math";
 import { resolveRetiredQuoteReturn } from "@/lib/quote-return";
 import { DEAD_QUOTE_TOKEN } from "@/lib/quote-token";
 import {
@@ -162,6 +163,7 @@ export default async function QuotePage({
       token={token}
       quote={quote}
       name={lead?.name ?? null}
+      depositPercent={lead ? defaultDepositPercent(lead.kind) : quote.depositPercent}
       returnState={returnState}
       retired={retired}
     />
@@ -173,6 +175,7 @@ function QuoteView({
   token,
   quote,
   name,
+  depositPercent,
   returnState,
   retired,
 }: {
@@ -180,6 +183,8 @@ function QuoteView({
   token: string;
   quote: QuoteWithPayments;
   name: string | null;
+  /** The rate the terms state: the enquiry's kind, or the quote's own when it has none. */
+  depositPercent: number;
   returnState: QuoteReturn;
   /** Opened on a Stripe return after a later email retired `token`: no pay form. */
   retired: boolean;
@@ -194,7 +199,7 @@ function QuoteView({
   // What the customer agrees to: the events section, or a tour's own two.
   const sections = hold
     ? [termsSection("cancellation", locale), termsSection("weather", locale)]
-    : [termsSection("events", locale)];
+    : [termsSection("events", locale, depositPercent)];
   const complaints = termsSection("complaints", locale);
 
   const settled = quote.status === "paid" || due.kind === "settled";
