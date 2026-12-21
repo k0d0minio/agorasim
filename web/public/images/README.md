@@ -25,6 +25,7 @@ filename. Vehicle shots lead with the car (`citroen-2cv-…`, `renault-4-…`, `
 | File | What it is | Size |
 |---|---|---|
 | `citroen-2cv-agorasim-lettering.jpg` | 2CV side profile, "Agorasim" script on the wing, village shelter behind | 1200×1600 |
+| `citroen-2cv-white-barn.jpg` | 4:3 crop close on the 2CV with flower garland, white wall, red door, blue base | 1600×1200 |
 | `citroen-2cv-country-road-backlit.jpg` | 2CV on the road, sun flare through eucalyptus | 1170×1455 |
 | `citroen-2cv-agorasim-door-detail.jpg` | 2CV door and wing, "Agorasim" script, ivy-clad quinta — **was `/images/car.jpg`** | 1707×2560 |
 | `citroen-2cv-country-road-rear.jpg` | 2CV driving away, couple inside, rolling hills | 1200×1800 |
@@ -32,6 +33,7 @@ filename. Vehicle shots lead with the car (`citroen-2cv-…`, `renault-4-…`, `
 | `renault-4-and-fiat-600-village-square.jpg` | both cars parked against a blue-banded village house, moody sky | 3024×3070 |
 | `renault-4-bougainvillea-lane.jpg` | Renault 4 (SC-80-70) beside a bougainvillea wall | 1170×1160 |
 | `renault-4-village-house.jpg` | Renault 4 on a cobbled square, whitewashed Saloia house | 4000×3000 |
+| `renault-4-village-house-close.jpg` | 4:3 crop close on the Renault 4, whitewashed wall with blue base, cobbles | 1600×1200 |
 | `vw-t3-van-and-2cv-vineyard-road.jpg` | elevated shot, van + 2CV on a lane beside a vineyard — **strongest hero candidate** | 1170×1550 |
 | `vw-t3-van-dog-at-window.jpg` | Jack Russell at the van window, sunset | 4000×6000 |
 | `vw-t3-van-doors-open.jpg` | van with hatch and side door open | 1200×800 |
