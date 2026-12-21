@@ -205,6 +205,9 @@ export function SalesBoard({
                   {record.when ? (
                     <span className="text-muted-foreground">{record.when}</span>
                   ) : null}
+                  {record.whenTime ? (
+                    <span className="text-muted-foreground">{record.whenTime}</span>
+                  ) : null}
                   {/*
                     A per-person booking rides with other parties: the driver
                     plans one car, not one per card. Who else is in it is on

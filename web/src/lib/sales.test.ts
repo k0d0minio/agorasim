@@ -352,4 +352,17 @@ describe("an unpaid checkout can be reminded (JAM-292)", () => {
     ).toBe(false);
     expect(recordFromRequest(tourRequest()).canRemind).toBe(false);
   });
+
+  it("carries the time of a booked tour, a ceremony, and nothing otherwise", () => {
+    const booking = { ref: "BK-ABD1AE", value: "340 €", payment: "Paid in full" as const, date: "2026-08-22" };
+    expect(recordFromRequest(tourRequest(), { ...booking, slot: "afternoon" }).whenTime).toBe(
+      "Tarde · 14h00",
+    );
+    expect(recordFromRequest(tourRequest()).whenTime).toBeNull();
+    expect(recordFromRequest(tourRequest(), { ...booking, slot: "evening" }).whenTime).toBeNull();
+    expect(
+      recordFromRequest(tourRequest({ kind: "wedding", ceremonyTime: "16:30:00" })).whenTime,
+    ).toBe("16:30");
+    expect(recordFromRequest(tourRequest({ kind: "wedding" })).whenTime).toBeNull();
+  });
 });
