@@ -52,6 +52,9 @@ import { CLASS_SEATS } from "@/lib/fleet";
 import { paymentReminderLog, type PaymentReminderLog } from "@/lib/message-log";
 import { formatAdminPrice } from "@/lib/money";
 import { canRemind } from "@/lib/payment-reminder";
+import { departureLabel } from "@/content/logistics";
+import { ceremonyTimeLabel } from "@/content/quote-request";
+import { t } from "@/i18n/config";
 
 /**
  * A lead's date as the admin says it: `2027-06-12` → "sábado, 12 de junho de
@@ -102,6 +105,12 @@ export type SalesRecord = {
    * See {@link leadDayLabel}.
    */
   when: string | null;
+  /**
+   * The time that goes with {@link when}: a tour's booked departure ("Manhã"
+   * or "Tarde"), or a wedding's or event's ceremony time as HH:MM. Null when
+   * none is known.
+   */
+  whenTime: string | null;
   /**
    * Where a wedding or an event happens. Null on a tour, which departs from
    * the same place every time and has nothing to say here.
@@ -177,6 +186,8 @@ export type BookingSummary = {
   payment: PaymentState;
   /** The day sold, `YYYY-MM-DD`, which beats the guest's free-text guess. */
   date: string;
+  /** The departure sold: `morning` or `afternoon`. */
+  slot?: string;
   /** The open car it rides in, when it rides in one. */
   sharedCar?: SharedCarSummary | null;
   /** The `bookings` row itself. */
@@ -199,6 +210,20 @@ export type SharedCarSummary = {
   parties: number;
 };
 
+/**
+ * The time of the tour or ceremony, for the card. A tour shows its booking's
+ * departure; a wedding or event shows its ceremony time. Null otherwise.
+ */
+function whenTimeLabel(row: TourRequest, booking?: BookingSummary): string | null {
+  if (row.kind === "tour") {
+    const slot = booking?.slot;
+    return row.experienceSlug && (slot === "morning" || slot === "afternoon")
+      ? t(departureLabel(row.experienceSlug, slot), "pt")
+      : null;
+  }
+  return row.ceremonyTime ? ceremonyTimeLabel(row.ceremonyTime) : null;
+}
+
 /** A `tour_requests` row as a sales record. */
 export function recordFromRequest(
   row: TourRequest,
@@ -220,6 +245,7 @@ export function recordFromRequest(
     // The booked day where there is one: it is the day that was actually sold,
     // not the day the guest hoped for before anyone confirmed it.
     when: leadDayLabel(booking?.date ?? row.preferredDate),
+    whenTime: whenTimeLabel(row, booking),
     venue: row.venue,
     bookingRef: booking?.ref ?? null,
     value: booking?.value ?? null,
@@ -411,6 +437,7 @@ export async function bookingSummaries(
       value: formatAdminPrice(row.amountCents, row.currency),
       payment,
       date: row.date,
+      slot: row.slot,
       // An unpaid checkout rides in no car, whatever id its checkout left on it.
       sharedCar:
         row.sharedCarId && payment !== "Unpaid" ? (cars.get(row.sharedCarId) ?? null) : null,

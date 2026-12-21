@@ -98,6 +98,9 @@ export function SalesSearchResults({
                   {record.when ? (
                     <span className="text-muted-foreground">{record.when}</span>
                   ) : null}
+                  {record.whenTime ? (
+                    <span className="text-muted-foreground">{record.whenTime}</span>
+                  ) : null}
                   <span className="inline-flex items-center gap-1 text-muted-foreground">
                     <Clock className="size-3" aria-hidden />
                     {formatRelativeTime(record.createdAt, now)}
