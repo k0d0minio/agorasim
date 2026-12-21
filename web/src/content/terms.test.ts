@@ -69,13 +69,20 @@ describe("termsSection", () => {
 describe("the wedding deposit", () => {
   // Diogo, 2026-11-27: a wedding's deposit is half the quoted amount. The couple
   // accept this paragraph when they pay, so it must say what the builder charges.
-  it("is 50% for a wedding, the 30% kept for the rest, in both languages", () => {
+  it("is 50% for a wedding, 30% for an event, each quote stating only its own rate", () => {
     expect(WEDDING_DEPOSIT_PERCENT).toBe(50);
     expect(EVENT_DEPOSIT_PERCENT).toBe(30);
-    const pt = termsSection("events", "pt").body.join(" ");
-    const en = termsSection("events", "en").body.join(" ");
-    expect(pt).toContain(`sinal de ${EVENT_DEPOSIT_PERCENT}% do valor orçamentado (${WEDDING_DEPOSIT_PERCENT}% num casamento)`);
-    expect(en).toContain(`deposit of ${EVENT_DEPOSIT_PERCENT}% of the quoted amount (${WEDDING_DEPOSIT_PERCENT}% for a wedding)`);
+    const page = (locale: "pt" | "en") => termsSection("events", locale).body.join(" ");
+    expect(page("pt")).toContain(`sinal de ${EVENT_DEPOSIT_PERCENT}% do valor orçamentado (${WEDDING_DEPOSIT_PERCENT}% num casamento)`);
+    expect(page("en")).toContain(`deposit of ${EVENT_DEPOSIT_PERCENT}% of the quoted amount (${WEDDING_DEPOSIT_PERCENT}% for a wedding)`);
+    for (const locale of ["pt", "en"] as const) {
+      const wedding = termsSection("events", locale, WEDDING_DEPOSIT_PERCENT).body.join(" ");
+      const event = termsSection("events", locale, EVENT_DEPOSIT_PERCENT).body.join(" ");
+      expect(wedding).toMatch(/(sinal|deposit) (de|of) 50%/);
+      expect(wedding).not.toContain("30%");
+      expect(event).toMatch(/(sinal|deposit) (de|of) 30%/);
+      expect(event).not.toContain("50%");
+    }
   });
 
   it("is never stated as a flat 30% any more", () => {

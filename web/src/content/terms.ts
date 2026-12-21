@@ -326,13 +326,31 @@ export const termsContent = {
  * events section states today's default and nothing more until they are
  * answered.
  */
-export function termsSection(id: TermsSectionId, locale: Locale): Section {
+export function termsSection(
+  id: TermsSectionId,
+  locale: Locale,
+  depositPercent?: number,
+): Section {
   const section = termsContent.sections[locale].find((candidate) => candidate.id === id);
   // A missing id is a content edit that dropped a key other pages depend on —
   // a build-time mistake, so it fails loudly rather than rendering nothing.
   if (!section) throw new Error(`terms.ts has no "${id}" section in ${locale}`);
-  return section;
+  if (id !== "events" || depositPercent === undefined) return section;
+  // A quote states only its own rate: the general page's "30% (50% for a
+  // wedding)" becomes the one percent this quote takes.
+  const both = DEPOSIT_BOTH_RATES[locale];
+  return {
+    ...section,
+    body: section.body.map((paragraph) =>
+      paragraph.replace(both, (_, lead: string, rest: string) => `${lead}${depositPercent}%${rest}`),
+    ),
+  };
 }
+
+const DEPOSIT_BOTH_RATES: Record<Locale, RegExp> = {
+  pt: /(sinal de )30%( do valor orçamentado) \(50% num casamento\)/,
+  en: /(deposit of )30%( of the quoted amount) \(50% for a wedding\)/,
+};
 
 /**
  * Open legal items — tracked here, never rendered. Each one gates the draft
