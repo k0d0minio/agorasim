@@ -99,18 +99,18 @@ export const about = {
     cars: [
       {
         id: "citroen-2cv",
-        image: "/images/fleet/citroen-2cv-agorasim-lettering.jpg",
+        image: "/images/fleet/citroen-2cv-white-barn.jpg",
         alt: {
-          pt: "Citroën 2CV Josefina de perfil, com a inscrição Agorasim na porta, num largo empedrado",
-          en: "Citroën 2CV Josefina in profile, with the Agorasim script on the door, on a cobbled square",
+          pt: "Citroën 2CV Josefina creme, com a inscrição Agorasim e uma grinalda de flores no capô, diante de uma parede branca com porta vermelha e rodapé azul",
+          en: "Cream Citroën 2CV Josefina with the Agorasim script and a flower garland on the bonnet, in front of a white wall with a red door and a blue base",
         },
       },
       {
         id: "renault-4l",
-        image: "/images/fleet/renault-4-village-house.jpg",
+        image: "/images/fleet/renault-4-village-house-close.jpg",
         alt: {
-          pt: "Renault 4L Catrel num largo empedrado, em frente a uma casa saloia caiada de branco e azul",
-          en: "Renault 4L Catrel on a cobbled square, in front of a white and blue Saloia house",
+          pt: "Renault 4L Catrel creme numa calçada, junto a uma parede caiada com rodapé azul",
+          en: "Cream Renault 4L Catrel on cobbles, beside a whitewashed wall with a blue base",
         },
       },
       {
