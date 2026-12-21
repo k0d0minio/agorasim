@@ -99,10 +99,10 @@ export const experiences: Experience[] = [
         "Vineyards, villages and regional sweets",
       ],
     },
-    image: "/images/fleet/citroen-2cv-agorasim-door-detail.jpg",
+    image: "/images/rural-saloia/picnic-stone-table-village.webp",
     imageAlt: {
-      pt: "Citroën 2CV da Agorasim numa quinta da região Saloia",
-      en: "Agorasim Citroën 2CV at a countryside estate in the Saloia region",
+      pt: "Quatro pessoas à volta de uma mesa de pedra a pôr um cesto de piquenique, sumo e queijo, numa aldeia caiada",
+      en: "Four people at a stone table laying out a hamper, juice and cheese in a whitewashed village",
     },
     faqs: [
       {
@@ -233,10 +233,10 @@ export const experiences: Experience[] = [
     // Deliberately not one of the classic-car frames in this folder: this is
     // the one tour that does not run in them, and the hero is the first thing
     // a guest reads the tour by.
-    image: "/images/obidos-medieval-villages/obidos-street-flowers.jpg",
+    image: "/images/obidos-medieval-villages/rita-cobbled-lane-walking.webp",
     imageAlt: {
-      pt: "Rua de calçada dentro das muralhas de Óbidos, com uma porta enfeitada de flores e visitantes a passear",
-      en: "A cobbled street inside the walls of Óbidos, a doorway dressed in flowers and visitors walking through",
+      pt: "Uma mulher de costas a caminhar por uma rua de calçada em Óbidos, com o vale ao fundo",
+      en: "A woman from behind walking down a cobbled lane in Óbidos with the valley beyond",
     },
     faqs: [
       {

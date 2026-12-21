@@ -66,8 +66,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         title={t(home.heroTitle, l)}
         subtitle={t(home.heroSubtitle, l)}
         videoSrc="/images/video.mp4"
-        poster="/images/rural-saloia/guests-under-olive-tree-hero.webp"
-        posterAlt={l === "pt" ? "Grupo a descobrir a região Saloia ao pôr do sol" : "Group discovering the Saloia region at sunset"}
+        poster="/images/fleet/vw-t3-van-field-sunset-hero.webp"
+        posterAlt={l === "pt" ? "Cinco pessoas e um cão junto a uma carrinha VW T3 verde e branca, num campo ao pôr do sol" : "Five people and a dog around a green and white VW T3 van in a field at sunset"}
         edge="hills"
         cta={
           <>
