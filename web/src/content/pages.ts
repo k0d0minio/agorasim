@@ -99,10 +99,10 @@ export const about = {
     cars: [
       {
         id: "citroen-2cv",
-        image: "/images/fleet/citroen-2cv-white-barn.jpg",
+        image: "/images/fleet/citroen-2cv-village-street.jpg",
         alt: {
-          pt: "Citroën 2CV Josefina creme, com a inscrição Agorasim e uma grinalda de flores no capô, diante de uma parede branca com porta vermelha e rodapé azul",
-          en: "Cream Citroën 2CV Josefina with the Agorasim script and a flower garland on the bonnet, in front of a white wall with a red door and a blue base",
+          pt: "Citroën 2CV creme visto de frente, com duas pessoas lá dentro, numa rua de aldeia empedrada",
+          en: "Cream Citroën 2CV seen from the front, with two people inside, on a cobbled village street",
         },
       },
       {

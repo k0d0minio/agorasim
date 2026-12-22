@@ -6,7 +6,7 @@ photos without a lookup table.
 
 | Folder | Maps to | Count |
 |---|---|---|
-| `fleet/` | the cars themselves — hero, about, generic brand imagery | 13 |
+| `fleet/` | the cars themselves — hero, about, generic brand imagery | 15 |
 | `rural-saloia/` | experience slug `rural-saloia` | 9 |
 | `obidos-medieval-villages/` | experience slug `obidos-medieval-villages` | 14 |
 | `tasco-galapito/` | experience slug `tasco-galapito` | 24 |
@@ -26,6 +26,7 @@ filename. Vehicle shots lead with the car (`citroen-2cv-…`, `renault-4-…`, `
 |---|---|---|
 | `citroen-2cv-agorasim-lettering.jpg` | 2CV side profile, "Agorasim" script on the wing, village shelter behind | 1200×1600 |
 | `citroen-2cv-white-barn.jpg` | 4:3 crop close on the 2CV with flower garland, white wall, red door, blue base | 1600×1200 |
+| `citroen-2cv-village-street.jpg` | 4:3 crop of the 2CV from the front, two people inside, cobbled village street, white houses, olive tree, no garland | 960×720 |
 | `citroen-2cv-country-road-backlit.jpg` | 2CV on the road, sun flare through eucalyptus | 1170×1455 |
 | `citroen-2cv-agorasim-door-detail.jpg` | 2CV door and wing, "Agorasim" script, ivy-clad quinta — **was `/images/car.jpg`** | 1707×2560 |
 | `citroen-2cv-country-road-rear.jpg` | 2CV driving away, couple inside, rolling hills | 1200×1800 |
