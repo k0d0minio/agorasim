@@ -35,6 +35,7 @@ export function Hero({
           alt={posterAlt}
           fill
           priority
+          quality={90}
           sizes="100vw"
           className="object-cover object-center"
         />
