@@ -20,6 +20,9 @@ const nextConfig: NextConfig = {
    * only for the images an operator added rather than a developer.
    */
   images: {
+    // 75 is the default; the hero poster asks for 90 (see `hero.tsx`). Next 16
+    // refuses any quality not listed here.
+    qualities: [75, 90],
     remotePatterns: [
       {
         protocol: "https",
