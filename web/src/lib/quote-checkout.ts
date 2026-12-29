@@ -333,6 +333,9 @@ async function checkoutFor(
       // Stripe's form inside the quote page, as at the tour checkout
       // (`booking-checkout.ts`).
       ui_mode: "embedded_page",
+      // MB WAY takes EUR only: any other currency stays card only.
+      payment_method_types:
+        payment.currency.toLowerCase() === "eur" ? ["card", "mb_way"] : ["card"],
       line_items: [
         {
           quantity: 1,

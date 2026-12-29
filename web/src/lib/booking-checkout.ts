@@ -337,9 +337,9 @@ export async function startBookingCheckout(options: {
         // Stripe's form inside our page rather than a page of Stripe's own.
         // `embedded_page` is this API version's name for embedded Checkout.
         ui_mode: "embedded_page",
-        // Payment methods come from the Stripe dashboard rather than being listed
-        // here, so enabling MB WAY or Multibanco — which Portuguese guests will
-        // expect — is a switch the team can flip without a deploy.
+        // The methods are listed here, in code: card and MB WAY, which
+        // Portuguese guests expect. MB WAY takes EUR only, as BOOKING_CURRENCY is.
+        payment_method_types: ["card", "mb_way"],
         line_items: lines.map((line) => ({
           quantity: line.quantity,
           price_data: {
