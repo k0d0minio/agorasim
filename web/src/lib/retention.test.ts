@@ -232,8 +232,10 @@ describe("booked records, trimmed 90 days after the event (real query)", () => {
     const id = crypto.randomUUID();
     n += 1;
     await pg.query(
-      `insert into tour_requests (id, name, email, phone, message, internal_notes, status, party_size, updated_at, created_at)
-       values ($1, 'Rita', $2, '+351 900', 'hello', 'note', 'booked', 4, '2020-01-01', '2020-01-01')`,
+      `insert into tour_requests (id, name, email, phone, message, internal_notes, preferred_date, tax_id,
+         marketing_consent, marketing_consent_at, marketing_consent_version, status, party_size, updated_at, created_at)
+       values ($1, 'Rita', $2, '+351 900', 'hello', 'note', 'June', '123456789',
+         true, '2020-01-01', 'v1', 'booked', 4, '2020-01-01', '2020-01-01')`,
       [id, `guest${n}@example.com`],
     );
     for (const d of opts.quoteDates ?? []) {
@@ -277,18 +279,45 @@ describe("booked records, trimmed 90 days after the event (real query)", () => {
     expect(untouched((await row(b))!)).toBe(true);
   });
 
-  it("trims a record whose latest event is more than 90 days ago, and keeps name, size and status", async () => {
-    const id = await lead({ quoteDates: [day(-120)] });
-    const other = await lead({ quoteDates: [day(-10)] });
+  async function full(id: string) {
+    const r = await pg.query<Record<string, unknown>>(`select * from tour_requests where id = $1`, [id]);
+    const q = await pg.query<Record<string, unknown>>(
+      `select event_date, total_cents from quotes where tour_request_id = $1 order by event_date`,
+      [id],
+    );
+    const b = await pg.query<Record<string, unknown>>(
+      `select date, amount_cents from bookings where tour_request_id = $1 order by date`,
+      [id],
+    );
+    return { lead: r.rows[0]!, quotes: q.rows, bookings: b.rows };
+  }
+
+  it("trims a record whose latest event is more than 90 days ago, keeps name, tax number, size, status, dates and amounts, and leaves another lead with a booking that day alone", async () => {
+    const id = await lead({ quoteDates: [day(-120)], bookingDates: [day(-120)] });
+    // Another lead with a booking on the same date, but a later quote.
+    const other = await lead({ quoteDates: [day(-10)], bookingDates: [day(-120)] });
+    const before = await full(id);
+    const otherBefore = await full(other);
     const run = await runRetention(NOW);
-    const r = (await row(id))!;
+    const after = await full(id);
+    const r = after.lead;
     expect(r.email).toBe(BOOKED_TRIMMED.email);
-    expect(r.phone).toBeNull();
-    expect(r.message).toBeNull();
+    expect(r.phone).toBe(BOOKED_TRIMMED.phone);
+    expect(r.message).toBe(BOOKED_TRIMMED.message);
+    expect(r.internal_notes).toBe(BOOKED_TRIMMED.internalNotes);
+    expect(r.preferred_date).toBe(BOOKED_TRIMMED.preferredDate);
+    expect(r.marketing_consent).toBe(BOOKED_TRIMMED.marketingConsent);
+    expect(r.marketing_consent_at).toBe(BOOKED_TRIMMED.marketingConsentAt);
+    expect(r.marketing_consent_version).toBe(BOOKED_TRIMMED.marketingConsentVersion);
     expect(r.name).toBe("Rita");
+    expect(r.tax_id).toBe("123456789");
     expect(r.party_size).toBe(4);
     expect(r.status).toBe("booked");
-    expect(untouched((await row(other))!)).toBe(true);
+    expect(after.quotes).toEqual(before.quotes);
+    expect(after.bookings).toEqual(before.bookings);
+    expect(after.quotes).toHaveLength(1);
+    expect(after.bookings).toHaveLength(1);
+    expect(await full(other)).toEqual(otherBefore);
     expect(run.bookedTrimmed).toBeGreaterThanOrEqual(1);
   });
 
