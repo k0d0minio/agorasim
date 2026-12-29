@@ -225,7 +225,7 @@ export default async function AdminSalesPage({
           {pendingRetention > 0 ? ` · ${pendingRetention} na próxima limpeza` : ""}
         </span>
         <span>
-          As reservas ficam completas durante {bookedRetentionDays()} dias; depois só fica o que a fatura e o período fiscal pedem
+          As reservas ficam completas até {bookedRetentionDays()} dias depois do evento; depois só fica o que a fatura e o período fiscal pedem
         </span>
       </div>
 

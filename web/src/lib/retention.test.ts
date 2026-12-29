@@ -1,4 +1,22 @@
-import { describe, expect, it, vi } from "vitest";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { PGlite } from "@electric-sql/pglite";
+import { drizzle } from "drizzle-orm/pglite";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+
+import * as schema from "@/db/schema";
+
+// The booked-record tests below run the real query against a stand-in Postgres
+// built from the migrations; `@/db` hands it out as `db`.
+const stand = vi.hoisted(() => ({ db: null as unknown }));
+vi.mock("@/db", async () => {
+  const real = await vi.importActual<typeof import("@/db/schema")>("@/db/schema");
+  return {
+    ...real,
+    db: new Proxy({}, { get: (_t, prop) => (stand.db as Record<string | symbol, unknown>)[prop] }),
+  };
+});
 
 import {
   ANONYMISED,
@@ -14,6 +32,7 @@ import {
   messageProviderIdRetentionDays,
   retentionCutoff,
   retentionDays,
+  runRetention,
 } from "./retention";
 import { lineItemsTotal } from "./quotes";
 import type { QuoteLineItem } from "@/db";
@@ -187,5 +206,141 @@ describe("BOOKED_TRIMMED", () => {
     expect(BOOKED_TRIMMED.preferredDate).toBeNull();
     expect(BOOKED_TRIMMED).not.toHaveProperty("name");
     expect(BOOKED_TRIMMED).not.toHaveProperty("taxId");
+  });
+});
+
+describe("booked records, trimmed 90 days after the event (real query)", () => {
+  let pg: PGlite;
+  const NOW = new Date("2026-12-29T00:00:00Z");
+  const day = (offset: number) =>
+    new Date(NOW.getTime() + offset * 86_400_000).toISOString().slice(0, 10);
+  let n = 0;
+
+  beforeAll(async () => {
+    pg = new PGlite();
+    const dir = join(process.cwd(), "drizzle");
+    for (const file of readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()) {
+      for (const statement of readFileSync(join(dir, file), "utf8").split("--> statement-breakpoint")) {
+        if (statement.trim()) await pg.exec(statement);
+      }
+    }
+    stand.db = drizzle(pg, { schema });
+  }, 60_000);
+
+  /** A booked lead with an old `updated_at`, and a quote and a booking per given date. */
+  async function lead(opts: { quoteDates?: string[]; bookingDates?: string[] }) {
+    const id = crypto.randomUUID();
+    n += 1;
+    await pg.query(
+      `insert into tour_requests (id, name, email, phone, message, internal_notes, preferred_date, tax_id,
+         marketing_consent, marketing_consent_at, marketing_consent_version, status, party_size, updated_at, created_at)
+       values ($1, 'Rita', $2, '+351 900', 'hello', 'note', 'June', '123456789',
+         true, '2020-01-01', 'v1', 'booked', 4, '2020-01-01', '2020-01-01')`,
+      [id, `guest${n}@example.com`],
+    );
+    for (const d of opts.quoteDates ?? []) {
+      await pg.query(
+        `insert into quotes (tour_request_id, event_date, total_cents, status) values ($1, $2, 1000, 'paid')`,
+        [id, d],
+      );
+    }
+    for (const d of opts.bookingDates ?? []) {
+      await pg.query(
+        `insert into bookings (tour_request_id, date, experience_slug, party_size, amount_cents, price_breakdown, hold_expires_at)
+         values ($1, $2, 'tour', 2, 1000, '{}'::jsonb, now())`,
+        [id, d],
+      );
+    }
+    return id;
+  }
+
+  async function row(id: string) {
+    const r = await pg.query<{ email: string; phone: string | null; message: string | null; name: string; party_size: number; status: string }>(
+      `select email, phone, message, name, party_size, status from tour_requests where id = $1`,
+      [id],
+    );
+    return r.rows[0];
+  }
+
+  const untouched = (r: { email: string; phone: string | null; message: string | null }) =>
+    r.email !== BOOKED_TRIMMED.email && r.phone === "+351 900" && r.message === "hello";
+
+  it("keeps a record whose event is in the future, however old updated_at is", async () => {
+    const id = await lead({ quoteDates: [day(30)] });
+    await runRetention(NOW);
+    expect(untouched((await row(id))!)).toBe(true);
+  });
+
+  it("keeps a record whose latest event is less than 90 days ago", async () => {
+    const a = await lead({ quoteDates: [day(-89)] });
+    const b = await lead({ bookingDates: [day(-90)] });
+    await runRetention(NOW);
+    expect(untouched((await row(a))!)).toBe(true);
+    expect(untouched((await row(b))!)).toBe(true);
+  });
+
+  async function full(id: string) {
+    const r = await pg.query<Record<string, unknown>>(`select * from tour_requests where id = $1`, [id]);
+    const q = await pg.query<Record<string, unknown>>(
+      `select event_date, total_cents from quotes where tour_request_id = $1 order by event_date`,
+      [id],
+    );
+    const b = await pg.query<Record<string, unknown>>(
+      `select date, amount_cents from bookings where tour_request_id = $1 order by date`,
+      [id],
+    );
+    return { lead: r.rows[0]!, quotes: q.rows, bookings: b.rows };
+  }
+
+  it("trims a record whose latest event is more than 90 days ago, keeps name, tax number, size, status, dates and amounts, and leaves another lead with a booking that day alone", async () => {
+    const id = await lead({ quoteDates: [day(-120)], bookingDates: [day(-120)] });
+    // Another lead with a booking on the same date, but a later quote.
+    const other = await lead({ quoteDates: [day(-10)], bookingDates: [day(-120)] });
+    const before = await full(id);
+    const otherBefore = await full(other);
+    const run = await runRetention(NOW);
+    const after = await full(id);
+    const r = after.lead;
+    expect(r.email).toBe(BOOKED_TRIMMED.email);
+    expect(r.phone).toBe(BOOKED_TRIMMED.phone);
+    expect(r.message).toBe(BOOKED_TRIMMED.message);
+    expect(r.internal_notes).toBe(BOOKED_TRIMMED.internalNotes);
+    expect(r.preferred_date).toBe(BOOKED_TRIMMED.preferredDate);
+    expect(r.marketing_consent).toBe(BOOKED_TRIMMED.marketingConsent);
+    expect(r.marketing_consent_at).toBe(BOOKED_TRIMMED.marketingConsentAt);
+    expect(r.marketing_consent_version).toBe(BOOKED_TRIMMED.marketingConsentVersion);
+    expect(r.name).toBe("Rita");
+    expect(r.tax_id).toBe("123456789");
+    expect(r.party_size).toBe(4);
+    expect(r.status).toBe("booked");
+    expect(after.quotes).toEqual(before.quotes);
+    expect(after.bookings).toEqual(before.bookings);
+    expect(after.quotes).toHaveLength(1);
+    expect(after.bookings).toHaveLength(1);
+    expect(await full(other)).toEqual(otherBefore);
+    expect(run.bookedTrimmed).toBeGreaterThanOrEqual(1);
+  });
+
+  it("counts the latest date across quotes and bookings", async () => {
+    const quoteLate = await lead({ quoteDates: [day(-200), day(20)], bookingDates: [day(-150)] });
+    const bookingLate = await lead({ quoteDates: [day(-200)], bookingDates: [day(-150), day(-5)] });
+    const onlyBookings = await lead({ bookingDates: [day(-300), day(-100)] });
+    await runRetention(NOW);
+    expect(untouched((await row(quoteLate))!)).toBe(true);
+    expect(untouched((await row(bookingLate))!)).toBe(true);
+    expect((await row(onlyBookings))!.email).toBe(BOOKED_TRIMMED.email);
+  });
+
+  it("keeps a record with no date in quotes or bookings", async () => {
+    const id = await lead({});
+    await runRetention(NOW);
+    expect(untouched((await row(id))!)).toBe(true);
+  });
+
+  it("a second run clears nothing more", async () => {
+    await lead({ quoteDates: [day(-400)] });
+    await runRetention(NOW);
+    const again = await runRetention(NOW);
+    expect(again.bookedTrimmed).toBe(0);
   });
 });

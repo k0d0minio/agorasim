@@ -1,6 +1,8 @@
 /**
  * Retention — for enquiries that never convert, and for the IP addresses the
- * audit log records alongside them.
+ * audit log records alongside them. Booked records are trimmed 90 days after
+ * the event (the latest date on their quotes and bookings), not after the last
+ * change to the row.
  *
  * ⚠️ **The period is not decided.** {@link DEFAULT_RETENTION_DAYS} is a *proposal*
  * — 24 months from last contact — chosen because it is the common practice for
@@ -71,7 +73,7 @@ import "server-only";
 
 import { and, eq, inArray, isNotNull, isNull, lt, ne, notInArray, or, sql } from "drizzle-orm";
 
-import { auditLog, db, messageLog, quotes, tourRequests, type QuoteLineItem } from "@/db";
+import { auditLog, bookings, db, messageLog, quotes, tourRequests, type QuoteLineItem } from "@/db";
 import { expireLapsedHolds } from "@/lib/bookings";
 import { closeUnpaidLeads } from "@/lib/unpaid-leads";
 
@@ -100,7 +102,8 @@ export const DEFAULT_MESSAGE_PROVIDER_ID_RETENTION_DAYS = 90;
 
 /**
  * How long a booked record (a `booked` lead, or one with a paid quote) stays
- * whole. 90 days; after that only what the invoice and the tax period need
+ * whole, counted from the event: the latest date on its quotes and bookings.
+ * 90 days after it; then only what the invoice and the tax period need
  * stays. Override with `BOOKED_RETENTION_DAYS`.
  */
 export const DEFAULT_BOOKED_RETENTION_DAYS = 90;
@@ -209,7 +212,7 @@ export const ANONYMISED = {
 } as const;
 
 /**
- * What the booked-record pass writes. Contact and free text go; name, tax
+ * What the booked-record pass writes, 90 days after the event. Contact and free text go; name, tax
  * number, party size, dates, status and every quote amount stay for the
  * invoice and the tax period. `anonymisedAt` is not set, so the
  * unconverted-enquiry pass never touches these rows.
@@ -409,9 +412,12 @@ function expiredLeads(cutoff: Date) {
 
 /**
  * The booked records the booked pass may trim: a `booked` lead, or one with a
- * quote that has taken money (whatever stage the lead is at), older than the
- * cutoff and not already trimmed. The `IS NOT NULL` inside the subquery is the
- * same `IN` trap {@link expiredLeads} notes.
+ * quote that has taken money (whatever stage the lead is at), whose latest
+ * event date (the latest `quotes.event_date` or `bookings.date` linked to the
+ * lead, whatever their status) is before the cutoff, so 90 days after the
+ * event and never before it. A record with no such date is not trimmed. Not
+ * already trimmed. The `IS NOT NULL` inside the subquery is the same `IN` trap
+ * {@link expiredLeads} notes.
  */
 function bookedToTrim(cutoff: Date) {
   const leadsWithMoney = db
@@ -424,8 +430,16 @@ function bookedToTrim(cutoff: Date) {
       ),
     );
 
+  // `greatest` skips nulls, and is null when both are: `null < date` is not
+  // true, so a record with no date is kept.
+  const latestEventDate = sql`greatest(
+    (select max(${quotes.eventDate}) from ${quotes} where ${quotes.tourRequestId} = ${tourRequests.id}),
+    (select max(${bookings.date}) from ${bookings} where ${bookings.tourRequestId} = ${tourRequests.id})
+  )`;
+  const cutoffDay = cutoff.toISOString().slice(0, 10);
+
   return and(
-    lt(tourRequests.updatedAt, cutoff),
+    sql`${latestEventDate} < ${cutoffDay}::date`,
     isNull(tourRequests.anonymisedAt),
     ne(tourRequests.email, BOOKED_TRIMMED.email),
     or(eq(tourRequests.status, "booked"), inArray(tourRequests.id, leadsWithMoney)),
