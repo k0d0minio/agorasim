@@ -99,6 +99,13 @@ export const DEFAULT_AUDIT_IP_RETENTION_DAYS = 90;
 export const DEFAULT_MESSAGE_PROVIDER_ID_RETENTION_DAYS = 90;
 
 /**
+ * How long a booked record (a `booked` lead, or one with a paid quote) stays
+ * whole. 90 days; after that only what the invoice and the tax period need
+ * stays. Override with `BOOKED_RETENTION_DAYS`.
+ */
+export const DEFAULT_BOOKED_RETENTION_DAYS = 90;
+
+/**
  * Read a whole-day period out of the environment, falling back to `fallback`.
  *
  * A non-numeric or non-positive value falls back rather than disabling the job:
@@ -159,6 +166,17 @@ export function messageProviderIdRetentionDays(
   );
 }
 
+/** How long a booked record is kept whole. See {@link DEFAULT_BOOKED_RETENTION_DAYS}. */
+export function bookedRetentionDays(
+  env: Record<string, string | undefined> = process.env,
+): number {
+  return configuredDays(
+    env,
+    "BOOKED_RETENTION_DAYS",
+    DEFAULT_BOOKED_RETENTION_DAYS,
+  );
+}
+
 /** The instant before which an unconverted enquiry is expired. */
 export function retentionCutoff(now: Date, days: number): Date {
   return new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
@@ -188,6 +206,23 @@ export const ANONYMISED = {
    * anything about a person once the name and the date are gone.
    */
   venue: null,
+} as const;
+
+/**
+ * What the booked-record pass writes. Contact and free text go; name, tax
+ * number, party size, dates, status and every quote amount stay for the
+ * invoice and the tax period. `anonymisedAt` is not set, so the
+ * unconverted-enquiry pass never touches these rows.
+ */
+export const BOOKED_TRIMMED = {
+  email: ANONYMISED.email,
+  phone: null,
+  message: null,
+  internalNotes: null,
+  preferredDate: null,
+  marketingConsent: false,
+  marketingConsentAt: null,
+  marketingConsentVersion: null,
 } as const;
 
 /**
@@ -251,6 +286,11 @@ export type RetentionRun = {
   providerMessageIdsCleared: number;
   /** Quotes that lost their venue and line-item labels in this run. */
   quotesAnonymised: number;
+  /** Cutoff used for {@link RetentionRun.bookedTrimmed}. */
+  bookedCutoff: string;
+  bookedDays: number;
+  /** Booked records trimmed by this run. */
+  bookedTrimmed: number;
 };
 
 /**
@@ -291,6 +331,14 @@ export async function runRetention(now: Date = new Date()): Promise<RetentionRun
   // run loses its venue in the same run rather than a day later.
   const quotesAnonymised = await anonymiseQuotesOfAnonymisedLeads(now);
 
+  const bookedDays = bookedRetentionDays();
+  const bookedCutoff = retentionCutoff(now, bookedDays);
+  const bookedRows = await db
+    .update(tourRequests)
+    .set({ ...BOOKED_TRIMMED })
+    .where(bookedToTrim(bookedCutoff))
+    .returning({ id: tourRequests.id });
+
   const { cutoff: auditIpCutoff, days: auditIpDays, cleared } =
     await clearExpiredAuditIps(now);
 
@@ -319,6 +367,9 @@ export async function runRetention(now: Date = new Date()): Promise<RetentionRun
     providerIdDays,
     providerMessageIdsCleared,
     quotesAnonymised,
+    bookedDays,
+    bookedCutoff: bookedCutoff.toISOString(),
+    bookedTrimmed: bookedRows.length,
   };
 }
 
@@ -353,6 +404,31 @@ function expiredLeads(cutoff: Date) {
     ne(tourRequests.status, "booked"),
     isNull(tourRequests.anonymisedAt),
     notInArray(tourRequests.id, leadsWithMoney),
+  );
+}
+
+/**
+ * The booked records the booked pass may trim: a `booked` lead, or one with a
+ * quote that has taken money (whatever stage the lead is at), older than the
+ * cutoff and not already trimmed. The `IS NOT NULL` inside the subquery is the
+ * same `IN` trap {@link expiredLeads} notes.
+ */
+function bookedToTrim(cutoff: Date) {
+  const leadsWithMoney = db
+    .select({ id: quotes.tourRequestId })
+    .from(quotes)
+    .where(
+      and(
+        isNotNull(quotes.tourRequestId),
+        inArray(quotes.status, [...QUOTE_STATUSES_WITH_MONEY]),
+      ),
+    );
+
+  return and(
+    lt(tourRequests.updatedAt, cutoff),
+    isNull(tourRequests.anonymisedAt),
+    ne(tourRequests.email, BOOKED_TRIMMED.email),
+    or(eq(tourRequests.status, "booked"), inArray(tourRequests.id, leadsWithMoney)),
   );
 }
 

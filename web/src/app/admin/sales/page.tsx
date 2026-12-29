@@ -15,7 +15,7 @@ import {
   type UnpaidBalance,
   type UnpaidBalancesDue,
 } from "@/lib/quotes";
-import { countPendingRetention, retentionDays } from "@/lib/retention";
+import { bookedRetentionDays, countPendingRetention, retentionDays } from "@/lib/retention";
 import type { SourceMonth } from "@/lib/booking-source";
 import { listSalesBoard, listSourceCounts } from "@/lib/sales";
 import { AdminShell } from "@/components/admin/admin-shell";
@@ -223,6 +223,9 @@ export default async function AdminSalesPage({
         <span>
           Os pedidos que não deram reserva são anonimizados ao fim de {retentionDays()} dias
           {pendingRetention > 0 ? ` · ${pendingRetention} na próxima limpeza` : ""}
+        </span>
+        <span>
+          As reservas ficam completas durante {bookedRetentionDays()} dias; depois só fica o que a fatura e o período fiscal pedem
         </span>
       </div>
 
