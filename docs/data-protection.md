@@ -45,6 +45,9 @@ describes the live state, not the sandbox one.
    been moved. `web/src/lib/quotes.ts` now moves it (a sent quote → `quoted`, a settled
    deposit → `booked`) and `retention.ts` tests the quote as well; the two are deliberately
    belt and braces.
+   A booked record keeps its contact details until 90 days after the event: the latest
+   `quotes.event_date` or `bookings.date` linked to it (`BOOKED_RETENTION_DAYS`). The count
+   does not start from the last change to the row, and a record with no such date is kept.
    The guest's tax number for the fatura (`tax_id` on `tour_requests` and `quotes`, JAM-527)
    follows the row it is on: no own rule. Retention clears it with the other identifiers of
    an unconverted enquiry, and keeps it on a booking or a paid quote.
