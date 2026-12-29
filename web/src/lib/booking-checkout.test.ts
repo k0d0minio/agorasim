@@ -231,6 +231,7 @@ describe("startBookingCheckout — the embedded session", () => {
     expect(started).toEqual({ ok: true, clientSecret: CLIENT_SECRET, bookingId: BOOKING_ID });
     const [params] = sessionsCreate.mock.calls[0];
     expect(params.ui_mode).toBe("embedded_page");
+    expect(params.payment_method_types).toEqual(["card", "mb_way"]);
     // Paying ends on our own confirmation page, never a stripe.com address…
     expect(params.redirect_on_completion).toBe("always");
     expect(params.return_url).toBe(

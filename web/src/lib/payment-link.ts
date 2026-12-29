@@ -512,6 +512,9 @@ export async function startPaymentLinkCheckout(options: {
       {
         mode: "payment",
         ui_mode: "embedded_page",
+        // MB WAY takes EUR only: any other currency stays card only.
+        payment_method_types:
+          held.currency.toLowerCase() === "eur" ? ["card", "mb_way"] : ["card"],
         // One line for the whole booking. The breakdown can carry an agreed
         // discount as a negative line, which Stripe does not take; the page
         // above the form shows the detail.

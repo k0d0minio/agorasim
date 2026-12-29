@@ -388,11 +388,22 @@ describe("startQuoteCheckout — the first tap on the deposit", () => {
     expect(params.locale).toBe("en");
   });
 
+  it("keeps MB WAY off a session that is not in euros", async () => {
+    getQuoteByAccessTokenHash.mockResolvedValue(
+      quote([instalment("deposit", "pending", { currency: "gbp" }), instalment("balance", "pending")]),
+    );
+    await startQuoteCheckout({ token, locale: "en", now: NOW });
+
+    const [params] = sessionsCreate.mock.calls[0];
+    expect(params.payment_method_types).toEqual(["card"]);
+  });
+
   it("is Stripe's form inside the quote page, coming back to it once paid", async () => {
     await startQuoteCheckout({ token, locale: "en", now: NOW });
 
     const [params] = sessionsCreate.mock.calls[0];
     expect(params.ui_mode).toBe("embedded_page");
+    expect(params.payment_method_types).toEqual(["card", "mb_way"]);
     expect(params.redirect_on_completion).toBe("always");
     expect(
       params.return_url.endsWith(`/en/orcamento/${token}?session_id={CHECKOUT_SESSION_ID}`),

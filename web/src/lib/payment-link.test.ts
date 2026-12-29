@@ -262,6 +262,23 @@ describe("startPaymentLinkCheckout", () => {
     expect(writes).toEqual([]);
   });
 
+  it("keeps MB WAY off a link that is not in euros", async () => {
+    connectedAccount = "acct_test_agorasim";
+    const held = { ...linkBooking(), currency: "gbp" };
+    answers.push([held], [lead], [held], []);
+    checkSlotAvailable.mockResolvedValue({
+      ok: true,
+      vehicleClass: "classic-small",
+      sharedCarId: null,
+    });
+    sessionsCreate.mockResolvedValue({ id: SESSION_ID, client_secret: `${SESSION_ID}_secret_x` });
+
+    await startPaymentLinkCheckout({ token, locale: "en" });
+
+    const [params] = sessionsCreate.mock.calls[0];
+    expect(params.payment_method_types).toEqual(["card"]);
+  });
+
   it("holds the car for one session and opens Stripe's form for the agreed total", async () => {
     connectedAccount = "acct_test_agorasim";
     const held = linkBooking();
@@ -289,6 +306,7 @@ describe("startPaymentLinkCheckout", () => {
 
     const [params, options] = sessionsCreate.mock.calls[0];
     expect(params.ui_mode).toBe("embedded_page");
+    expect(params.payment_method_types).toEqual(["card", "mb_way"]);
     // One line: an agreed discount cannot be a negative Stripe line.
     expect(params.line_items).toHaveLength(1);
     expect(params.line_items[0].price_data.unit_amount).toBe(34_000);
