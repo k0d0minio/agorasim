@@ -31,10 +31,10 @@ case "$pm" in
   *)             run=(npm run) ;;
 esac
 
-# Production migrates in migrate-production.yml, after the client's sign-off. Its build runs at the merge
+# Production is migrated by the release (BAXTER's deploy-uat-to-production, on promote), after the client's sign-off. Its build runs at the merge
 # to main, before the sign-off, so it never migrates.
 if [ "$target" = production ]; then
-  echo "[vercel-build] VERCEL_TARGET_ENV=production: migrate-production.yml migrates production, so this build only builds"
+  echo "[vercel-build] VERCEL_TARGET_ENV=production: the release migrates production, so this build only builds"
   exec "$@"
 fi
 : "${DATABASE_URL:?vercel-build.sh: DATABASE_URL is not set, so nothing can migrate. Read docs/database.md § Setup}"

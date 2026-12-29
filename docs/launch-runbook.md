@@ -46,7 +46,7 @@ missing record can hurt it, and step 3 is what finds that.
 | CAA | `letsencrypt.org`, `sectigo.com`, `pki.goog` | Vercel's certificates are permitted |
 | `resend._domainkey`, `send` | none | Track D adds them |
 | Vercel project `agorasim` (team Kodominio) | Only `uat.agorasim.pt` is attached. Production serves at `agorasim.jamienisbet.com` (build of 2026-09-24). `prod.agorasim.pt` answers 404 | Track G attaches the apex and `www` |
-| Production database (Neon `agorasim`) | 27 migrations applied (`0000`–`0026`). `main` has 42 | Release 1.1.0 runs `migrate-production.yml` before `promote` |
+| Production database (Neon `agorasim`) | 27 migrations applied (`0000`–`0026`). `main` has 42 | Release 1.1.0 is migrated by the release (BAXTER's deploy-uat-to-production, on promote) |
 | Production env | The Stripe, site URL, email and admin values are shared with Preview. `RESEND_API_KEY`, `SENTRY_DSN`, `GOOGLE_PLACES_API_KEY`, `BACKUP_BLOB_READ_WRITE_TOKEN` are not set | Track G step 1 |
 | Stripe | Platform account live-activated (2026-09-11). The Connect platform profile, the client's account and the live webhook: not verified | Track C |
 | Code on `main` | Booking, the Connect fee, refunds, cancellation, the enquiry forms, the manual booking, reply-to `info@`, Sentry, the nightly backup, old-site redirects | Nothing code-side gates the switch. The legal texts gate paid bookings (§4b) |
@@ -97,7 +97,7 @@ Follow `.icm/_system/features/uat.md` and `.icm/local/ROUTES.md`. Each step on J
 1. [ ] 🧑 Set every Production value of Track G step 1 **before** the staged build that you promote. A build keeps the env of its build time, and the promotion never builds again. After a change of env, make a new staged build (a merge to `main`).
 2. [ ] 👥 The client tests the batch on `uat.agorasim.pt` and says yes. 🧑 `promote.sh approve --by "<who>"`. Merge nothing after the yes.
 3. [ ] 🧑 Neon → project `agorasim` → manual snapshot.
-4. [ ] 🧑 `promote.sh release`. Then `gh workflow run migrate-production.yml -f tag=<v*>`, and read its result (`db:migrate`, `db:verify` green).
+4. [ ] 🧑 `promote.sh release`. The release migrates production on promote: read its result (`db:migrate`, `db:verify` green).
 5. [ ] 🧑 `promote.sh run --tag <v*>`. Read the workflow `promote`. Production (`agorasim.jamienisbet.com`) serves the tag.
 
 ### Track G — go-live: the switch in Vercel DNS ⛔
