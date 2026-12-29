@@ -42,8 +42,8 @@ pnpm db:migrate    # apply pending migrations (schema + seed)
 pnpm db:studio     # browse the database
 ```
 
-Production is migrated by `migrate-production.yml` on Jamie's dispatch of a release tag, with
-the `DATABASE_URL` repository secret, before the staged build is promoted. UAT, and a preview
+Production is migrated by the release (BAXTER's deploy-uat-to-production, on promote), not by a GitHub workflow,
+before the staged build is promoted. UAT, and a preview
 whose pull request changes a migration, migrate their own database at build
 (`../web/scripts/vercel-build.sh`, `docs/database.md`).
 

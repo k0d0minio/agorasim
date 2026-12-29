@@ -13,10 +13,10 @@ preview, and a migration at build that holds a lock.
 
 | Shape | Neon projects | Preview reads | UAT reads | Production reads | Production migrates |
 |---|---|---|---|---|---|
-| With UAT | `<slug>` and `uat-<slug>` | its own branch of `uat-<slug>` | the default branch of `uat-<slug>` | the default branch of `<slug>` | in `migrate-production.yml`, before `promote.sh run` |
+| With UAT | `<slug>` and `uat-<slug>` | its own branch of `uat-<slug>` | the default branch of `uat-<slug>` | the default branch of `<slug>` | by the release (BAXTER's deploy-uat-to-production, on promote) |
 | Without UAT | `<slug>` | its own branch of `<slug>` | — | the default branch of `<slug>` | at the build of `main` |
 
-- **Isolation is by Neon project.** With UAT, only Vercel Production and `migrate-production.yml` reach
+- **Isolation is by Neon project.** With UAT, only Vercel Production and the release's migration reach
   `<slug>`. Each other deployment reads `uat-<slug>` (why: a separate project is the strongest
   wall between the client's production data and a preview · Jamie, 2026-10-28).
 - **Neon makes each preview's database.** The Neon integration on Vercel cuts the branch
@@ -42,9 +42,9 @@ line calls the script of this folder:
 
 - `web/scripts/vercel-build.sh` runs `db:migrate`, then `db:verify`, then the build command.
   With UAT it skips the migration when `VERCEL_TARGET_ENV` is `production`, because
-  production's build runs at the merge to `main`, before the sign-off. The workflow
-  `migrate-production.yml` migrates production: `gh workflow run migrate-production.yml -f
-  tag=<v*>`, on Jamie's word, after the merge of the release pull request and before
+  production's build runs at the merge to `main`, before the sign-off.
+  The release migrates production (BAXTER's deploy-uat-to-production, on promote), not a GitHub workflow:
+  it runs on Jamie's word, after the merge of the release pull request and before
   `promote.sh run`. The workflow `promote` of the blueprint does not migrate. Without UAT, every build migrates, production too.
 - Vercel sets `VERCEL_TARGET_ENV` at build, and no person sets it. Without it, the script stops.
 - The script gives `db:migrate` and `db:verify` `DATABASE_URL_UNPOOLED` as `DATABASE_URL` when
@@ -68,7 +68,7 @@ line calls the script of this folder:
 - A Neon branch `preview/<git branch>` for each git branch with a preview, while the git
   branch exists.
 - A migrated database for each deployment, before its build. Production with UAT: after the
-  sign-off, in `migrate-production.yml`.
+  sign-off, by the release (BAXTER's deploy-uat-to-production, on promote).
 
 ## Setup, once
 

@@ -51,7 +51,7 @@ Read only. Nothing was changed.
 | `prod.agorasim.pt` | `404 DEPLOYMENT_NOT_FOUND`. The wildcard resolves it, but the project does not have it | `curl` |
 | Production (current) | `agorasim.jamienisbet.com`, the build of 2026-09-24 | `vercel inspect` |
 | Production (staged) | A Ready build for each merge to `main`. The last one is of 2026-11-23 11:32 | `vercel ls --environment production` |
-| Release | Pull request #214 (1.1.0), open. Tag `v1.0.0` (2026-10-28) was never promoted. `promote` and `migrate-production.yml` never ran | `gh` |
+| Release | Pull request #214 (1.1.0), open. Tag `v1.0.0` (2026-10-28) was never promoted. `promote` never ran | `gh` |
 | Production database (Neon `agorasim`) | 27 migrations applied (`0000`–`0026`, last 2026-09-20). `main` has 42. **15 migrations wait** (`0027`–`0041`). 3 admin users. 5 bookings of 2026-09-05 or before (3 confirmed, 2 expired) | read-only SQL |
 | UAT database (Neon `uat-agorasim`) | 42 migrations applied | read-only SQL |
 | Production env (names only) | Stripe keys, `NEXT_PUBLIC_SITE_URL`, `BOOKING_EMAIL_FROM`, `BOOKING_NOTIFICATION_EMAILS` and `ADMIN_PASSWORD` share one value with Preview. **Not set:** `RESEND_API_KEY`, `SENTRY_DSN`, `GOOGLE_PLACES_API_KEY`, `BACKUP_BLOB_READ_WRITE_TOKEN` | `vercel env ls` |
@@ -79,7 +79,7 @@ Read only. Nothing was changed.
 | B10 | Decide what happens to the 5 bookings of September in the production database (test data or real) | Jamie | 2026-11-30 | — |
 | B11 | Make a new staged production build after B9: merge to `main`, or redeploy the commit that UAT serves. A build keeps the env of its build time | Jamie | 2026-11-30 | B9 |
 | B12 | Test the batch on `uat.agorasim.pt` and say yes. Then Jamie runs `promote.sh approve` | Diogo | 2026-11-30 | B3, B11 |
-| B13 | `release`, then `migrate-production.yml` with the tag (15 migrations), then `promote` | Jamie | 2026-12-01 | B5, B6, B12 |
+| B13 | `release`, then `promote` (the release migrates production, 15 migrations) | Jamie | 2026-12-01 | B5, B6, B12 |
 | B14 | Close the days that are known to be off, on production (`/admin` → Calendar). The calendar is open by default | Rita | 2026-12-02 | B13 |
 | B15 | The switch: attach `agorasim.pt` and `www.agorasim.pt` to the project. In Vercel DNS, delete the apex `A` and point `www` at Vercel. Then runbook Track H | Jamie | **2026-12-03** | B4, B7, B8, B13, B14 |
 
@@ -125,7 +125,7 @@ Read only. Nothing was changed.
   each Production value **before** the staged build that you promote (B9, B11, B25).
 - Merge nothing between the client's yes and the promotion. A merge after the yes joins the
   batch (`.icm/_system/features/uat.md`).
-- Each release with a migration runs `migrate-production.yml` before `promote`
+- Each release with a migration is migrated by the release (BAXTER's deploy-uat-to-production, on promote), not by a GitHub workflow
   (`.icm/local/ROUTES.md`). Release 1.1.0 has 15 for production.
 - Production moves only on Jamie's word.
 
