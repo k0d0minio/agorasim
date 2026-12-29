@@ -3,6 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import {
   ANONYMISED,
   ANONYMISED_LINE_ITEM_LABEL,
+  BOOKED_TRIMMED,
+  DEFAULT_BOOKED_RETENTION_DAYS,
+  bookedRetentionDays,
   DEFAULT_AUDIT_IP_RETENTION_DAYS,
   DEFAULT_MESSAGE_PROVIDER_ID_RETENTION_DAYS,
   DEFAULT_RETENTION_DAYS,
@@ -154,5 +157,35 @@ describe("the venue the guest named", () => {
     expect(ANONYMISED.venue).toBeNull();
     expect(ANONYMISED.message).toBeNull();
     expect(ANONYMISED.internalNotes).toBeNull();
+  });
+});
+
+describe("bookedRetentionDays", () => {
+  it("reads its own variable", () => {
+    expect(bookedRetentionDays({ BOOKED_RETENTION_DAYS: "30" })).toBe(30);
+  });
+
+  it("defaults to 90 days", () => {
+    expect(DEFAULT_BOOKED_RETENTION_DAYS).toBe(90);
+    expect(bookedRetentionDays({})).toBe(90);
+  });
+
+  it("falls back on a bad value", () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    for (const raw of ["", "soon", "0", "-30", "12.5.6", "30 days"]) {
+      expect(bookedRetentionDays({ BOOKED_RETENTION_DAYS: raw })).toBe(90);
+    }
+  });
+});
+
+describe("BOOKED_TRIMMED", () => {
+  it("clears contact and free text and keeps name and tax number", () => {
+    expect(BOOKED_TRIMMED.email).toBe("[anonymised]");
+    expect(BOOKED_TRIMMED.phone).toBeNull();
+    expect(BOOKED_TRIMMED.message).toBeNull();
+    expect(BOOKED_TRIMMED.internalNotes).toBeNull();
+    expect(BOOKED_TRIMMED.preferredDate).toBeNull();
+    expect(BOOKED_TRIMMED).not.toHaveProperty("name");
+    expect(BOOKED_TRIMMED).not.toHaveProperty("taxId");
   });
 });
