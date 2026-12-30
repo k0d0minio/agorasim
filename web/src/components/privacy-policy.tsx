@@ -1,4 +1,3 @@
-import { AlertTriangle } from "lucide-react";
 import { t, type Locale } from "@/i18n/config";
 import { controller, privacyContent } from "@/content/privacy";
 import { Section } from "@/components/section";
@@ -7,12 +6,10 @@ import { Section } from "@/components/section";
  * The privacy policy body, shared by the two route folders that render it
  * (`privacidade` for PT, `privacy` for EN — see `lib/routes.ts`).
  *
- * The draft banner is not decoration: this copy has not been reviewed by anyone
- * qualified, and shipping unreviewed legal text without saying so would be the
- * one genuinely dishonest thing on the page. Remove the banner — and settle the
- * `legalOpenItems` in `content/privacy.ts` it stands for — as part of sign-off,
- * not before. The items themselves are never rendered: a guest reads the
- * policy, not the engineer's notes on it.
+ * The draft banner came off on Diogo's approval (30 December 2026); the copy
+ * was published without a lawyer's review. The `legalOpenItems` in
+ * `content/privacy.ts` are never rendered: a guest reads the policy, not the
+ * engineer's notes on it.
  */
 export function PrivacyPolicy({ locale }: { locale: Locale }) {
   const c = privacyContent;
@@ -25,14 +22,6 @@ export function PrivacyPolicy({ locale }: { locale: Locale }) {
         <p className="mt-4 text-sm text-muted-foreground">
           {t(c.lastUpdatedLabel, locale)}: {t(c.lastUpdated, locale)}
         </p>
-      </div>
-
-      <div
-        role="note"
-        className="mt-8 flex max-w-2xl items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
-      >
-        <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-        <p>{t(c.draftNotice, locale)}</p>
       </div>
 
       <div className="mt-12 max-w-2xl space-y-10">

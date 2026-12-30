@@ -1,4 +1,3 @@
-import { AlertTriangle } from "lucide-react";
 import { t, type Locale } from "@/i18n/config";
 import { seller, termsContent } from "@/content/terms";
 import { Section } from "@/components/section";
@@ -13,8 +12,9 @@ import { Section } from "@/components/section";
  * they can find without reading prose. The RNAAT row prints its pending line
  * until the client supplies the number — an honest blank beats a missing row.
  *
- * The draft banner is not decoration: this copy has not been reviewed by anyone
- * qualified. Remove it — and the `TODO(legal)` lines — as part of sign-off.
+ * The draft banner came off on Diogo's approval (30 December 2026); the copy
+ * was published without a lawyer's review. The open questions are listed in
+ * `docs/data-protection.md`.
  */
 export function TermsOfSale({ locale }: { locale: Locale }) {
   const c = termsContent;
@@ -27,14 +27,6 @@ export function TermsOfSale({ locale }: { locale: Locale }) {
         <p className="mt-4 text-sm text-muted-foreground">
           {t(c.lastUpdatedLabel, locale)}: {t(c.lastUpdated, locale)}
         </p>
-      </div>
-
-      <div
-        role="note"
-        className="mt-8 flex max-w-2xl items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
-      >
-        <AlertTriangle className="mt-0.5 size-4 shrink-0" />
-        <p>{t(c.draftNotice, locale)}</p>
       </div>
 
       <div className="mt-12 max-w-2xl space-y-10">
