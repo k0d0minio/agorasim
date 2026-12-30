@@ -16,7 +16,7 @@ while (($#)); do
   case "$1" in
     --ns) ns="$2"; shift 2 ;;
     --domain) domain="$2"; shift 2 ;;
-    -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
