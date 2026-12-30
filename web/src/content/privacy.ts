@@ -14,12 +14,10 @@ import type { Localized } from "@/i18n/config";
  * docs/decisions.md § Decisions).
  * When a processor is added or removed, this file changes in the same PR.
  *
- * ⚠️ **DRAFT LEGAL TEXT — NOT REVIEWED.** Everything below was written by an
- * engineer to give the mechanisms something honest to point at. It is not legal
- * advice and it has not been reviewed by anyone qualified. Before this goes
- * live, a human with Portuguese/EU data-protection knowledge must read it and
- * sign it off, and every item in {@link legalOpenItems} must be resolved. The
- * open questions are tracked in `docs/data-protection.md`; nothing in the
+ * Published on Diogo's approval, 30 December 2026, without a lawyer's review.
+ * Everything below was written by an engineer to give the mechanisms something
+ * honest to point at; it is not legal advice. The open questions are tracked in
+ * `docs/data-protection.md`; nothing in the
  * rendered `sections` is a note to the engineer — a guest reads the policy, so
  * the notes live in the never-rendered array at the foot of this file.
  *
@@ -46,8 +44,8 @@ export const MARKETING_CONSENT_VERSION = "2026-07-31";
  * trades as "Agorasim Vintage" under his personal NIF as a *trabalhador
  * independente* — there is no company, so the NIF is the registration number.
  *
- * TODO(legal): RNAAT registration number and liability insurance details are
- * still unanswered — chase before the draft banner comes off.
+ * RNAAT registration number and liability insurance details are still
+ * unanswered (see `docs/data-protection.md`).
  */
 export const controller = {
   tradingName: "Agorasim Vintage",
@@ -73,12 +71,6 @@ export const privacyContent = {
   lead: {
     pt: "Como a Agorasim recolhe, usa e protege os seus dados pessoais quando reserva ou pede uma experiência connosco.",
     en: "How Agorasim collects, uses and protects your personal data when you book or enquire about an experience with us.",
-  } as Localized,
-
-  /** Rendered as a prominent banner at the top of the page. Remove on sign-off. */
-  draftNotice: {
-    pt: "RASCUNHO — este texto ainda não foi revisto juridicamente e não deve ser considerado definitivo.",
-    en: "DRAFT — this text has not yet been reviewed by a lawyer and should not be treated as final.",
   } as Localized,
 
   lastUpdatedLabel: { pt: "Última atualização", en: "Last updated" } as Localized,
@@ -267,22 +259,10 @@ export const privacyContent = {
 } as const;
 
 /**
- * Open legal items — tracked here, never rendered, on the model of
- * `terms.ts`. Each one gates the draft banner coming off; the register that
- * owns them is `docs/data-protection.md`. Both locales, so a reviewer of
- * either page sees the same list.
+ * Open items — tracked here, never rendered, on the model of `terms.ts`. The
+ * register that owns them is `docs/data-protection.md`. Both locales.
  */
 export const legalOpenItems: readonly string[] = [
-  "TODO(legal): confirmar o fundamento indicado para o pedido de experiência e se existe algum tratamento adicional (por exemplo, obrigações fiscais associadas a reservas efetivamente realizadas) que deva ser descrito na secção «Porque tratamos os seus dados».",
   "PROPOSTA, A CONFIRMAR: prazo de conservação de 24 meses a contar do último contacto para pedidos não convertidos — ainda não decidido pelo cliente (docs/data-protection.md).",
-  "TODO(legal): confirmar os prazos legais de conservação dos dados de reservas efetivamente realizadas (por exemplo, obrigações fiscais).",
-  "TODO(legal): confirmar as regiões de alojamento da Vercel e da Neon, a entidade Stripe contratante (Stripe Payments Europe, Irlanda, para contas em Portugal) e, quando existam transferências para fora do Espaço Económico Europeu, o mecanismo aplicável (por exemplo, cláusulas contratuais-tipo).",
-  "TODO(legal): confirmar a redação do fundamento do email de agradecimento (interesse legítimo, artigo 6.º, n.º 1, alínea f), e o regime de contactos a clientes existentes da Lei n.º 41/2004) e se o aviso no momento da recolha deve também constar do email de confirmação da reserva (registo: docs/decisions.md § Decisions).",
-  "TODO(legal): confirmar o parágrafo sobre a origem da visita (JAM-506): o `utm_source` e o host do referrer ficam no `sessionStorage` do separador até à reserva. Confirmar o fundamento (interesse legítimo) e se o artigo 5.º da Lei n.º 41/2004 pede consentimento para este armazenamento, que não é um cookie (decisão do Jamie, 2026-11-23).",
-  "TODO(legal): confirm the basis stated for the enquiry itself, and whether any further processing (for example tax obligations attached to bookings that actually happen) needs describing under \"Why we process it\".",
   "PROPOSED, NOT YET DECIDED: a 24-month retention period from the last contact for unconverted enquiries — not yet signed off by the client (docs/data-protection.md).",
-  "TODO(legal): confirm the statutory retention periods for data attached to bookings that took place (for example tax record-keeping).",
-  "TODO(legal): confirm the wording of the basis for the thank-you email (legitimate interest, Art. 6(1)(f), and the existing-customer rule of Portuguese Law 41/2004) and whether the collection-time notice should also appear in the booking confirmation email (register: docs/decisions.md § Decisions).",
-  "TODO(legal): confirm the paragraph about where a visit started (JAM-506): the `utm_source` and the referrer host stay in the tab's `sessionStorage` until the booking. Confirm the basis (legitimate interest) and whether Art. 5 of Portuguese Law 41/2004 asks for consent for this storage, which is not a cookie (Jamie's decision, 2026-11-23).",
-  "TODO(legal): confirm the hosting regions for Vercel and Neon, the contracting Stripe entity (Stripe Payments Europe, Ireland, for Portuguese accounts) and, where any transfer outside the European Economic Area occurs, the safeguard relied on (for example standard contractual clauses).",
 ];

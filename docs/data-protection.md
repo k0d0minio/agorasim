@@ -1,13 +1,14 @@
 # Data protection — the register of open decisions
 
-- status: **draft** — nothing here has been reviewed by counsel
+- status: terms and privacy pages published 30 December 2026 on Diogo's approval, without a lawyer's review; the open questions below stay open
 - cited by: `web/src/content/privacy.ts` (header comment and the retention section, both locales), `web/src/lib/retention.ts` (header comment) and `web/src/lib/subject-data.ts` (the export registry)
 - history: the original file was deleted at `21d39ea` and is not reachable from this clone's history; recreated 2026-09-10 for the launch-cutover epic (`.icm/intake/launch-cutover/_done/privacy-refresh.md`)
 
 This is the one place the privacy policy's open questions live. The policy on
-`/privacidade` carries a **draft banner** (`privacyContent.draftNotice`) until every item
-under *Open items* is answered and a human with Portuguese/EU data-protection knowledge has
-signed the text off. Nothing in this file is legal advice.
+`/privacidade` and the terms page were published on Diogo's approval on 30 December 2026,
+without a lawyer's review, and their draft banner is gone. The items under *Open items* and
+*Open questions, published without a lawyer's review* are still open. Nothing in this file
+is legal advice.
 
 ## Processors the site uses (as of 2026-09-10)
 
@@ -37,8 +38,7 @@ describes the live state, not the sandbox one.
    (`AUDIT_IP_RETENTION_DAYS`), Resend message ids 90 days
    (`MESSAGE_PROVIDER_ID_RETENTION_DAYS`).
 2. **Retention for bookings and events that actually happened.** Excluded from anonymisation
-   pending a decision on tax record-keeping periods (the policy carries a `TODO(legal)` for
-   this). Needs an accountant's answer on how long invoicing records must be kept. Since
+   pending a decision on tax record-keeping periods (an open question, listed below). Needs an accountant's answer on how long invoicing records must be kept. Since
    2026-09-18 the exclusion also covers an enquiry with a `deposit_paid` or `paid` quote
    against it, not only one whose stage reads `booked` — a couple who paid a deposit on a
    wedding is the same obligation, and relying on the stage alone meant relying on it having
@@ -53,7 +53,7 @@ describes the live state, not the sandbox one.
    an unconverted enquiry, and keeps it on a booking or a paid quote.
 3. **RNAAT registration number — unanswered.** Blank in the client's info PDF (§1.1). The
    policy's controller block (`controller` in `privacy.ts`) cannot be completed without it,
-   and the terms-of-sale page needs it too. Blocks the draft banner.
+   and the terms-of-sale page needs it too. Still open.
 4. **Liability insurance (provider + policy number) — unanswered.** Same source, same
    blocker. Chase alongside the RNAAT number.
 5. **Lawful basis wording.** The policy states Art. 6(1)(b) for enquiries (pre-contractual
@@ -63,17 +63,42 @@ describes the live state, not the sandbox one.
    thank-you with the Google review link goes to every guest of a completed booking under
    the soft opt-in (register D24), stated in the policy as legitimate interest,
    Art. 6(1)(f), plus the existing-customer rule (Lei n.º 41/2004), with an opt-out link in
-   every message. Counsel to confirm that wording, and whether the collection-time notice
+   every message. To confirm: that wording, and whether the collection-time notice
    the soft opt-in needs should also appear in the booking confirmation email (today it is
    the policy, linked at checkout).
-   Counsel to confirm, and to say whether tax obligations attached to paid bookings need
+   To confirm: whether tax obligations attached to paid bookings need
    describing as a separate purpose.
 6. **Hosting regions and transfer mechanisms.** Confirm Vercel and Neon regions, the Stripe
    contracting entity, and that Resend's EU region plus SCCs is the right description for
-   its US parent. The policy's recipients section carries a `TODO(legal)` for exactly this.
-7. **Counsel sign-off → banner off.** When items 1–6 are resolved, remove
-   `privacyContent.draftNotice` and every `TODO(legal)` in `privacy.ts`, in one PR, and
-   record the reviewer and date here.
+   its US parent. Listed below as an open question.
+7. **Published without review, 30 December 2026.** The terms and privacy pages were
+   published on Diogo's approval, without a lawyer's review. The draft banner and every
+   `TODO(legal)` line were removed in one PR; the questions they held are kept in the next
+   section, none dropped.
+
+## Open questions, published without a lawyer's review
+
+- **Sinal wording.** Código Civil arts. 440–442: how the deposit sits under the Portuguese
+  sinal regime, and a rule for a cancellation by Agorasim (events).
+- **The 30-day window.** Confirm it with the client (default, `docs/decisions.md` § Decisions).
+- **Insurance.** Personal-accident and civil-liability cover (mandatory for tourism-activity
+  operators): the insurer and the policy.
+- **RNAAT number.** Still unanswered (info PDF §1.1); the terms seller block prints a pending line.
+- **Lawful basis for the enquiry.** Confirm the basis stated, and whether further processing
+  (for example tax obligations attached to bookings that happen) needs describing under
+  "Why we process it".
+- **Statutory retention** for data attached to bookings that took place (for example tax
+  record-keeping).
+- **Thank-you email.** The wording of its basis (legitimate interest, Art. 6(1)(f), and the
+  existing-customer rule of Law 41/2004), and whether the collection-time notice should also
+  appear in the booking confirmation email (`docs/decisions.md` § Decisions).
+- **Visit origin (JAM-506).** `utm_source` and the referrer host stay in the tab's
+  `sessionStorage` until the booking: confirm the basis (legitimate interest) and whether
+  Art. 5 of Law 41/2004 asks for consent for this storage, which is not a cookie (Jamie's
+  decision, 2026-11-23).
+- **Hosting and transfers.** The Vercel and Neon regions, the contracting Stripe entity
+  (Stripe Payments Europe, Ireland, for Portuguese accounts) and, where a transfer outside
+  the EEA occurs, the safeguard relied on (for example standard contractual clauses).
 
 ## Rules of thumb kept here so they are not re-argued
 

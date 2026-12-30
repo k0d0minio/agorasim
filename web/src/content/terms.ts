@@ -6,11 +6,10 @@ import { site } from "@/content/site";
  * Terms of sale — the page a prepaying guest is owed, and the one line at the
  * pay button that points to it.
  *
- * ⚠️ **DRAFT LEGAL TEXT — NOT REVIEWED.** Written by an engineer so that a
- * checkout taking full prepayment has a seller, a cancellation procedure and a
- * withdrawal statement to point at. It is not legal advice and nobody qualified
- * has read it. The [LAWYER] pass rides the privacy sign-off; every
- * `TODO(legal)` below has to be resolved before the draft banner comes off.
+ * Published on Diogo's approval, 30 December 2026, without a lawyer's review.
+ * Written by an engineer so that a checkout taking full prepayment has a
+ * seller, a cancellation procedure and a withdrawal statement to point at. It
+ * is not legal advice. The open questions are in `docs/data-protection.md`.
  *
  * What the copy is anchored to, so it cannot drift from the product:
  * - the cancellation rule is the one the checkout summary and the confirmation
@@ -34,7 +33,7 @@ import { site } from "@/content/site";
  * name, NIF and address are stated once; what is specific to selling tours is
  * the tourism registration, which the client has not supplied.
  *
- * TODO(legal): RNAAT (Registo Nacional dos Agentes de Animação Turística)
+ * Open: RNAAT (Registo Nacional dos Agentes de Animação Turística)
  * number and liability-insurance policy details are still unanswered (info PDF
  * §1.1 blanks). Fill `rnaat` with the number and drop the pending copy when it
  * arrives.
@@ -87,12 +86,6 @@ export const termsContent = {
   lead: {
     pt: "As condições em que reserva e paga uma experiência com a Agorasim: quem somos, o que compra, como paga, como cancela e o que acontece com mau tempo.",
     en: "The conditions under which you book an experience with Agorasim: who we are, what you are buying, how you pay, how you cancel and what happens in bad weather.",
-  } as Localized,
-
-  /** Rendered as a prominent banner at the top of the page. Remove on sign-off. */
-  draftNotice: {
-    pt: "RASCUNHO — este texto ainda não foi revisto juridicamente e não deve ser considerado definitivo.",
-    en: "DRAFT — this text has not yet been reviewed by a lawyer and should not be treated as final.",
   } as Localized,
 
   lastUpdatedLabel: { pt: "Última atualização", en: "Last updated" } as Localized,
@@ -323,8 +316,8 @@ export const termsContent = {
  * carry as the durable copy (DL 24/2014 art. 4(1) and 17(1)(l)) — read from
  * here rather than written again, so the three cannot say different things.
  *
- * TODO(legal): the "sinal" wording (Código Civil arts. 440–442) and an
- * our-side cancellation rule for events are open `[LAWYER]` questions; the
+ * Open (`docs/data-protection.md`): the "sinal" wording (Código Civil arts.
+ * 440–442) and an our-side cancellation rule for events; the
  * events section states today's default and nothing more until they are
  * answered.
  */
@@ -353,15 +346,3 @@ const DEPOSIT_BOTH_RATES: Record<Locale, RegExp> = {
   pt: /(sinal de )30%( do valor orçamentado) \(50% num casamento\)/,
   en: /(deposit of )30%( of the quoted amount) \(50% for a wedding\)/,
 };
-
-/**
- * Open legal items — tracked here, never rendered. Each one gates the draft
- * banner coming off; see `docs/launch-runbook.md` § 4b and
- * `docs/data-protection.md`.
- */
-export const legalOpenItems: readonly string[] = [
-  "TODO(legal): confirmar o prazo de 30 dias com o cliente (decisão: docs/decisions.md § Decisions, valor por defeito) e verificar o enquadramento do sinal no regime legal português.",
-  "TODO(legal): confirmar a cobertura do seguro de acidentes pessoais e de responsabilidade civil (obrigatório para agentes de animação turística) e indicar aqui a seguradora e a apólice.",
-  "TODO(legal): confirm the 30-day window with the client (decision: docs/decisions.md § Decisions, the default) and check how the deposit sits under the Portuguese sinal regime.",
-  "TODO(legal): confirm the personal-accident and civil-liability insurance cover (mandatory for tourism-activity operators) and name the insurer and policy here.",
-];
