@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
 # dns-snapshot.sh — print the agorasim.pt zone as a sorted, diffable list.
 #
-# Runbook use (docs/launch-runbook.md § Track T / G):
-#   web/scripts/dns-snapshot.sh > before.txt              # live zone, via DNS-over-HTTPS
-#   web/scripts/dns-snapshot.sh --ns ns1.example.pt > mirror.txt   # the pre-created zone,
-#                                                          # asked directly (needs `dig`)
-#   diff before.txt mirror.txt                             # only @ A, www CNAME (+ Resend rows)
+# Runbook use (docs/launch-runbook.md § Track G, the switch):
+#   web/scripts/dns-snapshot.sh > before.txt   # before the switch, live zone via DNS-over-HTTPS
+#   web/scripts/dns-snapshot.sh > after.txt    # after the switch
+#   diff before.txt after.txt                  # only the apex A and the www CNAME differ
 #
 # Output lines are `name TYPE value`, TTLs dropped so the diff is stable. Read-only:
 # this script never writes DNS anywhere.
@@ -17,7 +16,7 @@ while (($#)); do
   case "$1" in
     --ns) ns="$2"; shift 2 ;;
     --domain) domain="$2"; shift 2 ;;
-    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -26,6 +25,7 @@ done
 # Extend the list if the panel shows more; a name that does not exist prints nothing.
 names=(
   "@ A" "@ AAAA" "@ MX" "@ TXT" "@ NS" "@ CAA"
+  "smtp CNAME" "_autodiscover._tcp SRV" "uat A" "prod A"
   "www CNAME"
   "google._domainkey TXT" "_dmarc TXT"
   "mail CNAME" "webmail CNAME" "ftp CNAME"
@@ -42,7 +42,7 @@ query_doh() {
 import json, sys
 name, rtype = sys.argv[1], sys.argv[2]
 d = json.load(sys.stdin)
-types = {1:"A",2:"NS",5:"CNAME",15:"MX",16:"TXT",28:"AAAA",257:"CAA"}
+types = {1:"A",2:"NS",5:"CNAME",15:"MX",16:"TXT",28:"AAAA",33:"SRV",257:"CAA"}
 for a in d.get("Answer", []):
     t = types.get(a.get("type"), str(a.get("type")))
     if t != rtype:  # a CNAME chain answers an A query with the CNAME too; keep only what was asked
